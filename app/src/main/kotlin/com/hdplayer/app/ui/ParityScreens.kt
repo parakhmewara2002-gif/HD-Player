@@ -770,6 +770,7 @@ fun ToolsHubScreen(
     onOpenDownloader: () -> Unit,
     onPickUsbSaf: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenCast: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -808,6 +809,8 @@ fun ToolsHubScreen(
                     ToolRow(Icons.Default.Usb, "USB / OTG folder (SAF)", "Open mounted external drive via Android SAF", "SAF", onPickUsbSaf)
                     ToolDivider()
                     ToolRow(Icons.Default.SaveAlt, "Status Saver (SAF)", "Lawful user-picked folder preview & save", "SAF", onOpenStatusSaver)
+                    ToolDivider()
+                    ToolRow(Icons.Default.Cast, "Cast screen to TV", "Mirror to a TV or Cast device on your Wi-Fi", null, onOpenCast)
                 }
             }
             if (networkEnabled) {
@@ -818,16 +821,6 @@ fun ToolsHubScreen(
                         ToolDivider()
                         ToolRow(Icons.Default.Download, "Direct media downloader", "User-entered HTTPS direct media links", null, onOpenDownloader)
                     }
-                }
-            }
-            SectionHeader("HD Player Roadmap (External APIs)")
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
-                    ToolInfoRow(Icons.Default.Subtitles, "HD Player Online Subtitles", "Requires OpenSubtitles API key & opt-in", "ROADMAP")
-                    ToolDivider()
-                    ToolInfoRow(Icons.Default.Translate, "HD Player AI Captions", "Requires owner cloud ASR/translation API", "ROADMAP")
-                    ToolDivider()
-                    ToolInfoRow(Icons.Default.Cast, "HD Player Cast", "Needs Cast App ID or DLNA/AirPlay SDK", "ROADMAP")
                 }
             }
             SectionHeader("Support")

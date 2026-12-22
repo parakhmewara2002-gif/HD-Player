@@ -1,5 +1,9 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Language
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -279,6 +283,11 @@ fun FoldersTabContent(
     onOpenAllVideos: () -> Unit = {},
     onOpenVault: () -> Unit = {},
     onOpenTools: () -> Unit = {},
+    onOpenNetworkStream: () -> Unit = {},
+    onOpenDownloader: () -> Unit = {},
+    onOpenStatusSaver: () -> Unit = {},
+    onOpenCast: () -> Unit = {},
+    showNetworkTools: Boolean = true,
     onOpenFolder: (FolderSummary) -> Unit,
     onPlayFolder: (FolderSummary) -> Unit = onOpenFolder,
     onHideFolder: (FolderSummary) -> Unit = {},
@@ -388,6 +397,22 @@ fun FoldersTabContent(
                 QuickActionCapsule(Icons.Default.VideoLibrary, "All Videos", MaterialTheme.colorScheme.primary, onOpenAllVideos)
                 QuickActionCapsule(Icons.Default.Lock, "Vault", Color(0xFF14B8A6), onOpenVault)
                 QuickActionCapsule(Icons.Default.Build, "Tools", Color(0xFF8B5CF6), onOpenTools)
+            }
+        }
+
+        // Feature shortcuts as proper icon tiles (no more digging through Settings/Tools).
+        item(key = "tool_shortcuts", contentType = "tool_shortcuts") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                if (showNetworkTools) {
+                    ToolShortcutTile(Icons.Default.Language, "Stream", Color(0xFF3B82F6), Modifier.weight(1f), onOpenNetworkStream)
+                    ToolShortcutTile(Icons.Default.Download, "Downloader", Color(0xFF22C55E), Modifier.weight(1f), onOpenDownloader)
+                }
+                ToolShortcutTile(Icons.Default.SaveAlt, "Status Saver", Color(0xFF10B981), Modifier.weight(1f), onOpenStatusSaver)
+                ToolShortcutTile(Icons.Default.Cast, "Cast", Color(0xFFF59E0B), Modifier.weight(1f), onOpenCast)
             }
         }
 
@@ -567,6 +592,32 @@ fun FoldersTabContent(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun ToolShortcutTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).springClickable(0.92f, onClick).padding(vertical = 2.dp),
+    ) {
+        Surface(
+            color = tint.copy(alpha = 0.16f),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.size(56.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
     }
 }
 
@@ -950,9 +1001,11 @@ private fun VideoListRow(
             if (progress > 0f) {
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(2.5.dp).align(Alignment.BottomCenter),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.White.copy(alpha = 0.25f),
+                    modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
+                    color = Color(0xFF22C55E),
+                    trackColor = Color.Black.copy(alpha = 0.45f),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                 )
             }
         }
@@ -1107,9 +1160,11 @@ private fun VideoGridCard(
             if (progress > 0f) {
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(2.5.dp).align(Alignment.BottomCenter),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.White.copy(alpha = 0.25f),
+                    modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
+                    color = Color(0xFF22C55E),
+                    trackColor = Color.Black.copy(alpha = 0.45f),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                 )
             }
         }

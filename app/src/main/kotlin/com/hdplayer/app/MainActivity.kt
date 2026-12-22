@@ -530,6 +530,17 @@ private fun HdPlayerNavRoot(
         )
     }
 
+    val openCast: () -> Unit = {
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        val opened = runCatching {
+            context.startActivity(Intent(android.provider.Settings.ACTION_CAST_SETTINGS).addFlags(flags))
+        }.isSuccess || runCatching {
+            context.startActivity(Intent("android.settings.WIFI_DISPLAY_SETTINGS").addFlags(flags))
+        }.isSuccess
+        if (!opened) {
+            android.widget.Toast.makeText(context, "Cast / screen mirroring is not available on this device", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     val startDest = if (prefs.onboardingCompleted) "home" else "onboarding"
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchVisible by remember { mutableStateOf(initialWidgetAction == WIDGET_ACTION_SEARCH) }
@@ -572,7 +583,7 @@ private fun HdPlayerNavRoot(
     NavHost(
         navController = nav,
         startDestination = startDest,
-        modifier = Modifier.background(MaterialTheme.colorScheme.background),
+        modifier = if (hasCustomBg) Modifier else Modifier.background(MaterialTheme.colorScheme.background),
         enterTransition = {
             slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { it }
         },
@@ -800,6 +811,11 @@ private fun HdPlayerNavRoot(
                                 onOpenAllVideos = { selectTab(1) },
                                 onOpenVault = { nav.navigate("vault") },
                                 onOpenTools = { nav.navigate("tools") },
+                                onOpenNetworkStream = { nav.navigate("network_stream") },
+                                onOpenDownloader = { nav.navigate("downloader") },
+                                onOpenStatusSaver = { nav.navigate("status_saver") },
+                                onOpenCast = openCast,
+                                showNetworkTools = DirectMediaDownloader.isSupported,
                                 onOpenFolder = { f -> activeFolderBucket = f.bucketId to f.folderName; nav.navigate("folder") },
                                 onPlayFolder = { f ->
                                     val scoped = videos.filter { it.bucketId == f.bucketId }
@@ -970,6 +986,7 @@ private fun HdPlayerNavRoot(
                 onOpenDownloader = { nav.navigate("downloader") },
                 onPickUsbSaf = { usbSafLauncher.launch(null) },
                 onOpenHelp = { nav.navigate("help") },
+                onOpenCast = openCast,
                 onBack = { nav.popBackStack() },
             )
         }
