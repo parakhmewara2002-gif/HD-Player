@@ -30,14 +30,30 @@ jobs:
           set -o pipefail
           gradle :app:assembleDirectDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
 
-      - name: Publish APK and log as release
+      - name: Save build log to ci-logs branch
+        if: always()
+        shell: bash
+        run: |
+          cp build.log /tmp/build.log || echo "no log" > /tmp/build.log
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -q --orphan ci-logs
+          git rm -rf -q . || true
+          cp /tmp/build.log build.log
+          git add build.log
+          git commit -q -m "build log run ${GITHUB_RUN_NUMBER}"
+          git push -f origin ci-logs
+
+      - name: Publish APK as release
         if: always()
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
-          TAG="build-${GITHUB_RUN_NUMBER}"
-          FILES="build.log"
-          if [ -n "$APK" ]; then cp "$APK" HD-Player-debug.apk; FILES="$FILES HD-Player-debug.apk"; fi
-          gh release create "$TAG" $FILES --prerelease --title "Build ${GITHUB_RUN_NUMBER}" --notes "Automated debug build of ${GITHUB_SHA}"
+          APK=$(find "$GITHUB_WORKSPACE/app/build/outputs/apk" -name "*.apk" 2>/dev/null | head -1 || true)
+          if [ -n "$APK" ]; then
+            cp "$APK" /tmp/HD-Player-debug.apk
+            gh release create "build-${GITHUB_RUN_NUMBER}" /tmp/HD-Player-debug.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Build ${GITHUB_RUN_NUMBER}" --notes "Automated debug build"
+          else
+            echo "No APK produced"
+          fi
