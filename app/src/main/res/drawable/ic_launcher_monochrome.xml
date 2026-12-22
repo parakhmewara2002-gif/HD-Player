@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Android 13+ Material You themed monochrome play-prism silhouette -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M41,31.5 C41,28.8 43.9,27.1 46.2,28.5 L75.2,50.8 C77.4,52.2 77.4,55.8 75.2,57.2 L46.2,79.5 C43.9,80.9 41,79.2 41,76.5 Z M47.5,40.5 L47.5,67.5 L66.5,54 Z"
+        android:fillType="evenOdd" />
+</vector>

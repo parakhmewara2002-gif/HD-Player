@@ -1,0 +1,1493 @@
+package com.hdplayer.app.ui
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Precision
+import com.hdplayer.app.R
+import com.hdplayer.core.common.Formatters
+import com.hdplayer.core.database.PlaybackHistoryEntity
+import com.hdplayer.core.database.PlaylistEntity
+import com.hdplayer.core.database.PlaylistEntryEntity
+import com.hdplayer.core.mediaindex.FolderSummary
+import com.hdplayer.core.mediaindex.SortField
+import com.hdplayer.core.mediaindex.VideoItem
+import com.hdplayer.core.ui.components.CinemaFolderIcon
+import com.hdplayer.core.ui.components.CompactTag
+import com.hdplayer.core.ui.components.EmptyStateView
+import com.hdplayer.core.ui.components.HdBottomSheet
+import com.hdplayer.core.ui.components.LoadingStateView
+import com.hdplayer.core.ui.components.MediaBadgePill
+import com.hdplayer.core.ui.components.SectionHeader
+import com.hdplayer.core.ui.components.pressScale
+import com.hdplayer.core.ui.components.springClickable
+import com.hdplayer.core.ui.components.resolutionLabel
+import com.hdplayer.core.ui.theme.HdMotion
+import com.hdplayer.core.ui.theme.LocalReduceMotion
+import com.hdplayer.core.ui.theme.HdSpacing
+import com.hdplayer.core.ui.theme.HdTheme
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OnboardingScreen(
+    onGrantCompleted: () -> Unit,
+    onAddSafFolder: (Uri) -> Unit,
+) {
+    val context = LocalContext.current
+    val permissions = remember {
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            )
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(
+                Manifest.permission.READ_MEDIA_VIDEO,
+            )
+            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
+    val permLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { onGrantCompleted() }
+
+    val safLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            onAddSafFolder(uri)
+            onGrantCompleted()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = HdSpacing.xl, vertical = HdSpacing.xxl),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(136.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(136.dp)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent))),
+            )
+            Image(
+                painter = painterResource(R.drawable.ic_brand_hero),
+                contentDescription = "HD Player icon",
+                modifier = Modifier.size(88.dp),
+            )
+        }
+        Spacer(Modifier.height(HdSpacing.md))
+        Text("HD Player", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "CINEMA BLADE EDITION",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(HdSpacing.xs))
+        Text(
+            "Fast, private local video & music playback.\nBuilt fresh for HD Player — zero ads, 100% yours.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(HdSpacing.lg))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CompactTag("Offline first", Icons.Default.CloudOff)
+            CompactTag("No ads", Icons.Default.VisibilityOff)
+            CompactTag("AES-256 Vault", Icons.Default.Shield)
+        }
+        Spacer(Modifier.height(HdSpacing.xxl))
+        Button(
+            onClick = { permLauncher.launch(permissions) },
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Text("Allow video access")
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = { safLauncher.launch(null) },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Choose folder via SAF")
+        }
+        Spacer(Modifier.height(6.dp))
+        TextButton(onClick = onGrantCompleted) {
+            Text("Continue for now", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun rememberVideoThumbRequest(uriStr: String, w: Int = 240, h: Int = 140): ImageRequest {
+    val ctx = LocalContext.current
+    return remember(uriStr, w, h) {
+        ImageRequest.Builder(ctx)
+            .data(Uri.parse(uriStr))
+            .size(w, h)
+            .precision(Precision.INEXACT)
+            .crossfade(150)
+            .build()
+    }
+}
+
+private fun isRecentMedia(dateModifiedSec: Long): Boolean {
+    if (dateModifiedSec <= 0L) return false
+    val nowSec = System.currentTimeMillis() / 1000L
+    return (nowSec - dateModifiedSec) in 0L..(48L * 3600L)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FoldersTabContent(
+    folders: List<FolderSummary>,
+    recentHistory: List<PlaybackHistoryEntity> = emptyList(),
+    recentAddedCount: Int = 0,
+    isLoading: Boolean,
+    onResumeRecent: (PlaybackHistoryEntity) -> Unit = {},
+    onOpenRecentFolder: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
+    onOpenTrash: () -> Unit = {},
+    onOpenAllVideos: () -> Unit = {},
+    onOpenVault: () -> Unit = {},
+    onOpenTools: () -> Unit = {},
+    onOpenFolder: (FolderSummary) -> Unit,
+    onPlayFolder: (FolderSummary) -> Unit = onOpenFolder,
+    onHideFolder: (FolderSummary) -> Unit = {},
+    onAddSafFolder: (Uri) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val context = LocalContext.current
+    val safLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            onAddSafFolder(uri)
+        }
+    }
+
+    var folderSort by remember { mutableStateOf(1) } // 0=Date, 1=Name, 2=Count, 3=Size
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    var sheetFolder by remember { mutableStateOf<FolderSummary?>(null) }
+    var propsFolder by remember { mutableStateOf<FolderSummary?>(null) }
+
+    val sortedFolders = remember(folders, folderSort) {
+        when (folderSort) {
+            1 -> folders.sortedBy { it.folderName.lowercase() }
+            2 -> folders.sortedByDescending { it.videoCount }
+            3 -> folders.sortedByDescending { it.totalSizeBytes }
+            else -> folders.sortedByDescending { it.latestModifiedSec }
+        }
+    }
+
+    sheetFolder?.let { f ->
+        HdBottomSheet(onDismissRequest = { sheetFolder = null }) {
+            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
+                Text(f.folderName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 8.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+                VideoSheetRow(Icons.Default.PlayArrow, "Play all (${f.videoCount})") { sheetFolder = null; onPlayFolder(f) }
+                VideoSheetRow(Icons.Default.FolderOpen, "Open folder") { sheetFolder = null; onOpenFolder(f) }
+                VideoSheetRow(Icons.Default.VisibilityOff, "Hide from scan list") { sheetFolder = null; onHideFolder(f) }
+                VideoSheetRow(Icons.Default.Info, "Properties") { sheetFolder = null; propsFolder = f }
+                Spacer(Modifier.height(HdSpacing.md))
+            }
+        }
+    }
+
+    propsFolder?.let { f ->
+        AlertDialog(
+            onDismissRequest = { propsFolder = null },
+            title = { Text("Folder details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PropertyRow("Name", f.folderName)
+                    PropertyRow("Videos", "${f.videoCount}")
+                    PropertyRow("Total size", Formatters.formatSize(f.totalSizeBytes))
+                }
+            },
+            confirmButton = { TextButton(onClick = { propsFolder = null }) { Text("Done") } },
+        )
+    }
+
+    if (isLoading && folders.isEmpty()) {
+        LoadingStateView()
+        return
+    }
+    if (folders.isEmpty()) {
+        EmptyStateView(
+            icon = Icons.Default.Folder,
+            title = "No folders yet",
+            subtitle = "Grant video permission, pick a folder via SAF, or refresh MediaStore.",
+            primaryLabel = "Choose folder",
+            onPrimary = { safLauncher.launch(null) },
+            secondaryLabel = "Refresh",
+            onSecondary = onRefresh,
+        )
+        return
+    }
+
+    PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = HdSpacing.xs, vertical = HdSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        // Quick-action pill strip inspired by user screenshot (History, Trash, All Videos, Vault, Tools — zero ads!)
+        item(key = "quick_pills", contentType = "quick_pills") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).springClickable(0.93f, onOpenHistory),
+                ) {
+                    Icon(
+                        Icons.Default.Schedule,
+                        contentDescription = "History",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).size(18.dp),
+                    )
+                }
+                QuickActionCapsule(Icons.Default.Delete, "Trash", Color(0xFFEF4444), onOpenTrash)
+                QuickActionCapsule(Icons.Default.VideoLibrary, "All Videos", MaterialTheme.colorScheme.primary, onOpenAllVideos)
+                QuickActionCapsule(Icons.Default.Lock, "Vault", Color(0xFF14B8A6), onOpenVault)
+                QuickActionCapsule(Icons.Default.Build, "Tools", Color(0xFF8B5CF6), onOpenTools)
+            }
+        }
+
+        // Sleek 16:9 top video preview strip (matches Screenshot_20261220-181145.jpg: big clean thumb + ▸ duration + flush progress bar!)
+        if (recentHistory.isNotEmpty()) {
+            item(key = "recent_strip", contentType = "recent_strip") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(recentHistory, key = { it.contentUri }) { h ->
+                        val pct = if (h.durationMs > 0L) (h.positionMs.toFloat() / h.durationMs).coerceIn(0f, 1f) else 0f
+                        Box(
+                            modifier = Modifier
+                                .animateItem()
+                                .width(164.dp)
+                                .height(92.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .springClickable(0.95f) { onResumeRecent(h) },
+                        ) {
+                            ContainerSizedThumbnail(h.contentUri, h.displayName, Modifier.fillMaxSize())
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .align(Alignment.BottomCenter)
+                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB8000000)))),
+                            )
+                            Surface(
+                                color = Color(0xB8000000),
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 6.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                ) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                                    Spacer(Modifier.width(2.dp))
+                                    Text(
+                                        Formatters.formatDuration(h.durationMs),
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                            if (pct > 0f) {
+                                LinearProgressIndicator(
+                                    progress = { pct },
+                                    modifier = Modifier.fillMaxWidth().height(3.dp).align(Alignment.BottomCenter),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    trackColor = Color.White.copy(alpha = 0.25f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sleek 1-line "23 FOLDERS" + Sort icon header (compact height for low-end / small screens!)
+        item(key = "folder_header", contentType = "header") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    "${folders.size} ${if (folders.size == 1) "FOLDER" else "FOLDERS"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Box {
+                    IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.SwapVert, contentDescription = "Sort folders", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    }
+                    DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                        listOf("Date" to 0, "Name" to 1, "Count" to 2, "Size" to 3).forEach { (lbl, idx) ->
+                            DropdownMenuItem(
+                                text = { Text(if (folderSort == idx) "● $lbl" else lbl) },
+                                onClick = { folderSort = idx; sortMenuOpen = false },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Pinned "Recent" virtual folder row matching Screenshot_20261220-181145.jpg
+        item(key = "pinned_recent", contentType = "folder") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .springClickable(0.97f, onOpenRecentFolder)
+                    .padding(start = 10.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CinemaFolderIcon(
+                    primaryColor = MaterialTheme.colorScheme.primary,
+                    isRecentClock = true,
+                    modifier = Modifier.size(48.dp),
+                )
+                Spacer(Modifier.width(12.dp))
+                Text("Recent", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (recentAddedCount > 0) "$recentAddedCount ${if (recentAddedCount == 1) "video" else "videos"} added" else "Latest clips",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        // Compact single-line folder rows with inline muted count (SD badge for SAF/removable buckets)
+        items(sortedFolders, key = { it.bucketId }, contentType = { "folder" }) { folder ->
+            val isNew = remember(folder.latestModifiedSec) { isRecentMedia(folder.latestModifiedSec) }
+            val isSafOrSd = folder.bucketId.startsWith("saf:")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .clip(RoundedCornerShape(12.dp))
+                    .springClickable(0.97f) { onOpenFolder(folder) }
+                    .padding(start = 10.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CinemaFolderIcon(
+                    primaryColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isSafOrSd) 0.92f else 0.76f),
+                    isNew = isNew,
+                    isSdOrSaf = isSafOrSd,
+                    modifier = Modifier.size(48.dp),
+                )
+                Spacer(Modifier.width(12.dp))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        folder.folderName,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${folder.videoCount}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { sheetFolder = folder }) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = "Folder menu",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(HdSpacing.xs))
+            TextButton(
+                onClick = { safLauncher.launch(null) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Add folder via SAF")
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun QuickActionCapsule(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(999.dp),
+        modifier = Modifier.clip(RoundedCornerShape(999.dp)).springClickable(0.94f, onClick),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun VideosTabContent(
+    videos: List<VideoItem>,
+    isLoading: Boolean = false,
+    historyMap: Map<String, PlaybackHistoryEntity>,
+    layoutMode: String,
+    sortField: SortField,
+    sortAscending: Boolean = false,
+    playlists: List<PlaylistEntity>,
+    selectedUris: Set<String> = emptySet(),
+    onSelectionChanged: (Set<String>) -> Unit = {},
+    onPlayVideo: (VideoItem) -> Unit,
+    onToggleFavorite: (VideoItem) -> Unit,
+    onSortSelected: (SortField) -> Unit,
+    onAddToPlaylist: (Long, VideoItem) -> Unit,
+    onPlayNext: (VideoItem) -> Unit = {},
+    onAddToQueue: (VideoItem) -> Unit = {},
+    onShareVideo: (VideoItem) -> Unit = {},
+    onRenameVideo: (VideoItem, String) -> Unit = { _, _ -> },
+    onHideToVault: (VideoItem) -> Unit,
+    onMoveToTrash: (VideoItem) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    var propertiesVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var playlistPickerVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var sheetVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var renameTargetVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var renameDraft by remember { mutableStateOf("") }
+    val selectionMode = selectedUris.isNotEmpty()
+    val totalSizeBytes = remember(videos) { videos.sumOf { it.sizeBytes } }
+
+    // XPlayer bottom_sheet_video.xml — real smooth ModalBottomSheet instead of tiny DropdownMenu!
+    sheetVideo?.let { v ->
+        HdBottomSheet(onDismissRequest = { sheetVideo = null }) {
+            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
+                Text(v.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 8.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+                VideoSheetRow(Icons.Default.PlayArrow, "Play") { sheetVideo = null; onPlayVideo(v) }
+                VideoSheetRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { sheetVideo = null; onPlayNext(v) }
+                VideoSheetRow(Icons.Default.Add, "Add to queue") { sheetVideo = null; onAddToQueue(v) }
+                VideoSheetRow(if (v.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (v.isFavorite) "Remove favorite" else "Favorite") { sheetVideo = null; onToggleFavorite(v) }
+                VideoSheetRow(Icons.Default.Lock, "Lock in Private Vault") { sheetVideo = null; onHideToVault(v) }
+                VideoSheetRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Add to playlist") { sheetVideo = null; playlistPickerVideo = v }
+                VideoSheetRow(Icons.Default.Share, "Share") { sheetVideo = null; onShareVideo(v) }
+                VideoSheetRow(Icons.Default.Edit, "Rename") { sheetVideo = null; renameTargetVideo = v; renameDraft = v.displayName }
+                VideoSheetRow(Icons.Default.Delete, "Move to Trash", isDestructive = true) { sheetVideo = null; onMoveToTrash(v) }
+                VideoSheetRow(Icons.Default.Info, "Properties") { sheetVideo = null; propertiesVideo = v }
+                Spacer(Modifier.height(HdSpacing.md))
+            }
+        }
+    }
+
+    renameTargetVideo?.let { v ->
+        AlertDialog(
+            onDismissRequest = { renameTargetVideo = null },
+            title = { Text("Rename video") },
+            text = {
+                OutlinedTextField(
+                    value = renameDraft,
+                    onValueChange = { renameDraft = it },
+                    label = { Text("File name") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onRenameVideo(v, renameDraft)
+                    renameTargetVideo = null
+                }) { Text("Rename") }
+            },
+            dismissButton = { TextButton(onClick = { renameTargetVideo = null }) { Text("Cancel") } },
+        )
+    }
+
+    fun toggleSelect(uri: String) {
+        onSelectionChanged(if (uri in selectedUris) selectedUris - uri else selectedUris + uri)
+    }
+
+    propertiesVideo?.let { v ->
+        AlertDialog(
+            onDismissRequest = { propertiesVideo = null },
+            title = { Text("Details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PropertyRow("Name", v.displayName)
+                    PropertyRow("Folder", v.folderName)
+                    PropertyRow("Size", Formatters.formatSize(v.sizeBytes))
+                    PropertyRow("Duration", Formatters.formatDuration(v.durationMs))
+                    PropertyRow("Resolution", if (v.width > 0) "${v.width} × ${v.height}" else "Unknown")
+                    PropertyRow("Format", v.mimeType)
+                    PropertyRow("Source", if (v.mediaStoreId != null) "MediaStore" else "SAF")
+                }
+            },
+            confirmButton = { TextButton(onClick = { propertiesVideo = null }) { Text("Done") } },
+        )
+    }
+
+    playlistPickerVideo?.let { v ->
+        AlertDialog(
+            onDismissRequest = { playlistPickerVideo = null },
+            title = { Text("Add to playlist") },
+            text = {
+                if (playlists.isEmpty()) {
+                    Text("Create a playlist first from the Playlists tab.")
+                } else {
+                    Column {
+                        playlists.forEach { pl ->
+                            TextButton(
+                                onClick = { onAddToPlaylist(pl.id, v); playlistPickerVideo = null },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(pl.name, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { playlistPickerVideo = null }) { Text("Close") } },
+        )
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = HdSpacing.md, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SortField.entries.forEach { field ->
+                val selected = sortField == field
+                FilterChip(
+                    selected = selected,
+                    onClick = { onSortSelected(field) },
+                    shape = RoundedCornerShape(999.dp),
+                    border = null,
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                    label = { Text(field.name.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium) },
+                    trailingIcon = if (selected) {
+                        {
+                            Icon(
+                                if (sortAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                                contentDescription = null,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    } else null,
+                )
+            }
+        }
+        if (isLoading && videos.isEmpty()) {
+            LoadingStateView()
+            return
+        }
+        if (videos.isEmpty()) {
+            EmptyStateView(
+                icon = Icons.Default.VideoLibrary,
+                title = "No videos found",
+                subtitle = "Grant video permission or add a folder via SAF.",
+                primaryLabel = "Refresh",
+                onPrimary = onRefresh,
+            )
+            return
+        }
+        // XPlayer item_total_video_info.xml summary strip
+        if (videos.isNotEmpty() && !selectionMode) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = HdSpacing.md, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${videos.size} ${if (videos.size == 1) "video" else "videos"}  ·  ${Formatters.formatSize(totalSizeBytes)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                IconButton(onClick = { onSelectionChanged(setOf(videos.first().contentUri)) }, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Default.SelectAll, contentDescription = "Select", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+        PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh, modifier = Modifier.weight(1f)) {
+        val reduceMotion = LocalReduceMotion.current
+        AnimatedContent(
+            targetState = layoutMode,
+            transitionSpec = {
+                (fadeIn(HdMotion.fadeTween(reduceMotion, HdMotion.ShortMs)) + scaleIn(initialScale = 0.97f, animationSpec = HdMotion.fadeTween(reduceMotion, HdMotion.ShortMs)))
+                    .togetherWith(fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)))
+            },
+            label = "layoutSwitch",
+        ) { activeLayout ->
+        when (activeLayout) {
+            "GRID" -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 152.dp),
+                    contentPadding = PaddingValues(HdSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(HdSpacing.sm),
+                ) {
+                    items(videos, key = { it.contentUri }, contentType = { "grid_video" }) { video ->
+                        VideoGridCard(
+                            video = video,
+                            history = historyMap[video.contentUri],
+                            selectionMode = selectionMode,
+                            selected = video.contentUri in selectedUris,
+                            onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
+                            onLongClick = { toggleSelect(video.contentUri) },
+                            onMoreClick = { sheetVideo = video },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+            }
+            "FULL_TITLE" -> {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = HdSpacing.md, vertical = HdSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
+                ) {
+                    items(videos, key = { it.contentUri }, contentType = { "full_video" }) { video ->
+                        VideoFullTitleCard(
+                            video = video,
+                            history = historyMap[video.contentUri],
+                            selectionMode = selectionMode,
+                            selected = video.contentUri in selectedUris,
+                            onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
+                            onLongClick = { toggleSelect(video.contentUri) },
+                            onMoreClick = { sheetVideo = video },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+            }
+            else -> {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    items(videos, key = { it.contentUri }, contentType = { "list_video" }) { video ->
+                        VideoListRow(
+                            video = video,
+                            history = historyMap[video.contentUri],
+                            selectionMode = selectionMode,
+                            selected = video.contentUri in selectedUris,
+                            onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
+                            onLongClick = { toggleSelect(video.contentUri) },
+                            onMoreClick = { sheetVideo = video },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+            }
+        }
+        }
+        }
+    }
+}
+
+@Composable
+private fun PropertyRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun VideoSheetRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    isDestructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 13.dp, horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.width(16.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun VideoListRow(
+    video: VideoItem,
+    history: PlaybackHistoryEntity?,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    onMoreClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (history != null && history.durationMs > 0L) {
+        (history.positionMs.toFloat() / history.durationMs).coerceIn(0f, 1f)
+    } else 0f
+    val resTag = remember(video.width, video.height) { resolutionLabel(video.width, video.height) }
+    val isNew = remember(video.dateModifiedSec) { isRecentMedia(video.dateModifiedSec) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(0.97f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else Color.Transparent)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(start = 8.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selectionMode) {
+            Icon(
+                if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp).size(22.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .width(106.dp)
+                .height(62.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
+            ContainerSizedThumbnail(video.contentUri, null, Modifier.fillMaxSize())
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xA6000000)))),
+            )
+            if (resTag != null) {
+                MediaBadgePill(
+                    text = resTag,
+                    containerColor = if (resTag == "4K" || resTag == "2K") MaterialTheme.colorScheme.primary else HdTheme.colors.overlayPillBg,
+                    modifier = Modifier.align(Alignment.TopStart).padding(3.dp),
+                )
+            }
+            MediaBadgePill(
+                text = Formatters.formatDuration(video.durationMs),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp),
+            )
+            if (progress > 0f) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(2.5.dp).align(Alignment.BottomCenter),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.White.copy(alpha = 0.25f),
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                video.displayName,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (isNew) {
+                    MediaBadgePill("NEW", containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Text(
+                    "${Formatters.formatSize(video.sizeBytes)} · ${video.folderName}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (video.isFavorite) {
+                    Icon(Icons.Default.Favorite, contentDescription = "Favorite", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
+                }
+            }
+        }
+        if (!selectionMode) {
+            IconButton(onClick = onMoreClick) {
+                Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun VideoFullTitleCard(
+    video: VideoItem,
+    history: PlaybackHistoryEntity?,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    onMoreClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (history != null && history.durationMs > 0L) {
+        (history.positionMs.toFloat() / history.durationMs).coerceIn(0f, 1f)
+    } else 0f
+    val resTag = remember(video.width, video.height) { resolutionLabel(video.width, video.height) }
+
+    Surface(
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        Column {
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                ContainerSizedThumbnail(video.contentUri, null, Modifier.fillMaxSize())
+                if (selectionMode) {
+                    Icon(
+                        if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp),
+                    )
+                }
+                if (resTag != null) {
+                    MediaBadgePill(resTag, containerColor = if (resTag == "4K" || resTag == "2K") MaterialTheme.colorScheme.primary else HdTheme.colors.overlayPillBg, modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
+                }
+                MediaBadgePill(Formatters.formatDuration(video.durationMs), modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp))
+                if (progress > 0f) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth().height(3.dp).align(Alignment.BottomCenter),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = Color.White.copy(alpha = 0.25f),
+                    )
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(video.displayName, style = MaterialTheme.typography.titleMedium)
+                    Text("${Formatters.formatSize(video.sizeBytes)} · ${video.folderName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (!selectionMode) {
+                    IconButton(onClick = onMoreClick) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun VideoGridCard(
+    video: VideoItem,
+    history: PlaybackHistoryEntity?,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    onMoreClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (history != null && history.durationMs > 0L) {
+        (history.positionMs.toFloat() / history.durationMs).coerceIn(0f, 1f)
+    } else 0f
+    val resTag = remember(video.width, video.height) { resolutionLabel(video.width, video.height) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(0.96f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else Color.Transparent)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
+            ContainerSizedThumbnail(video.contentUri, null, Modifier.fillMaxSize())
+            if (selectionMode) {
+                Icon(
+                    if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),
+                )
+            } else if (video.isFavorite) {
+                Icon(Icons.Default.Favorite, contentDescription = "Favorite", tint = Color(0xFFF87171), modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(14.dp))
+            }
+            if (resTag != null) {
+                MediaBadgePill(
+                    text = resTag,
+                    containerColor = if (resTag == "4K" || resTag == "2K") MaterialTheme.colorScheme.primary else HdTheme.colors.overlayPillBg,
+                    modifier = Modifier.align(Alignment.TopStart).padding(5.dp),
+                )
+            }
+            MediaBadgePill(
+                text = Formatters.formatDuration(video.durationMs),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp),
+            )
+            if (progress > 0f) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(2.5.dp).align(Alignment.BottomCenter),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.White.copy(alpha = 0.25f),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 2.dp, top = 5.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(video.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(Formatters.formatSize(video.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!selectionMode) {
+                IconButton(onClick = onMoreClick, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "More", modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PlaylistsTabContent(
+    playlists: List<PlaylistEntity>,
+    favoritesCount: Int,
+    onCreatePlaylist: (String) -> Unit,
+    onOpenPlaylist: (PlaylistEntity) -> Unit,
+    onDeletePlaylist: (Long) -> Unit,
+    onOpenFavorites: () -> Unit,
+) {
+    var showCreate by remember { mutableStateOf(false) }
+    var nameInput by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<PlaylistEntity?>(null) }
+
+    if (showCreate) {
+        AlertDialog(
+            onDismissRequest = { showCreate = false },
+            title = { Text("New playlist") },
+            text = {
+                OutlinedTextField(
+                    value = nameInput,
+                    onValueChange = { nameInput = it },
+                    label = { Text("Name") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onCreatePlaylist(nameInput)
+                    nameInput = ""
+                    showCreate = false
+                }) { Text("Create") }
+            },
+            dismissButton = { TextButton(onClick = { showCreate = false }) { Text("Cancel") } },
+        )
+    }
+
+    pendingDelete?.let { pl ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete '${pl.name}'?") },
+            text = { Text("Playlist entries will be removed. Original video files stay untouched.") },
+            confirmButton = {
+                Button(onClick = { onDeletePlaylist(pl.id); pendingDelete = null }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+        )
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().pressScale(0.97f).padding(horizontal = 4.dp, vertical = 4.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onOpenFavorites),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
+                    Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.errorContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Favorites", style = MaterialTheme.typography.titleMedium)
+                            Text("$favoritesCount ${if (favoritesCount == 1) "video" else "videos"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    }
+                }
+            }
+            if (playlists.isNotEmpty()) {
+                item {
+                    SectionHeader("Your playlists", modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
+                }
+            }
+            items(playlists, key = { it.id }) { pl ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { onOpenPlaylist(pl) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(pl.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    IconButton(onClick = { pendingDelete = pl }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+        FloatingActionButton(
+            onClick = { showCreate = true },
+            shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(HdSpacing.md).pressScale(0.92f),
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Create playlist")
+        }
+    }
+}
+
+/** Dedicated Playlist Detail screen with Play All, Reorder (Move Up/Down), Rename, Delete, Remove entry. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaylistDetailScreen(
+    title: String,
+    entries: List<PlaylistEntryEntity>,
+    onBack: () -> Unit,
+    onPlayEntry: (PlaylistEntryEntity) -> Unit,
+    onRenamePlaylist: (String) -> Unit,
+    onDeletePlaylist: () -> Unit,
+    onRemoveEntry: (String) -> Unit,
+    onMoveEntry: (Int, Int) -> Unit = { _, _ -> },
+) {
+    var showRename by remember { mutableStateOf(false) }
+    var renameText by remember(title) { mutableStateOf(title) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    if (showRename) {
+        AlertDialog(
+            onDismissRequest = { showRename = false },
+            title = { Text("Rename playlist") },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                )
+            },
+            confirmButton = {
+                Button(onClick = { onRenamePlaylist(renameText); showRename = false }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showRename = false }) { Text("Cancel") } },
+        )
+    }
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete '$title'?") },
+            text = { Text("Your original video files will not be deleted.") },
+            confirmButton = {
+                Button(onClick = { showDeleteConfirm = false; onDeletePlaylist() }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { renameText = title; showRename = true }) {
+                        Icon(Icons.Default.Edit, contentDescription = "Rename playlist")
+                    }
+                    IconButton(onClick = { showDeleteConfirm = true }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete playlist")
+                    }
+                },
+            )
+        }
+    ) { padding ->
+        if (entries.isEmpty()) {
+            EmptyStateView(
+                icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                title = "Playlist is empty",
+                subtitle = "Add videos from the Library using the menu icon → 'Add to playlist'.",
+                modifier = Modifier.padding(padding),
+            )
+            return@Scaffold
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            item {
+                Button(
+                    onClick = { onPlayEntry(entries.first()) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Play (${entries.size})")
+                }
+            }
+            itemsIndexed(entries, key = { _, e -> e.contentUri }) { idx, entry ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { onPlayEntry(entry) }.padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier.width(72.dp).height(42.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ContainerSizedThumbnail(entry.contentUri, null, Modifier.fillMaxSize())
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(entry.displayName, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    IconButton(onClick = { onMoveEntry(idx, idx - 1) }, enabled = idx > 0, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { onMoveEntry(idx, idx + 1) }, enabled = idx < entries.lastIndex, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { onRemoveEntry(entry.contentUri) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.RemoveCircleOutline, contentDescription = "Remove from playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryTabContent(
+    history: List<PlaybackHistoryEntity>,
+    onResume: (PlaybackHistoryEntity) -> Unit,
+    onRemove: (String) -> Unit,
+    onClearAll: () -> Unit,
+) {
+    var confirmClear by remember { mutableStateOf(false) }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Clear history?") },
+            text = { Text("Saved resume positions will be cleared. Video files are untouched.") },
+            confirmButton = {
+                Button(onClick = { confirmClear = false; onClearAll() }) { Text("Clear") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (history.isEmpty()) {
+        EmptyStateView(
+            icon = Icons.Default.History,
+            title = "Nothing watched yet",
+            subtitle = "Played videos appear here so you can pick up where you left off.",
+        )
+        return
+    }
+
+    var filterMode by remember { mutableStateOf(0) } // 0=All, 1=In progress, 2=Finished
+    val shown = remember(history, filterMode) {
+        when (filterMode) {
+            1 -> history.filter { !it.completed }
+            2 -> history.filter { it.completed }
+            else -> history
+        }
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf("All" to 0, "In progress" to 1, "Finished" to 2).forEach { (lbl, idx) ->
+                    FilterChip(
+                        selected = filterMode == idx,
+                        onClick = { filterMode = idx },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        label = { Text(lbl, style = MaterialTheme.typography.labelMedium) },
+                    )
+                }
+            }
+        }
+        item {
+            SectionHeader(
+                title = "Continue watching (${shown.size})",
+                actionLabel = "Clear all",
+                onAction = { confirmClear = true },
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+        item {
+            Text(
+                "Stored locally on device · Manage in Settings → Playback",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+            )
+        }
+        items(shown, key = { it.contentUri }, contentType = { "history_item" }) { entry ->
+            val pct = if (entry.durationMs > 0) (entry.positionMs.toFloat() / entry.durationMs).coerceIn(0f, 1f) else 0f
+            val remaining = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
+                    .pressScale(0.97f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onResume(entry) }
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.width(96.dp).height(56.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ContainerSizedThumbnail(entry.contentUri, null, Modifier.fillMaxSize())
+                    MediaBadgePill(
+                        text = Formatters.formatDuration(entry.durationMs),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp),
+                    )
+                    if (pct > 0f) {
+                        LinearProgressIndicator(
+                            progress = { pct },
+                            modifier = Modifier.fillMaxWidth().height(2.5.dp).align(Alignment.BottomCenter),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = Color.White.copy(alpha = 0.25f),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(entry.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (entry.completed) "Finished  ·  ${Formatters.formatDuration(entry.durationMs)}"
+                        else "${Formatters.formatDuration(remaining)} left  ·  ${Formatters.formatDuration(entry.positionMs)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { onRemove(entry.contentUri) }) {
+                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}

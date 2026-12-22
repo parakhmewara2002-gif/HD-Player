@@ -1,0 +1,1215 @@
+package com.hdplayer.app
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import android.app.ActivityOptions
+import android.view.animation.DecelerateInterpolator
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.activity.viewModels
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import coil.compose.AsyncImage
+import com.hdplayer.app.network.DirectMediaDownloader
+import com.hdplayer.app.ui.AboutScreen
+import com.hdplayer.app.ui.AudioPlayerScreen
+import com.hdplayer.app.ui.DirectDownloaderScreen
+import com.hdplayer.app.ui.DuplicateCleanerScreen
+import com.hdplayer.app.ui.EqualizerScreen
+import com.hdplayer.app.ui.FlavorUpdatesHost
+import com.hdplayer.app.ui.FoldersTabContent
+import com.hdplayer.app.ui.HelpFaqScreen
+import com.hdplayer.app.ui.HistoryTabContent
+import com.hdplayer.app.ui.MusicTabContent
+import com.hdplayer.app.ui.NetworkStreamScreen
+import com.hdplayer.app.ui.OnboardingScreen
+import com.hdplayer.app.ui.PlaybackSettingsScreen
+import com.hdplayer.app.ui.PlaylistDetailScreen
+import com.hdplayer.app.ui.PlaylistsTabContent
+import com.hdplayer.app.ui.PrivateVaultScreen
+import com.hdplayer.app.ui.SettingsScreen
+import com.hdplayer.app.ui.StatusSaverScreen
+import com.hdplayer.app.ui.SubtitleSettingsScreen
+import com.hdplayer.app.ui.ToolsHubScreen
+import com.hdplayer.app.ui.TrashScreen
+import com.hdplayer.app.ui.VideosTabContent
+import com.hdplayer.app.widgets.EXTRA_WIDGET_ACTION
+import com.hdplayer.app.widgets.RecentVideoWidgetProvider
+import com.hdplayer.app.widgets.WIDGET_ACTION_RESUME
+import com.hdplayer.app.widgets.WIDGET_ACTION_SEARCH
+import com.hdplayer.core.mediaindex.SortField
+import com.hdplayer.core.mediaindex.VideoItem
+import com.hdplayer.core.player.PlaybackQueue
+import com.hdplayer.core.player.PlaybackService
+import com.hdplayer.core.player.QueueEntry
+import com.hdplayer.core.ui.components.BrandSplashOverlay
+import com.hdplayer.core.ui.components.ColorfulActionTile
+import com.hdplayer.core.ui.components.HdBottomSheet
+import com.hdplayer.core.ui.components.PlaybackMiniBar
+import com.hdplayer.core.ui.components.SleekBottomTabBar
+import com.hdplayer.core.ui.components.SleekTabItem
+import com.hdplayer.core.ui.theme.AccentPreset
+import com.hdplayer.core.ui.theme.HdMotion
+import com.hdplayer.core.ui.theme.HdPlayerTheme
+import com.hdplayer.core.ui.theme.LocalReduceMotion
+import com.hdplayer.core.ui.theme.ThemeMode
+import com.hdplayer.core.ui.theme.ThemePack
+import com.hdplayer.core.ui.theme.isReduceMotionEnabled
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+
+@AndroidEntryPoint
+class MainActivity : FragmentActivity() {
+    private val mainVm: MainViewModel by viewModels()
+    private var leavingForVaultPlayer: Boolean = false
+    private val launchingPlayer = mutableStateOf(false)
+
+    override fun onResume() {
+        super.onResume()
+        launchingPlayer.value = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && !leavingForVaultPlayer) {
+            mainVm.lockVault()
+        }
+        leavingForVaultPlayer = false
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        if (!isReduceMotionEnabled(this)) {
+            splashScreen.setOnExitAnimationListener { splashViewProvider ->
+                splashViewProvider.view.animate()
+                    .alpha(0f)
+                    .scaleX(1.04f)
+                    .scaleY(1.04f)
+                    .setDuration(220L)
+                    .setInterpolator(DecelerateInterpolator())
+                    .withEndAction { splashViewProvider.remove() }
+                    .start()
+            }
+        }
+        enableEdgeToEdge()
+        val widgetAction = intent?.getStringExtra(EXTRA_WIDGET_ACTION)
+        val isColdStart = savedInstanceState == null
+        setContent {
+            val vm: MainViewModel = mainVm
+            val prefs by vm.prefs.collectAsState()
+            val mode = runCatching { ThemeMode.valueOf(prefs.themeMode) }.getOrDefault(ThemeMode.DARK)
+            val accent = runCatching { AccentPreset.valueOf(prefs.accentPreset) }.getOrDefault(AccentPreset.DEFAULT)
+            val pack = runCatching { ThemePack.valueOf(prefs.themePack) }.getOrDefault(ThemePack.NONE)
+            val systemDark = isSystemInDarkTheme()
+            val effectiveDark = if (mode == ThemeMode.SYSTEM) systemDark else mode.isDark
+            val hostView = LocalView.current
+            SideEffect {
+                val controller = WindowInsetsControllerCompat(window, hostView)
+                controller.isAppearanceLightStatusBars = !effectiveDark
+                controller.isAppearanceLightNavigationBars = !effectiveDark
+            }
+            HdPlayerTheme(themeMode = mode, dynamicColor = prefs.dynamicColor, accentPreset = accent, themePack = pack) {
+                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    val customBgFile = remember(prefs.customBgPath) {
+                        val allowedDir = File(filesDir, "theme").canonicalFile
+                        prefs.customBgPath.takeIf { it.isNotBlank() }?.let { File(it).canonicalFile }
+                            ?.takeIf { it.parentFile == allowedDir && it.exists() }
+                    }
+                    if (customBgFile != null) {
+                        AsyncImage(
+                            model = customBgFile,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().then(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && prefs.customBgBlurDp > 0f) {
+                                    Modifier.blur(prefs.customBgBlurDp.dp)
+                                } else Modifier
+                            ),
+                        )
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(
+                                MaterialTheme.colorScheme.background.copy(alpha = prefs.customBgDim)
+                            )
+                        )
+                    }
+                    val homeDimmed = launchingPlayer.value
+                    val reduceMotion = LocalReduceMotion.current
+                    val homeScaleState = animateFloatAsState(
+                        targetValue = if (homeDimmed) 0.94f else 1f,
+                        animationSpec = if (reduceMotion) snap() else HdMotion.criticalSpring(),
+                        label = "homeScale",
+                    )
+                    val homeAlphaState = animateFloatAsState(
+                        targetValue = if (homeDimmed) 0.72f else 1f,
+                        animationSpec = HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs),
+                        label = "homeAlpha",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val s = homeScaleState.value
+                                scaleX = s
+                                scaleY = s
+                                alpha = homeAlphaState.value
+                            },
+                    ) {
+                        HdPlayerNavRoot(
+                            vm = vm,
+                            initialWidgetAction = widgetAction,
+                            hasCustomBg = customBgFile != null,
+                            onLaunchingPlayer = { launchingPlayer.value = true },
+                            onLaunchingVaultPlayer = { leavingForVaultPlayer = true },
+                        )
+                    }
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                        var showSplash by remember { mutableStateOf(isColdStart && !reduceMotion) }
+                        BrandSplashOverlay(
+                            visible = showSplash,
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            isDark = effectiveDark,
+                            brandIcon = {
+                                Image(
+                                    painter = painterResource(R.drawable.ic_brand_hero),
+                                    contentDescription = "HD Player",
+                                    modifier = Modifier.size(84.dp),
+                                )
+                            },
+                            onFinished = { showSplash = false },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HdPlayerNavRoot(
+    vm: MainViewModel,
+    initialWidgetAction: String? = null,
+    hasCustomBg: Boolean = false,
+    onLaunchingPlayer: () -> Unit = {},
+    onLaunchingVaultPlayer: () -> Unit = {},
+) {
+    val nav = rememberNavController()
+    val context = LocalContext.current
+    val hostView = LocalView.current
+    val pagerScope = rememberCoroutineScope()
+    val reduceMotion = LocalReduceMotion.current
+    val prefs by vm.prefs.collectAsState()
+    val isRefreshing by vm.isRefreshing.collectAsState()
+    val isAudioRefreshing by vm.isAudioRefreshing.collectAsState()
+    val videos by vm.filteredVideos.collectAsState()
+    val audioTracks by vm.audioTracks.collectAsState()
+    val audioFolders by vm.audioFolders.collectAsState()
+    val folders by vm.folders.collectAsState()
+    val favorites by vm.favorites.collectAsState()
+    val history by vm.history.collectAsState()
+    val playlists by vm.playlists.collectAsState()
+    val videoPlaylists = remember(playlists) { playlists.filter { it.mediaType != "AUDIO" } }
+    val audioPlaylists = remember(playlists) { playlists.filter { it.mediaType == "AUDIO" } }
+    val vaultEntries by vm.vaultEntries.collectAsState()
+    val trashFallback by vm.trashFallbackEntries.collectAsState()
+    val trashedApi30 by vm.trashedApi30.collectAsState()
+    val duplicateGroups by vm.duplicateGroups.collectAsState()
+    val cleanerScanning by vm.cleanerScanning.collectAsState()
+    val statusItems by vm.statusItems.collectAsState()
+    val eqSnapshot by vm.eqSnapshot.collectAsState()
+    val eqPresets by vm.eqPresets.collectAsState()
+    val vaultUnlocked by vm.vaultUnlocked.collectAsState()
+    val searchQuery by vm.searchQuery.collectAsState()
+    val banner by vm.statusBanner.collectAsState()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(banner) {
+        banner?.let {
+            snackbarHostState.showSnackbar(it)
+            vm.clearBanner()
+        }
+    }
+
+    var selectedVideoUris by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showBatchPlaylistPicker by remember { mutableStateOf(false) }
+    var pendingRename by remember { mutableStateOf<Pair<VideoItem, String>?>(null) }
+
+    val intentSenderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) {
+        pendingRename?.let { (v, newName) ->
+            pendingRename = null
+            vm.renameVideoFile(v, newName)
+            return@rememberLauncherForActivityResult
+        }
+        vm.refreshLibrary()
+        vm.scanDuplicates()
+    }
+
+    val usbSafLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            vm.addSafFolder(uri)
+            vm.notifyUser("USB/SAF folder added to library.")
+        }
+    }
+
+    fun launchPlayerQueue(entries: List<QueueEntry>, startIndex: Int = 0) {
+        val target = entries.getOrNull(startIndex) ?: return
+        PlaybackQueue.setQueue(entries, startIndex)
+        context.getSharedPreferences("hdplayer_widget_state", 0).edit().putString("last_title", target.title).apply()
+        runCatching {
+            val awm = AppWidgetManager.getInstance(context)
+            val ids = awm.getAppWidgetIds(ComponentName(context, RecentVideoWidgetProvider::class.java))
+            if (ids.isNotEmpty()) {
+                val upd = Intent(context, RecentVideoWidgetProvider::class.java).apply {
+                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                }
+                context.sendBroadcast(upd)
+            }
+        }
+        if (target.isVault) onLaunchingVaultPlayer()
+        onLaunchingPlayer()
+        val intent = Intent(context, PlayerActivity::class.java).apply {
+            data = Uri.parse(target.uri)
+            putExtra(PlayerActivity.EXTRA_TITLE, target.title)
+            putExtra(PlayerActivity.EXTRA_IS_VAULT, target.isVault)
+        }
+        val opts = if (reduceMotion) {
+            null
+        } else {
+            runCatching {
+                val cx = (hostView.width / 2).coerceAtLeast(1)
+                val cy = (hostView.height / 2).coerceAtLeast(1)
+                ActivityOptions.makeScaleUpAnimation(hostView, cx - 80, cy - 45, 160, 90).toBundle()
+            }.getOrElse {
+                ActivityOptions.makeCustomAnimation(context, R.anim.player_enter, 0).toBundle()
+            }
+        }
+        runCatching {
+            if (opts != null) context.startActivity(intent, opts) else context.startActivity(intent)
+        }.onFailure {
+            runCatching { context.startActivity(intent) }
+        }
+    }
+
+    fun launchSingleVideo(uri: String, title: String, isVault: Boolean = false) {
+        launchPlayerQueue(listOf(QueueEntry(uri, title, isVault = isVault)), 0)
+    }
+
+    fun requestDeleteVideo(video: VideoItem) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val pi = vm.mediaIndex.buildDeleteRequest(listOf(Uri.parse(video.contentUri)))
+            if (pi != null) {
+                intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                return
+            }
+        }
+        vm.notifyUser("On Android 7–10, delete original files via your file manager/SAF.")
+    }
+
+    fun requestRenameVideo(video: VideoItem, newName: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val pi = vm.mediaIndex.buildWriteRequest(listOf(Uri.parse(video.contentUri)))
+            if (pi != null) {
+                pendingRename = video to newName
+                intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                return
+            }
+        }
+        vm.renameVideoFile(video, newName)
+    }
+
+    fun requestTrash(video: VideoItem) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val pi = vm.mediaIndex.buildTrashRequest(listOf(Uri.parse(video.contentUri)), trashed = true)
+            if (pi != null) {
+                intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                return
+            }
+        }
+        vm.stageFallbackTrash(video)
+    }
+
+    fun requestBatchTrash(items: List<VideoItem>) {
+        if (items.isEmpty()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val pi = vm.mediaIndex.buildTrashRequest(items.map { Uri.parse(it.contentUri) }, trashed = true)
+            if (pi != null) {
+                intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                selectedVideoUris = emptySet()
+                return
+            }
+        }
+        items.forEach { vm.stageFallbackTrash(it) }
+        selectedVideoUris = emptySet()
+    }
+
+    fun hideToVault(video: VideoItem) {
+        vm.importToVault(video) { originalUri ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val pi = vm.mediaIndex.buildDeleteRequest(listOf(originalUri))
+                if (pi != null) intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+            } else {
+                vm.notifyUser("Encrypted copy saved in Vault. On Android 7–10, remove the original manually via your file manager/SAF if desired.")
+            }
+        }
+    }
+
+    fun shareVideo(video: VideoItem) {
+        runCatching {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = video.mimeType.ifBlank { "video/*" }
+                putExtra(Intent.EXTRA_STREAM, Uri.parse(video.contentUri))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(send, "Share video"))
+        }
+    }
+
+    fun playAudioQueue(entries: List<QueueEntry>, startIndex: Int) {
+        PlaybackQueue.setQueue(entries, startIndex)
+        val p = PlaybackService.activePlayer
+        if (p != null) {
+            val mediaItems = entries.map { e ->
+                MediaItem.Builder().setUri(Uri.parse(e.uri)).setMediaMetadata(MediaMetadata.Builder().setTitle(e.title).setArtist(e.artist).build()).build()
+            }
+            p.setMediaItems(mediaItems, startIndex, 0L)
+            p.prepare()
+            p.play()
+        } else {
+            val target = entries.getOrNull(startIndex) ?: return
+            context.startService(Intent(context, PlaybackService::class.java))
+            launchSingleVideo(target.uri, target.title)
+            return
+        }
+        nav.navigate("audio_player")
+    }
+
+    if (showBatchPlaylistPicker) {
+        val chosenVideos = videos.filter { it.contentUri in selectedVideoUris }
+        AlertDialog(
+            onDismissRequest = { showBatchPlaylistPicker = false },
+            title = { Text("Add ${chosenVideos.size} to playlist") },
+            text = {
+                if (videoPlaylists.isEmpty()) {
+                    Text("Create a video playlist first in Lists.")
+                } else {
+                    Column {
+                        videoPlaylists.forEach { pl ->
+                            TextButton(
+                                onClick = {
+                                    vm.addVideosToPlaylist(pl.id, chosenVideos)
+                                    selectedVideoUris = emptySet()
+                                    showBatchPlaylistPicker = false
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(pl.name, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showBatchPlaylistPicker = false }) { Text("Close") } },
+        )
+    }
+
+    val startDest = if (prefs.onboardingCompleted) "home" else "onboarding"
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var searchVisible by remember { mutableStateOf(initialWidgetAction == WIDGET_ACTION_SEARCH) }
+    var activeFolderBucket by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val scaffoldContainer = if (hasCustomBg) Color.Transparent else MaterialTheme.colorScheme.background
+    val topBarColors = TopAppBarDefaults.topAppBarColors(
+        containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surface,
+    )
+
+    LaunchedEffect(prefs.onboardingCompleted) {
+        if (prefs.onboardingCompleted) {
+            vm.refreshLibrary()
+            vm.refreshAudioLibrary()
+        }
+    }
+    LaunchedEffect(initialWidgetAction, history) {
+        if (initialWidgetAction == WIDGET_ACTION_RESUME && history.isNotEmpty()) {
+            val h = history.first()
+            launchSingleVideo(h.contentUri, h.displayName)
+        }
+    }
+
+    val pagerState = rememberPagerState(initialPage = selectedTab) { 5 }
+    LaunchedEffect(pagerState.currentPage) {
+        if (selectedTab != pagerState.currentPage) {
+            selectedTab = pagerState.currentPage
+            if (selectedTab != 1) selectedVideoUris = emptySet()
+        }
+    }
+    fun selectTab(idx: Int) {
+        selectedTab = idx
+        if (idx != 1) selectedVideoUris = emptySet()
+        pagerScope.launch {
+            if (reduceMotion) pagerState.scrollToPage(idx)
+            else pagerState.animateScrollToPage(idx, animationSpec = tween(260, easing = HdMotion.iosEasing))
+        }
+    }
+
+    // iOS-style opaque full-width push/pop with -30% parallax and NO fade ghosting (predictive-back ready!).
+    NavHost(
+        navController = nav,
+        startDestination = startDest,
+        modifier = Modifier.background(MaterialTheme.colorScheme.background),
+        enterTransition = {
+            slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { it }
+        },
+        exitTransition = {
+            slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { (-it * 0.30f).toInt() }
+        },
+        popEnterTransition = {
+            slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.ExitMs)) { (-it * 0.30f).toInt() }
+        },
+        popExitTransition = {
+            slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.ExitMs)) { it }
+        },
+    ) {
+        composable("onboarding") {
+            OnboardingScreen(
+                onGrantCompleted = {
+                    vm.completeOnboarding()
+                    nav.navigate("home") { popUpTo("onboarding") { inclusive = true } }
+                },
+                onAddSafFolder = { vm.addSafFolder(it) },
+            )
+        }
+
+        composable("home") {
+            var overflowOpen by remember { mutableStateOf(false) }
+            val historyMap = remember(history) { history.associateBy { it.contentUri } }
+            val sortField = runCatching { SortField.valueOf(prefs.sortField) }.getOrDefault(SortField.DATE)
+            val inSelection = selectedTab == 1 && selectedVideoUris.isNotEmpty()
+            BackHandler(enabled = searchVisible || inSelection || selectedTab != 0) {
+                when {
+                    searchVisible -> { searchVisible = false; vm.setSearchQuery("") }
+                    inSelection -> selectedVideoUris = emptySet()
+                    selectedTab != 0 -> selectTab(0)
+                }
+            }
+
+            Scaffold(
+                containerColor = scaffoldContainer,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                topBar = {
+                    Column {
+                        if (inSelection) {
+                            TopAppBar(
+                                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                                navigationIcon = {
+                                    IconButton(onClick = { selectedVideoUris = emptySet() }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear selection")
+                                    }
+                                },
+                                title = { Text("${selectedVideoUris.size} selected") },
+                                actions = {
+                                    IconButton(onClick = {
+                                        selectedVideoUris = if (selectedVideoUris.size == videos.size) emptySet()
+                                        else videos.map { it.contentUri }.toSet()
+                                    }) { Icon(Icons.Default.SelectAll, contentDescription = "Select all") }
+                                    IconButton(onClick = {
+                                        val chosen = videos.filter { it.contentUri in selectedVideoUris }
+                                        if (chosen.isNotEmpty()) {
+                                            launchPlayerQueue(chosen.map { QueueEntry(it.contentUri, it.displayName) }, 0)
+                                        }
+                                        selectedVideoUris = emptySet()
+                                    }) { Icon(Icons.Default.PlayArrow, contentDescription = "Play selected") }
+                                    IconButton(onClick = { showBatchPlaylistPicker = true }) {
+                                        Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = "Add to playlist")
+                                    }
+                                    IconButton(onClick = {
+                                        val chosen = videos.filter { it.contentUri in selectedVideoUris }
+                                        chosen.forEach { hideToVault(it) }
+                                        selectedVideoUris = emptySet()
+                                    }) { Icon(Icons.Default.Lock, contentDescription = "Move to Vault") }
+                                    IconButton(onClick = {
+                                        requestBatchTrash(videos.filter { it.contentUri in selectedVideoUris })
+                                    }) { Icon(Icons.Default.Delete, contentDescription = "Move to Trash") }
+                                },
+                            )
+                        } else {
+                            TopAppBar(
+                                colors = topBarColors,
+                                title = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = null, modifier = Modifier.size(28.dp))
+                                        Spacer(Modifier.width(10.dp))
+                                        Text("HD Player", style = MaterialTheme.typography.titleLarge)
+                                    }
+                                },
+                                actions = {
+                                    IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Default.Search, contentDescription = "Search") }
+                                    IconButton(onClick = {
+                                        val next = when (prefs.layoutMode) {
+                                            "LIST" -> "GRID"
+                                            "GRID" -> "FULL_TITLE"
+                                            else -> "LIST"
+                                        }
+                                        vm.setLayout(next)
+                                        vm.notifyUser(when (next) { "GRID" -> "Grid View"; "FULL_TITLE" -> "Full Title View"; else -> "List View" })
+                                    }) {
+                                        Icon(
+                                            when (prefs.layoutMode) {
+                                                "GRID" -> Icons.Default.ViewAgenda
+                                                "FULL_TITLE" -> Icons.AutoMirrored.Filled.ViewList
+                                                else -> Icons.Default.GridView
+                                            },
+                                            contentDescription = "Cycle layout",
+                                        )
+                                    }
+                                    IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
+                                },
+                            )
+                            HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                            if (overflowOpen) {
+                                HdBottomSheet(
+                                    onDismissRequest = { overflowOpen = false },
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
+                                            Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = "HD Player", modifier = Modifier.size(34.dp))
+                                            Spacer(Modifier.width(10.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("HD Player", style = MaterialTheme.typography.titleMedium)
+                                                Text("Ad-free · Offline-first cinema hub", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            TextButton(onClick = { overflowOpen = false; nav.navigate("about") }) {
+                                                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text("About")
+                                            }
+                                        }
+                                        HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
+                                        Row(modifier = Modifier.fillMaxWidth()) {
+                                            ColorfulActionTile(Icons.Default.Palette, "Themes", Color(0xFFA855F7), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("settings") }
+                                            ColorfulActionTile(Icons.Default.Build, "Tools", Color(0xFF3B82F6), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("tools") }
+                                            ColorfulActionTile(Icons.Default.Lock, "Vault", Color(0xFF14B8A6), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("vault") }
+                                            ColorfulActionTile(Icons.Default.Delete, "Trash", Color(0xFFEF4444), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("trash") }
+                                        }
+                                        Row(modifier = Modifier.fillMaxWidth()) {
+                                            ColorfulActionTile(Icons.Default.Equalizer, "Equalizer", Color(0xFFEC4899), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("equalizer") }
+                                            ColorfulActionTile(Icons.Default.Refresh, "Refresh", Color(0xFF10B981), Modifier.weight(1f)) { overflowOpen = false; vm.refreshLibrary(); vm.refreshAudioLibrary() }
+                                            ColorfulActionTile(Icons.Default.Settings, "Settings", Color(0xFF6366F1), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("settings") }
+                                            if (selectedTab == 1 && videos.isNotEmpty()) {
+                                                ColorfulActionTile(Icons.Default.SelectAll, "Select", Color(0xFF06B6D4), Modifier.weight(1f)) { overflowOpen = false; selectedVideoUris = setOf(videos.first().contentUri) }
+                                            } else {
+                                                ColorfulActionTile(Icons.AutoMirrored.Filled.HelpOutline, "Help", Color(0xFFF59E0B), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("help") }
+                                            }
+                                        }
+                                        if (selectedTab == 1 && videos.isNotEmpty()) {
+                                            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                            TextButton(
+                                                onClick = { overflowOpen = false; nav.navigate("help") },
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text("Help & FAQ")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        AnimatedVisibility(visible = searchVisible && !inSelection) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { vm.setSearchQuery(it) },
+                                placeholder = { Text("Search videos, music or folders") },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    IconButton(onClick = { if (searchQuery.isNotEmpty()) vm.setSearchQuery("") else searchVisible = false }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear")
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                },
+                bottomBar = {
+                    Column {
+                        MiniBarHost(
+                            onOpenAudio = { nav.navigate("audio_player") },
+                            onOpenVideo = { uri, title -> launchSingleVideo(uri, title) },
+                        )
+                        SleekBottomTabBar(
+                            items = listOf(
+                                SleekTabItem("Folders", Icons.Default.Folder),
+                                SleekTabItem("Videos", Icons.Default.VideoLibrary),
+                                SleekTabItem("Music", Icons.Default.MusicNote),
+                                SleekTabItem("Lists", Icons.AutoMirrored.Filled.PlaylistPlay),
+                                SleekTabItem("History", Icons.Default.History),
+                            ),
+                            selectedIndex = selectedTab,
+                            onSelect = { idx -> selectTab(idx) },
+                            containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                            hapticsEnabled = prefs.hapticFeedback,
+                        )
+                    }
+                },
+            ) { padding ->
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 4,
+                    modifier = Modifier.padding(padding).fillMaxSize(),
+                ) { tabIdx ->
+                    when (tabIdx) {
+                        0 -> {
+                            val recentAddedCount = remember(videos) {
+                                val cutoff = (System.currentTimeMillis() / 1000L) - (7L * 86_400L)
+                                videos.count { it.dateModifiedSec >= cutoff }
+                            }
+                            FoldersTabContent(
+                                folders = folders,
+                                recentHistory = history.take(10),
+                                recentAddedCount = recentAddedCount,
+                                isLoading = isRefreshing,
+                                onResumeRecent = { h -> launchSingleVideo(h.contentUri, h.displayName) },
+                                onOpenRecentFolder = { activeFolderBucket = "__RECENT__" to "Recent"; nav.navigate("folder") },
+                                onOpenHistory = { selectTab(4) },
+                                onOpenTrash = { nav.navigate("trash") },
+                                onOpenAllVideos = { selectTab(1) },
+                                onOpenVault = { nav.navigate("vault") },
+                                onOpenTools = { nav.navigate("tools") },
+                                onOpenFolder = { f -> activeFolderBucket = f.bucketId to f.folderName; nav.navigate("folder") },
+                                onPlayFolder = { f ->
+                                    val scoped = videos.filter { it.bucketId == f.bucketId }
+                                    if (scoped.isNotEmpty()) {
+                                        launchPlayerQueue(scoped.map { QueueEntry(it.contentUri, it.displayName) }, 0)
+                                    }
+                                },
+                                onHideFolder = { f -> vm.hideFolder(f.bucketId) },
+                                onAddSafFolder = { vm.addSafFolder(it) },
+                                onRefresh = { vm.refreshLibrary() },
+                            )
+                        }
+                        1 -> VideosTabContent(
+                            videos = videos,
+                            isLoading = isRefreshing,
+                            historyMap = historyMap,
+                            layoutMode = prefs.layoutMode,
+                            sortField = sortField,
+                            sortAscending = prefs.sortAscending,
+                            playlists = videoPlaylists,
+                            selectedUris = selectedVideoUris,
+                            onSelectionChanged = { selectedVideoUris = it },
+                            onPlayVideo = { v ->
+                                val queue = videos.map { QueueEntry(it.contentUri, it.displayName) }
+                                launchPlayerQueue(queue, videos.indexOfFirst { it.contentUri == v.contentUri }.coerceAtLeast(0))
+                            },
+                            onToggleFavorite = { vm.toggleFavorite(it) },
+                            onSortSelected = { f -> vm.setSort(f, if (f == sortField) !prefs.sortAscending else true) },
+                            onAddToPlaylist = { id, v -> vm.addToPlaylist(id, v) },
+                            onPlayNext = { v ->
+                                PlaybackQueue.enqueueNext(QueueEntry(v.contentUri, v.displayName))
+                                vm.notifyUser("Queued '${v.displayName}' to play next.")
+                            },
+                            onAddToQueue = { v ->
+                                PlaybackQueue.enqueueEnd(QueueEntry(v.contentUri, v.displayName))
+                                vm.notifyUser("Added '${v.displayName}' to queue.")
+                            },
+                            onShareVideo = { shareVideo(it) },
+                            onRenameVideo = { v, newName -> requestRenameVideo(v, newName) },
+                            onHideToVault = { hideToVault(it) },
+                            onMoveToTrash = { requestTrash(it) },
+                            onRefresh = { vm.refreshLibrary() },
+                        )
+                        2 -> MusicTabContent(
+                            tracks = audioTracks,
+                            isRefreshing = isAudioRefreshing,
+                            folderMap = audioFolders,
+                            audioPlaylists = audioPlaylists,
+                            onPlayTrack = { track, all ->
+                                val queue = all.map { QueueEntry(it.contentUri, it.title, it.artist, isAudio = true) }
+                                playAudioQueue(queue, all.indexOfFirst { it.contentUri == track.contentUri }.coerceAtLeast(0))
+                            },
+                            onCreateAudioPlaylist = { vm.createPlaylist(it, mediaType = "AUDIO") },
+                            onAddTrackToPlaylist = { plId, track -> vm.addAudioToPlaylist(plId, track) },
+                            onOpenPlaylist = { nav.navigate("playlist/${it.id}") },
+                            onDeletePlaylist = { vm.deletePlaylist(it) },
+                            onRefreshAudio = { vm.refreshAudioLibrary() },
+                        )
+                        3 -> PlaylistsTabContent(
+                            playlists = videoPlaylists,
+                            favoritesCount = favorites.size,
+                            onCreatePlaylist = { vm.createPlaylist(it, mediaType = "VIDEO") },
+                            onOpenPlaylist = { nav.navigate("playlist/${it.id}") },
+                            onDeletePlaylist = { vm.deletePlaylist(it) },
+                            onOpenFavorites = { activeFolderBucket = "__FAV__" to "Favorites"; nav.navigate("folder") },
+                        )
+                        4 -> HistoryTabContent(
+                            history = history,
+                            onResume = { h -> launchSingleVideo(h.contentUri, h.displayName) },
+                            onRemove = { vm.removeHistoryEntry(it) },
+                            onClearAll = { vm.clearHistory() },
+                        )
+                    }
+                }
+            }
+        }
+
+        composable("folder") {
+            val (bucketId, folderName) = activeFolderBucket ?: ("" to "Folder")
+            val scopedVideos = when (bucketId) {
+                "__FAV__" -> favorites
+                "__RECENT__" -> {
+                    val cutoff = (System.currentTimeMillis() / 1000L) - (7L * 86_400L)
+                    videos.filter { it.dateModifiedSec >= cutoff }.ifEmpty { videos.take(20) }
+                }
+                else -> videos.filter { it.bucketId == bucketId }
+            }
+            val historyMap = remember(history) { history.associateBy { it.contentUri } }
+            val sortField = runCatching { SortField.valueOf(prefs.sortField) }.getOrDefault(SortField.DATE)
+            Scaffold(
+                containerColor = scaffoldContainer,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                topBar = {
+                    TopAppBar(
+                        colors = topBarColors,
+                        title = { Text(folderName) },
+                        navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                    )
+                }
+            ) { padding ->
+                Box(modifier = Modifier.padding(padding)) {
+                    VideosTabContent(
+                        videos = scopedVideos,
+                        historyMap = historyMap,
+                        layoutMode = prefs.layoutMode,
+                        sortField = sortField,
+                        sortAscending = prefs.sortAscending,
+                        playlists = videoPlaylists,
+                        onPlayVideo = { v ->
+                            val queue = scopedVideos.map { QueueEntry(it.contentUri, it.displayName) }
+                            launchPlayerQueue(queue, scopedVideos.indexOfFirst { it.contentUri == v.contentUri }.coerceAtLeast(0))
+                        },
+                        onToggleFavorite = { vm.toggleFavorite(it) },
+                        onSortSelected = { f -> vm.setSort(f, if (f == sortField) !prefs.sortAscending else true) },
+                        onAddToPlaylist = { id, v -> vm.addToPlaylist(id, v) },
+                        onShareVideo = { shareVideo(it) },
+                        onRenameVideo = { v, newName -> requestRenameVideo(v, newName) },
+                        onHideToVault = { hideToVault(it) },
+                        onMoveToTrash = { requestTrash(it) },
+                        onRefresh = { vm.refreshLibrary() },
+                    )
+                }
+            }
+        }
+
+        composable("playlist/{id}") { backStack ->
+            val id = backStack.arguments?.getString("id")?.toLongOrNull() ?: return@composable
+            val plEntries by vm.observePlaylistEntries(id).collectAsState(initial = emptyList())
+            val plObj = playlists.firstOrNull { it.id == id }
+            val title = plObj?.name ?: "Playlist"
+            val isAudioPlaylist = plObj?.mediaType == "AUDIO"
+            PlaylistDetailScreen(
+                title = title,
+                entries = plEntries,
+                onBack = { nav.popBackStack() },
+                onPlayEntry = { entry ->
+                    val queue = plEntries.map { QueueEntry(it.contentUri, it.displayName, isAudio = isAudioPlaylist) }
+                    val idx = plEntries.indexOfFirst { it.contentUri == entry.contentUri }.coerceAtLeast(0)
+                    if (isAudioPlaylist) playAudioQueue(queue, idx) else launchPlayerQueue(queue, idx)
+                },
+                onRenamePlaylist = { vm.renamePlaylist(id, it) },
+                onDeletePlaylist = { vm.deletePlaylist(id); nav.popBackStack() },
+                onRemoveEntry = { vm.removeFromPlaylist(id, it) },
+                onMoveEntry = { from, to -> vm.movePlaylistEntry(id, plEntries, from, to) },
+            )
+        }
+
+        composable("audio_player") {
+            AudioPlayerScreen(
+                onBack = { nav.popBackStack() },
+                onOpenEqualizer = { nav.navigate("equalizer") },
+                onSwitchTrack = { newIdx ->
+                    PlaybackQueue.moveTo(newIdx) ?: return@AudioPlayerScreen
+                    PlaybackService.activePlayer?.let { p ->
+                        p.seekTo(newIdx.coerceIn(0, (p.mediaItemCount - 1).coerceAtLeast(0)), 0L)
+                        p.play()
+                    }
+                },
+            )
+        }
+
+        composable("tools") {
+            ToolsHubScreen(
+                networkEnabled = DirectMediaDownloader.isSupported,
+                onOpenCleaner = { nav.navigate("cleaner") },
+                onOpenStatusSaver = { nav.navigate("status_saver") },
+                onOpenNetworkStream = { nav.navigate("network_stream") },
+                onOpenDownloader = { nav.navigate("downloader") },
+                onPickUsbSaf = { usbSafLauncher.launch(null) },
+                onOpenHelp = { nav.navigate("help") },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("cleaner") {
+            val historyMap = remember(history) { history.associateBy { it.contentUri } }
+            DuplicateCleanerScreen(
+                videos = videos,
+                historyMap = historyMap,
+                duplicateGroups = duplicateGroups,
+                isScanning = cleanerScanning,
+                onScan = { vm.scanDuplicates() },
+                onDeleteVideo = { requestDeleteVideo(it) },
+                onPlayVideo = { launchSingleVideo(it.contentUri, it.displayName) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("status_saver") {
+            StatusSaverScreen(
+                items = statusItems,
+                onPickFolder = { vm.loadStatusFolder(it) },
+                onSaveItem = { vm.saveStatusItem(it) },
+                onPreviewVideo = { launchSingleVideo(it.uriString, it.name) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("network_stream") {
+            val streamHistory = remember(prefs.streamHistoryRaw) {
+                prefs.streamHistoryRaw.lines().filter { it.isNotBlank() }
+            }
+            NetworkStreamScreen(
+                history = streamHistory,
+                onClearHistory = { vm.clearStreamHistory() },
+                onPlayUrl = { url ->
+                    vm.recordStreamHistory(url)
+                    launchSingleVideo(url, url.substringAfterLast('/').ifBlank { "Network stream" })
+                },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("downloader") {
+            DirectDownloaderScreen(
+                onNotify = { vm.notifyUser(it) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("help") { HelpFaqScreen(onBack = { nav.popBackStack() }) }
+
+        composable("equalizer") {
+            EqualizerScreen(
+                snapshot = eqSnapshot,
+                presets = eqPresets,
+                activePresetId = prefs.eqActivePresetId,
+                onBack = { nav.popBackStack() },
+                onRefresh = { vm.refreshEqSnapshot() },
+                onToggleEnabled = { vm.setEqEnabled(it) },
+                onSelectPreset = { vm.applyEqPreset(it) },
+                onCreatePreset = { vm.createCustomEqPreset(it) },
+                onRenamePreset = { id, newName -> vm.renameCustomEqPreset(id, newName) },
+                onDeletePreset = { vm.deleteCustomEqPreset(it) },
+                onBandChanged = { idx, lvl -> vm.setEqBand(idx, lvl) },
+                onBassChanged = { vm.setBassBoost(it) },
+                onLoudnessChanged = { vm.setLoudness(it) },
+                onVirtualizerChanged = { vm.setVirtualizer(it) },
+                onReverbChanged = { vm.setReverbPreset(it) },
+            )
+        }
+
+        composable("vault") {
+            PrivateVaultScreen(
+                unlocked = vaultUnlocked,
+                pinStore = vm.vaultPinStore,
+                entries = vaultEntries,
+                onUnlocked = { vm.unlockVault() },
+                onLock = { vm.lockVault() },
+                onPlayVaultEntry = { entry ->
+                    launchSingleVideo(vm.vaultStorage.buildVaultUri(entry.id).toString(), entry.originalDisplayName, isVault = true)
+                },
+                onRestoreVaultEntry = { vm.restoreVaultEntry(it) },
+                onDeleteVaultEntry = { vm.deleteVaultEntry(it) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("trash") {
+            TrashScreen(
+                api30Items = trashedApi30,
+                fallbackItems = trashFallback,
+                onRestoreApi30 = { uri ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        val pi = vm.mediaIndex.buildTrashRequest(listOf(uri), trashed = false)
+                        if (pi != null) intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                    }
+                },
+                onDeleteApi30 = { uri ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        val pi = vm.mediaIndex.buildDeleteRequest(listOf(uri))
+                        if (pi != null) intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                    }
+                },
+                onRestoreFallback = { vm.restoreFallbackTrash(it) },
+                onDeleteFallback = { vm.deleteFallbackTrash(it) },
+                onEmptyAllTrash = {
+                    vm.emptyFallbackTrash()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && trashedApi30.isNotEmpty()) {
+                        val pi = vm.mediaIndex.buildDeleteRequest(trashedApi30.map { Uri.parse(it.contentUri) })
+                        if (pi != null) intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                    }
+                },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("settings") {
+            SettingsScreen(
+                prefs = prefs,
+                updaterAvailable = vm.updateChecker.isSupported,
+                onThemeChanged = { vm.setTheme(it) },
+                onAccentChanged = { vm.setAccentPreset(it) },
+                onThemePackChanged = { packName ->
+                    vm.setThemePack(packName)
+                    if (packName != "NONE") vm.setAccentPreset("DEFAULT")
+                },
+                onDynamicColorChanged = { vm.setDynamicColor(it) },
+                onPickCustomBg = { vm.setCustomBackgroundFromUri(it) },
+                onCustomBgDimChanged = { vm.setCustomBgDim(it) },
+                onCustomBgBlurChanged = { vm.setCustomBgBlur(it) },
+                onClearCustomBg = { vm.clearCustomBackground() },
+                onShowNomediaChanged = { vm.setShowHiddenNomedia(it) },
+                onMinDurationChanged = { vm.setMinVideoDurationMs(it) },
+                onUnhideFolder = { vm.unhideFolder(it) },
+                onOpenPlaybackSettings = { nav.navigate("settings/playback") },
+                onOpenSubtitleSettings = { nav.navigate("settings/subtitles") },
+                onOpenEqualizer = { nav.navigate("equalizer") },
+                onOpenVault = { nav.navigate("vault") },
+                onOpenTrash = { nav.navigate("trash") },
+                onOpenUpdates = { nav.navigate("updates") },
+                onOpenAbout = { nav.navigate("about") },
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        composable("settings/playback") {
+            PlaybackSettingsScreen(
+                prefs = prefs,
+                onBack = { nav.popBackStack() },
+                onAutoplayChanged = { vm.setAutoplayNext(it) },
+                onMatchFrameRateChanged = { vm.setMatchFrameRate(it) },
+                onHapticChanged = { vm.setHapticFeedback(it) },
+                onPauseHistoryChanged = { vm.setPauseHistory(it) },
+                onResumeModeChanged = { vm.setResumeMode(it) },
+                onRememberRatioChanged = { vm.setRememberRatio(it) },
+                onRememberBrightnessChanged = { vm.setRememberBrightness(it) },
+                onGestureFlagsChanged = { b, v, s, dt, lp, pz -> vm.setGestureFlags(b, v, s, dt, lp, pz) },
+                onDoubleTapSeekChanged = { vm.setDoubleTapSeekSec(it) },
+                onLongPressSpeedChanged = { vm.setLongPressSpeed(it) },
+                onDefaultSpeedChanged = { vm.setDefaultSpeed(it) },
+                onDefaultRatioChanged = { vm.setDefaultRatio(it) },
+                onQuickButtonsChanged = { vm.setPlayerQuickButtons(it) },
+            )
+        }
+
+        composable("settings/subtitles") {
+            SubtitleSettingsScreen(
+                prefs = prefs,
+                onBack = { nav.popBackStack() },
+                onSave = { sizeSp, bgAlpha, encoding, fgColor, marginDp ->
+                    vm.saveSubtitleDefaults(sizeSp, bgAlpha, encoding, fgColor, marginDp)
+                },
+            )
+        }
+
+        composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
+
+        composable("updates") {
+            FlavorUpdatesHost(updateChecker = vm.updateChecker, onBack = { nav.popBackStack() })
+        }
+    }
+}
+
+/** Isolated leaf composable: polls activePlayer every 500ms WITHOUT recomposing NavHost or video lists! */
+@Composable
+private fun MiniBarHost(
+    onOpenAudio: () -> Unit,
+    onOpenVideo: (String, String) -> Unit,
+) {
+    var title by remember { mutableStateOf<String?>(null) }
+    var uri by remember { mutableStateOf<String?>(null) }
+    var isAudio by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val p = PlaybackService.activePlayer
+            val item = p?.currentMediaItem
+            if (p != null && item != null && p.playbackState != Player.STATE_IDLE) {
+                uri = item.localConfiguration?.uri?.toString()
+                title = item.mediaMetadata.title?.toString()
+                    ?: uri?.substringAfterLast('/')?.ifBlank { "Playing" }
+                    ?: "Playing"
+                isAudio = PlaybackQueue.current()?.isAudio == true
+                playing = p.isPlaying
+                val dur = p.duration.coerceAtLeast(0L)
+                progress = if (dur > 0L) (p.currentPosition.toFloat() / dur).coerceIn(0f, 1f) else 0f
+            } else {
+                title = null
+                uri = null
+            }
+            delay(500L)
+        }
+    }
+
+    val reduceMotion = LocalReduceMotion.current
+    AnimatedVisibility(
+        visible = title != null && uri != null,
+        enter = slideInVertically(HdMotion.navTween(reduceMotion, HdMotion.ExitMs)) { it } + fadeIn(HdMotion.fadeTween(reduceMotion, HdMotion.ShortMs)),
+        exit = slideOutVertically(HdMotion.navTween(reduceMotion, HdMotion.ShortMs)) { it } + fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)),
+    ) {
+        PlaybackMiniBar(
+            title = title.orEmpty(),
+            isPlaying = playing,
+            progress = progress,
+            onOpen = {
+                if (isAudio) onOpenAudio() else uri?.let { onOpenVideo(it, title.orEmpty()) }
+            },
+            onTogglePlay = {
+                PlaybackService.activePlayer?.let { p ->
+                    if (p.isPlaying) p.pause() else p.play()
+                    playing = p.isPlaying
+                }
+            },
+            onStop = {
+                PlaybackService.activePlayer?.stop()
+                title = null
+            },
+        )
+    }
+}

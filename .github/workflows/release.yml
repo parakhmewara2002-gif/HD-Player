@@ -1,0 +1,149 @@
+# HD Player — Release Pipeline Template (GitHub Actions)
+# Conceptual workflow aligned with hd_player_github_update_architecture.md.
+# DO NOT commit keystores or private keys; configure protected GitHub Secrets in a 'release' Environment:
+#   ANDROID_KEYSTORE_BASE64
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
+#   METADATA_ED25519_PRIVATE_KEY_BASE64
+#   METADATA_ED25519_PUBLIC_KEY_ID
+#   METADATA_ED25519_PUBLIC_KEYS_JSON
+#   EXPECTED_CERT_SHA256
+#
+# Configure repository vars (no secrets):
+#   GITHUB_OWNER, GITHUB_REPO (derived from github.repository), APPLICATION_ID
+#
+# Note: Pin third-party action versions to full 40-char commit SHAs before enabling in production!
+
+name: Release HD Player
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Validate tag and compute monotonic versionCode
+        id: ver
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            MAJOR="${BASH_REMATCH[1]}"; MINOR="${BASH_REMATCH[2]}"; PATCH="${BASH_REMATCH[3]}"
+            CHANNEL="stable"; PRERELEASE="false"; CH_BUILD=99
+            VERSION_NAME="${MAJOR}.${MINOR}.${PATCH}"
+          elif [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-beta\.([0-9]+)$ ]]; then
+            MAJOR="${BASH_REMATCH[1]}"; MINOR="${BASH_REMATCH[2]}"; PATCH="${BASH_REMATCH[3]}"; BETA="${BASH_REMATCH[4]}"
+            if (( BETA < 1 || BETA > 89 )); then echo "Beta number must be 1..89"; exit 1; fi
+            CHANNEL="beta"; PRERELEASE="true"; CH_BUILD="$BETA"
+            VERSION_NAME="${MAJOR}.${MINOR}.${PATCH}-beta.${BETA}"
+          else
+            echo "Unsupported tag format: $TAG"; exit 1
+          fi
+          if (( MAJOR > 2000 || MINOR > 99 || PATCH > 99 )); then echo "Version component out of range"; exit 1; fi
+          VERSION_CODE=$(( MAJOR * 1000000 + MINOR * 10000 + PATCH * 100 + CH_BUILD ))
+          if (( VERSION_CODE < 1 )); then echo "versionCode must be >= 1"; exit 1; fi
+          echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests and lint (direct + play flavors)
+        run: |
+          gradle --no-daemon \
+            testDirectDebugUnitTest testPlayDebugUnitTest \
+            lintDirectRelease lintPlayRelease
+
+      - name: Decode signing keystore & build signed release APKs
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          METADATA_ED25519_PUBLIC_KEYS_JSON: ${{ secrets.METADATA_ED25519_PUBLIC_KEYS_JSON }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          gradle --no-daemon assembleDirectRelease assemblePlayRelease \
+            -Phdplayer.versionName="${{ steps.ver.outputs.version_name }}" \
+            -Phdplayer.versionCode="${{ steps.ver.outputs.version_code }}" \
+            -Phdplayer.github.owner="$OWNER" \
+            -Phdplayer.github.repo="$REPO" \
+            -Phdplayer.updater.publicKeysJson="$METADATA_ED25519_PUBLIC_KEYS_JSON" \
+            -Phdplayer.keystore.path="$RUNNER_TEMP/release.jks" \
+            -Phdplayer.keystore.password="$ANDROID_KEYSTORE_PASSWORD" \
+            -Phdplayer.key.alias="$ANDROID_KEY_ALIAS" \
+            -Phdplayer.key.password="$ANDROID_KEY_PASSWORD"
+
+      - name: Verify signatures, permissions, and compute SHA-256
+        env:
+          EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+        run: |
+          APK_IN="app/build/outputs/apk/direct/release/app-direct-release.apk"
+          APK_NAME="hd-player-${{ steps.ver.outputs.version_name }}-direct-universal.apk"
+          mkdir -p dist
+          cp "$APK_IN" "dist/$APK_NAME"
+          apksigner verify --verbose --print-certs "dist/$APK_NAME" > dist/apksigner.txt
+          grep -qi "$EXPECTED_CERT_SHA256" dist/apksigner.txt
+          PLAY_APK="app/build/outputs/apk/play/release/app-play-release.apk"
+          if aapt2 dump permissions "$PLAY_APK" | grep -qE "android.permission.(INTERNET|REQUEST_INSTALL_PACKAGES)"; then
+            echo "ERROR: play flavor contains disallowed permission"; exit 1
+          fi
+          (cd dist && sha256sum "$APK_NAME" > SHA256SUMS.txt)
+
+      - name: Generate and Ed25519-sign update metadata
+        env:
+          METADATA_ED25519_PRIVATE_KEY_BASE64: ${{ secrets.METADATA_ED25519_PRIVATE_KEY_BASE64 }}
+          METADATA_ED25519_PUBLIC_KEY_ID: ${{ secrets.METADATA_ED25519_PUBLIC_KEY_ID }}
+          METADATA_ED25519_PUBLIC_KEYS_JSON: ${{ secrets.METADATA_ED25519_PUBLIC_KEYS_JSON }}
+        run: |
+          python3 scripts/sign_update_metadata.py \
+            --apk "dist/hd-player-${{ steps.ver.outputs.version_name }}-direct-universal.apk" \
+            --channel "${{ steps.ver.outputs.channel }}" \
+            --version-name "${{ steps.ver.outputs.version_name }}" \
+            --version-code "${{ steps.ver.outputs.version_code }}" \
+            --key-id "$METADATA_ED25519_PUBLIC_KEY_ID" \
+            --owner "${GITHUB_REPOSITORY%%/*}" \
+            --repo "${GITHUB_REPOSITORY#*/}" \
+            --out-dir dist
+
+      - name: Atomic draft-then-publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CHANNEL="${{ steps.ver.outputs.channel }}"
+          TAG="${GITHUB_REF_NAME}"
+          APK_NAME="hd-player-${{ steps.ver.outputs.version_name }}-direct-universal.apk"
+          META="dist/update-metadata-${CHANNEL}.json"
+          SIG="${META}.sig"
+          FLAGS=(--draft --title "HD Player ${{ steps.ver.outputs.version_name }}" --notes "See release changelog.")
+          if [[ "$CHANNEL" == "beta" ]]; then FLAGS+=(--prerelease); fi
+          gh release create "$TAG" "${FLAGS[@]}" "dist/$APK_NAME" "dist/SHA256SUMS.txt" "$META" "$SIG"
+          gh release edit "$TAG" --draft=false
+          if [[ "$CHANNEL" == "beta" ]]; then
+            gh release upload beta-channel "$META" "$SIG" --clobber
+          fi
+
+      - name: Clean temporary secret files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

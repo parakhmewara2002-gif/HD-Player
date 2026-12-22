@@ -1,0 +1,1638 @@
+package com.hdplayer.app.ui
+
+import android.app.LocaleManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.LocaleList
+import android.provider.Settings
+import android.view.WindowManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
+import coil.compose.AsyncImage
+import com.hdplayer.app.BuildConfig
+import com.hdplayer.app.R
+import com.hdplayer.core.common.Formatters
+import com.hdplayer.core.database.EqPresetEntity
+import com.hdplayer.core.database.TrashFallbackEntryEntity
+import com.hdplayer.core.database.VaultEntryEntity
+import com.hdplayer.core.mediaindex.VideoItem
+import com.hdplayer.core.player.AspectRatioMode
+import com.hdplayer.core.player.EqualizerSnapshot
+import com.hdplayer.core.player.PlayerQuickButton
+import com.hdplayer.core.preferences.PlayerPreferences
+import com.hdplayer.core.security.BiometricAuthHelper
+import com.hdplayer.core.security.VaultPinStore
+import com.hdplayer.core.ui.components.CompactTag
+import com.hdplayer.core.ui.components.EmptyStateView
+import com.hdplayer.core.ui.components.HdBottomSheet
+import com.hdplayer.core.ui.components.MediaBadgePill
+import com.hdplayer.core.ui.components.MiniThemePhonePreview
+import com.hdplayer.core.ui.components.SectionHeader
+import com.hdplayer.core.ui.components.pressScale
+import com.hdplayer.core.ui.theme.AccentPreset
+import com.hdplayer.core.ui.theme.HdSpacing
+import com.hdplayer.core.ui.theme.HdTheme
+import com.hdplayer.core.ui.theme.ThemeMode
+import com.hdplayer.core.ui.theme.ThemePack
+import java.io.File
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EqualizerScreen(
+    snapshot: EqualizerSnapshot,
+    presets: List<EqPresetEntity>,
+    activePresetId: Long,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onToggleEnabled: (Boolean) -> Unit,
+    onSelectPreset: (EqPresetEntity) -> Unit,
+    onCreatePreset: (String) -> Unit = {},
+    onRenamePreset: (Long, String) -> Unit = { _, _ -> },
+    onDeletePreset: (Long) -> Unit = {},
+    onBandChanged: (Short, Short) -> Unit,
+    onBassChanged: (Int) -> Unit,
+    onLoudnessChanged: (Int) -> Unit,
+    onVirtualizerChanged: (Int) -> Unit = {},
+    onReverbChanged: (Int) -> Unit = {},
+) {
+    LaunchedEffect(Unit) { onRefresh() }
+    var showCreatePreset by remember { mutableStateOf(false) }
+    var presetNameDraft by remember { mutableStateOf("") }
+    var renamingPreset by remember { mutableStateOf<EqPresetEntity?>(null) }
+    val activeCustomPreset = presets.firstOrNull { it.id == activePresetId && !it.isBuiltIn }
+    val reverbLabels = listOf("None", "Small Room", "Med Room", "Large Room", "Med Hall", "Large Hall", "Plate")
+
+    if (showCreatePreset) {
+        AlertDialog(
+            onDismissRequest = { showCreatePreset = false },
+            title = { Text("Save custom EQ preset") },
+            text = { OutlinedTextField(value = presetNameDraft, onValueChange = { presetNameDraft = it }, label = { Text("Preset name") }, singleLine = true) },
+            confirmButton = {
+                Button(onClick = { onCreatePreset(presetNameDraft); presetNameDraft = ""; showCreatePreset = false }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showCreatePreset = false }) { Text("Cancel") } },
+        )
+    }
+    renamingPreset?.let { p ->
+        AlertDialog(
+            onDismissRequest = { renamingPreset = null },
+            title = { Text("Rename preset") },
+            text = { OutlinedTextField(value = presetNameDraft, onValueChange = { presetNameDraft = it }, singleLine = true) },
+            confirmButton = {
+                Button(onClick = { onRenamePreset(p.id, presetNameDraft); renamingPreset = null }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { renamingPreset = null }) { Text("Cancel") } },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("HD Player Equalizer") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+                actions = {
+                    IconButton(onClick = { presetNameDraft = ""; showCreatePreset = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "Save custom preset")
+                    }
+                },
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(HdSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(HdSpacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Audio effects", style = MaterialTheme.typography.titleMedium)
+                        Text(snapshot.statusNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = snapshot.enabled, onCheckedChange = onToggleEnabled)
+                }
+            }
+
+            if (presets.isNotEmpty()) {
+                SectionHeader("Presets")
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    presets.forEach { preset ->
+                        FilterChip(
+                            selected = activePresetId == preset.id,
+                            onClick = { onSelectPreset(preset) },
+                            enabled = snapshot.enabled,
+                            border = null,
+                            shape = RoundedCornerShape(999.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                            label = { Text(preset.name) },
+                        )
+                    }
+                }
+                if (activeCustomPreset != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { presetNameDraft = activeCustomPreset.name; renamingPreset = activeCustomPreset }) {
+                            Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Rename")
+                        }
+                        OutlinedButton(onClick = { onDeletePreset(activeCustomPreset.id) }) {
+                            Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Delete")
+                        }
+                    }
+                }
+            }
+
+            SectionHeader("Reverb")
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                reverbLabels.forEachIndexed { idx, label ->
+                    FilterChip(
+                        selected = snapshot.reverbPreset.toInt() == idx,
+                        onClick = { onReverbChanged(idx) },
+                        enabled = snapshot.enabled,
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text(label) },
+                    )
+                }
+            }
+
+            SectionHeader("Frequency bands")
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    snapshot.bands.forEach { band ->
+                        val freqLabel = if (band.centerFreqHz >= 1000) "${band.centerFreqHz / 1000} kHz" else "${band.centerFreqHz} Hz"
+                        val db = band.levelMb / 100f
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(freqLabel, style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "${if (db > 0f) "+" else ""}${"%.1f".format(db)} dB",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Slider(
+                                value = band.levelMb.toFloat(),
+                                onValueChange = { onBandChanged(band.index, it.toInt().toShort()) },
+                                valueRange = band.minMb.toFloat()..band.maxMb.toFloat(),
+                                enabled = snapshot.enabled && snapshot.supported,
+                            )
+                        }
+                    }
+                }
+            }
+
+            SectionHeader("Enhancement")
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Bass boost", style = MaterialTheme.typography.titleSmall)
+                        Text("${snapshot.bassBoostStrength / 10}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(
+                        value = snapshot.bassBoostStrength.toFloat(),
+                        onValueChange = { onBassChanged(it.toInt()) },
+                        valueRange = 0f..1000f,
+                        enabled = snapshot.enabled,
+                    )
+                    HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Virtualizer", style = MaterialTheme.typography.titleSmall)
+                        Text("${snapshot.virtualizerStrength / 10}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(
+                        value = snapshot.virtualizerStrength.toFloat(),
+                        onValueChange = { onVirtualizerChanged(it.toInt()) },
+                        valueRange = 0f..1000f,
+                        enabled = snapshot.enabled,
+                    )
+                    HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Loudness enhancer", style = MaterialTheme.typography.titleSmall)
+                        Text("+${snapshot.loudnessGainMb} mB", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(
+                        value = snapshot.loudnessGainMb.toFloat(),
+                        onValueChange = { onLoudnessChanged(it.toInt()) },
+                        valueRange = 0f..1500f,
+                        enabled = snapshot.enabled,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun PrivateVaultScreen(
+    unlocked: Boolean,
+    pinStore: VaultPinStore,
+    entries: List<VaultEntryEntity>,
+    onUnlocked: () -> Unit,
+    onLock: () -> Unit,
+    onPlayVaultEntry: (VaultEntryEntity) -> Unit,
+    onRestoreVaultEntry: (VaultEntryEntity) -> Unit,
+    onDeleteVaultEntry: (VaultEntryEntity) -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
+
+    DisposableEffect(activity) {
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
+
+    var pinInput by remember { mutableStateOf("") }
+    var authError by remember { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<VaultEntryEntity?>(null) }
+    var sheetEntry by remember { mutableStateOf<VaultEntryEntity?>(null) }
+    var infoEntry by remember { mutableStateOf<VaultEntryEntity?>(null) }
+    var showChangePin by remember { mutableStateOf(false) }
+
+    // XPlayer bottom_sheet_private_video.xml
+    sheetEntry?.let { entry ->
+        HdBottomSheet(onDismissRequest = { sheetEntry = null }) {
+            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
+                Text(entry.originalDisplayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+                SettingsNavRow("Play encrypted", "Decrypts strictly in memory", Icons.Default.PlayArrow) { sheetEntry = null; onPlayVaultEntry(entry) }
+                SettingsNavRow("Unlock & restore", "Decrypt back to Movies/HD Player", Icons.Default.Restore) { sheetEntry = null; onRestoreVaultEntry(entry) }
+                SettingsNavRow("Properties", "${Formatters.formatSize(entry.sizeBytes)} · AES-256-GCM", Icons.Default.Info) { sheetEntry = null; infoEntry = entry }
+                SettingsNavRow("Delete permanently", "Removes encrypted Vault copy", Icons.Default.Delete, isDestructive = true) { sheetEntry = null; pendingDelete = entry }
+                Spacer(Modifier.height(HdSpacing.md))
+            }
+        }
+    }
+    infoEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { infoEntry = null },
+            title = { Text("Vault file details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Name: ${entry.originalDisplayName}", style = MaterialTheme.typography.bodySmall)
+                    Text("Size: ${Formatters.formatSize(entry.sizeBytes)}", style = MaterialTheme.typography.bodySmall)
+                    Text("Cipher: AES-256-GCM (Keystore)", style = MaterialTheme.typography.bodySmall)
+                    Text("MIME: ${entry.originalMimeType}", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { infoEntry = null }) { Text("Done") } },
+        )
+    }
+    var newPinInput by remember { mutableStateOf("") }
+    var newPinError by remember { mutableStateOf<String?>(null) }
+    val hasPin = remember { mutableStateOf(pinStore.hasPin()) }
+
+    if (showChangePin) {
+        AlertDialog(
+            onDismissRequest = { newPinInput = ""; newPinError = null; showChangePin = false },
+            title = { Text("Change Vault PIN") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = newPinInput,
+                        onValueChange = { newPinInput = it; newPinError = null },
+                        label = { Text("New PIN (min 4 chars)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    newPinError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (newPinInput.length >= 4) {
+                        pinStore.savePin(newPinInput)
+                        newPinInput = ""
+                        newPinError = null
+                        showChangePin = false
+                    } else {
+                        newPinError = "PIN must be at least 4 characters."
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { newPinInput = ""; newPinError = null; showChangePin = false }) { Text("Cancel") } },
+        )
+    }
+
+    pendingDelete?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete from Vault?") },
+            text = { Text("Permanently remove the encrypted copy of '${entry.originalDisplayName}'? This cannot be undone.") },
+            confirmButton = {
+                Button(onClick = { onDeleteVaultEntry(entry); pendingDelete = null }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Private Vault") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+                actions = {
+                    if (unlocked) {
+                        TextButton(onClick = { showChangePin = true }) { Text("PIN") }
+                        TextButton(onClick = onLock) { Text("Lock") }
+                    }
+                },
+            )
+        }
+    ) { padding ->
+        if (!unlocked) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.xl),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(28.dp), tint = HdTheme.colors.vaultAccent)
+                }
+                Spacer(Modifier.height(HdSpacing.md))
+                Text(if (hasPin.value) "Unlock Private Vault" else "Set Vault PIN", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Encrypted with Android Keystore AES-256-GCM and decrypted only in memory.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(HdSpacing.sm))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    CompactTag("AES-256-GCM", Icons.Default.Shield)
+                    CompactTag("In-memory", Icons.Default.Memory)
+                    CompactTag("FLAG_SECURE", Icons.Default.VisibilityOff)
+                }
+                Spacer(Modifier.height(HdSpacing.lg))
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(HdSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = pinInput,
+                            onValueChange = { pinInput = it },
+                            label = { Text(if (hasPin.value) "PIN (min 4 characters)" else "Create PIN (min 4 characters)") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        authError?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Button(
+                            onClick = {
+                                val lockSec = pinStore.remainingLockoutSeconds()
+                                if (lockSec > 0L) {
+                                    authError = "Too many wrong attempts. Try again in ${lockSec}s."
+                                } else if (pinInput.length < 4) {
+                                    authError = "PIN must be at least 4 characters."
+                                } else if (!hasPin.value) {
+                                    pinStore.savePin(pinInput)
+                                    hasPin.value = true
+                                    pinInput = ""
+                                    authError = null
+                                    onUnlocked()
+                                } else if (pinStore.verifyPin(pinInput)) {
+                                    pinInput = ""
+                                    authError = null
+                                    onUnlocked()
+                                } else {
+                                    val newLock = pinStore.remainingLockoutSeconds()
+                                    authError = if (newLock > 0L) "Too many wrong attempts. Locked for ${newLock}s."
+                                    else "Incorrect Vault PIN."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) { Text(if (hasPin.value) "Unlock" else "Save PIN & enter") }
+
+                        if (hasPin.value && activity != null) {
+                            OutlinedButton(
+                                onClick = {
+                                    BiometricAuthHelper.launchPrompt(
+                                        activity = activity,
+                                        title = "Unlock Private Vault",
+                                        subtitle = "Authenticate with biometric",
+                                        onSuccess = onUnlocked,
+                                        onFallbackToPin = { authError = "Enter your Vault PIN above." },
+                                        onError = { authError = it },
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(Icons.Default.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Use biometric")
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (entries.isEmpty()) {
+            EmptyStateView(
+                icon = Icons.Default.Security,
+                title = "Vault is empty",
+                subtitle = "Use any video's menu → 'Move to Vault' to encrypt it here.",
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                items(entries, key = { it.id }, contentType = { "vault_item" }) { entry ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { onPlayVaultEntry(entry) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = HdTheme.colors.vaultAccent)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(entry.originalDisplayName, style = MaterialTheme.typography.titleSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                MediaBadgePill("AES-256", containerColor = HdTheme.colors.badgeSuccessBg, contentColor = HdTheme.colors.badgeSuccessFg)
+                                Text(Formatters.formatSize(entry.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        IconButton(onClick = { sheetEntry = entry }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TrashScreen(
+    api30Items: List<VideoItem>,
+    fallbackItems: List<TrashFallbackEntryEntity>,
+    onRestoreApi30: (Uri) -> Unit,
+    onDeleteApi30: (Uri) -> Unit,
+    onRestoreFallback: (String) -> Unit,
+    onDeleteFallback: (String) -> Unit,
+    onEmptyAllTrash: () -> Unit,
+    onBack: () -> Unit,
+) {
+    var confirmEmpty by remember { mutableStateOf(false) }
+    var sheetApi30 by remember { mutableStateOf<VideoItem?>(null) }
+    var sheetFallback by remember { mutableStateOf<TrashFallbackEntryEntity?>(null) }
+
+    // XPlayer bottom_sheet_trash.xml
+    sheetApi30?.let { item ->
+        HdBottomSheet(onDismissRequest = { sheetApi30 = null }) {
+            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
+                Text(item.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+                SettingsNavRow("Restore", "Return video to your gallery", Icons.Default.Restore) { sheetApi30 = null; onRestoreApi30(Uri.parse(item.contentUri)) }
+                SettingsNavRow("Delete permanently", "Cannot be undone", Icons.Default.Delete, isDestructive = true) { sheetApi30 = null; onDeleteApi30(Uri.parse(item.contentUri)) }
+                Spacer(Modifier.height(HdSpacing.md))
+            }
+        }
+    }
+    sheetFallback?.let { item ->
+        HdBottomSheet(onDismissRequest = { sheetFallback = null }) {
+            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
+                Text(item.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+                SettingsNavRow("Restore", "Copy back to Movies/HD Player", Icons.Default.Restore) { sheetFallback = null; onRestoreFallback(item.id) }
+                SettingsNavRow("Delete permanently", "Remove staged Trash copy", Icons.Default.Delete, isDestructive = true) { sheetFallback = null; onDeleteFallback(item.id) }
+                Spacer(Modifier.height(HdSpacing.md))
+            }
+        }
+    }
+
+    if (confirmEmpty) {
+        AlertDialog(
+            onDismissRequest = { confirmEmpty = false },
+            title = { Text("Empty Trash?") },
+            text = { Text("All staged items in Trash will be permanently deleted. This cannot be undone.") },
+            confirmButton = {
+                Button(onClick = { confirmEmpty = false; onEmptyAllTrash() }) { Text("Empty") }
+            },
+            dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text("Cancel") } },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Trash") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+                actions = {
+                    if (api30Items.isNotEmpty() || fallbackItems.isNotEmpty()) {
+                        IconButton(onClick = { confirmEmpty = true }) {
+                            Icon(Icons.Default.DeleteSweep, contentDescription = "Empty Trash")
+                        }
+                    }
+                },
+            )
+        }
+    ) { padding ->
+        if (api30Items.isEmpty() && fallbackItems.isEmpty()) {
+            EmptyStateView(
+                icon = Icons.Default.Delete,
+                title = "Trash is empty",
+                subtitle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    "Uses Android's native MediaStore Trash bin."
+                } else {
+                    "Uses app-private staging trash on Android 7.0–10."
+                },
+            )
+            return@Scaffold
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            item {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        "Files moved to Trash are kept for up to 30 days before permanent removal.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    )
+                }
+            }
+            items(api30Items, key = { it.contentUri }, contentType = { "trash_item" }) { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { sheetApi30 = item }.padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier.width(64.dp).height(38.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ContainerSizedThumbnail(item.contentUri, null, Modifier.fillMaxSize())
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(item.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                        Text(Formatters.formatSize(item.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { sheetApi30 = item }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            items(fallbackItems, key = { it.id }) { item ->
+                val daysLeft = ((item.expiresAtMs - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0L)
+                Row(
+                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clickable { sheetFallback = item }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(item.displayName, style = MaterialTheme.typography.titleSmall)
+                        Text("Staged copy · $daysLeft days left", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { sheetFallback = item }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(
+    prefs: PlayerPreferences,
+    updaterAvailable: Boolean,
+    onThemeChanged: (String) -> Unit,
+    onAccentChanged: (String) -> Unit,
+    onThemePackChanged: (String) -> Unit = {},
+    onDynamicColorChanged: (Boolean) -> Unit,
+    onPickCustomBg: (Uri) -> Unit,
+    onCustomBgDimChanged: (Float) -> Unit,
+    onCustomBgBlurChanged: (Float) -> Unit = {},
+    onClearCustomBg: () -> Unit,
+    onShowNomediaChanged: (Boolean) -> Unit,
+    onMinDurationChanged: (Long) -> Unit = {},
+    onUnhideFolder: (String) -> Unit,
+    onOpenPlaybackSettings: () -> Unit,
+    onOpenSubtitleSettings: () -> Unit,
+    onOpenEqualizer: () -> Unit,
+    onOpenVault: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenUpdates: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onPickCustomBg(uri)
+    }
+    var showHiddenDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    val settingsCtx = LocalContext.current
+
+    if (showLanguageDialog) {
+        val locales = listOf(
+            "System default" to "",
+            "English" to "en",
+            "हिन्दी (Hindi)" to "hi",
+            "Español" to "es",
+            "العربية" to "ar",
+            "Français" to "fr",
+            "Português" to "pt",
+            "Русский" to "ru",
+            "Bahasa Indonesia" to "id",
+            "বাংলা" to "bn",
+        )
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            title = { Text("App language") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Note: HD Player UI strings are currently English-only. Selecting a locale prepares Android 13+ per-app preference; translations are coming in a future update.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    locales.forEach { (label, tag) ->
+                        TextButton(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    val lm = settingsCtx.getSystemService(LocaleManager::class.java)
+                                    lm?.applicationLocales = if (tag.isEmpty()) LocaleList.getEmptyLocaleList()
+                                    else LocaleList.forLanguageTags(tag)
+                                }
+                                showLanguageDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(label, modifier = Modifier.weight(1f)) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLanguageDialog = false }) { Text("Close") } },
+        )
+    }
+
+    if (showHiddenDialog) {
+        AlertDialog(
+            onDismissRequest = { showHiddenDialog = false },
+            title = { Text("Hidden folders (${prefs.excludedFolders.size})") },
+            text = {
+                if (prefs.excludedFolders.isEmpty()) {
+                    Text("No folders are currently hidden from scan list.")
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        prefs.excludedFolders.forEach { bucketId ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(bucketId, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { onUnhideFolder(bucketId) }) { Text("Unhide") }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showHiddenDialog = false }) { Text("Done") } },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = HdSpacing.md, vertical = HdSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
+        ) {
+            // HD Player Brand Identity Studio Card
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = "HD Player", modifier = Modifier.size(44.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("HD Player Studio", style = MaterialTheme.typography.titleMedium)
+                        Text("Cinema Blade edition · 100% Ad-Free & Private", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            SectionHeader("Theme Studio (10 themes + System)")
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ThemeMode.entries.forEach { tm ->
+                    MiniThemePhonePreview(
+                        label = tm.label,
+                        bgColor = Color(tm.previewPrimary),
+                        surfaceColor = Color(tm.previewSurface),
+                        accentColor = Color(tm.previewAccent),
+                        isDark = tm.isDark,
+                        selected = prefs.themeMode == tm.name,
+                    ) { onThemeChanged(tm.name) }
+                }
+            }
+
+            SectionHeader("Theme packs")
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ThemePack.entries.forEach { pack ->
+                    val packDot = if (pack == ThemePack.NONE) MaterialTheme.colorScheme.primary else Color(pack.darkPrimary)
+                    FilterChip(
+                        selected = prefs.themePack == pack.name,
+                        onClick = { onThemePackChanged(pack.name) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = packDot.copy(alpha = 0.28f),
+                        ),
+                        label = { Text(pack.label) },
+                        leadingIcon = {
+                            Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(packDot))
+                        },
+                    )
+                }
+            }
+
+            SectionHeader("Accent palette (11 colors)")
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AccentPreset.entries.forEach { preset ->
+                    val dotColor = if (preset == AccentPreset.DEFAULT) MaterialTheme.colorScheme.primary else Color(preset.darkPrimary)
+                    FilterChip(
+                        selected = prefs.accentPreset == preset.name,
+                        onClick = { onAccentChanged(preset.name) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = dotColor.copy(alpha = 0.24f),
+                        ),
+                        label = { Text(preset.label) },
+                        leadingIcon = {
+                            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(dotColor))
+                        },
+                    )
+                }
+            }
+
+            SectionHeader("Custom theme background")
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val bgCtx = LocalContext.current
+                    val bgFile = remember(prefs.customBgPath) {
+                        val allowedDir = File(bgCtx.filesDir, "theme").canonicalFile
+                        prefs.customBgPath.takeIf { it.isNotBlank() }?.let { File(it).canonicalFile }
+                            ?.takeIf { it.parentFile == allowedDir && it.exists() }
+                    }
+                    val hasBg = bgFile != null
+                    if (hasBg) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(12.dp)),
+                        ) {
+                            AsyncImage(
+                                model = bgFile,
+                                contentDescription = "Custom background preview",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().then(
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && prefs.customBgBlurDp > 0f) {
+                                        Modifier.blur(prefs.customBgBlurDp.dp)
+                                    } else Modifier
+                                ),
+                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize().background(
+                                    MaterialTheme.colorScheme.background.copy(alpha = prefs.customBgDim)
+                                )
+                            )
+                            Text(
+                                "Dim ${(prefs.customBgDim * 100).toInt()}% · Blur ${prefs.customBgBlurDp.toInt()}dp",
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.align(Alignment.Center),
+                            )
+                        }
+                        Text("Transparency / Dim", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Slider(
+                            value = prefs.customBgDim,
+                            onValueChange = { onCustomBgDimChanged(it) },
+                            valueRange = 0.2f..0.95f,
+                        )
+                        Text(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "Blur (${prefs.customBgBlurDp.toInt()} dp)"
+                            else "Blur (requires Android 12+)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Slider(
+                            value = prefs.customBgBlurDp,
+                            onValueChange = { onCustomBgBlurChanged(it) },
+                            valueRange = 0f..28f,
+                            enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { bgPicker.launch("image/*") },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (hasBg) "Change image" else "Pick image")
+                        }
+                        if (hasBg) {
+                            OutlinedButton(onClick = onClearCustomBg, shape = RoundedCornerShape(12.dp)) {
+                                Text("Clear")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                SettingsGroup {
+                    SettingsToggleRow("Dynamic color", "Match Android wallpaper palette", prefs.dynamicColor, onDynamicColorChanged)
+                }
+            }
+
+            SectionHeader("Player")
+            SettingsGroup {
+                SettingsNavRow("Playback", "Resume mode, quick bar, speed & gestures", Icons.Default.PlayCircle, onClick = onOpenPlaybackSettings)
+                SettingsDivider()
+                SettingsNavRow("Subtitles", "Text size, color, margin & encoding", Icons.Default.ClosedCaption, onClick = onOpenSubtitleSettings)
+                SettingsDivider()
+                SettingsNavRow("Equalizer", "Presets, frequency bands, bass & loudness", Icons.Default.Equalizer, onClick = onOpenEqualizer)
+            }
+
+            SectionHeader("Library, privacy & storage")
+            SettingsGroup {
+                SettingsToggleRow(
+                    "Deep scan .nomedia (SAF)",
+                    "Include folders containing .nomedia inside user-added SAF trees",
+                    prefs.showHiddenNomedia,
+                    onShowNomediaChanged,
+                )
+                SettingsDivider()
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text("Hide short videos", style = MaterialTheme.typography.bodyLarge)
+                    Text("Filter out short clips from library scan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Off" to 0L, "> 5s" to 5_000L, "> 15s" to 15_000L, "> 30s" to 30_000L, "> 60s" to 60_000L).forEach { (lbl, ms) ->
+                            FilterChip(
+                                selected = prefs.minVideoDurationMs == ms,
+                                onClick = { onMinDurationChanged(ms) },
+                                border = null,
+                                shape = RoundedCornerShape(999.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                label = { Text(lbl, style = MaterialTheme.typography.labelMedium) },
+                            )
+                        }
+                    }
+                }
+                SettingsDivider()
+                SettingsNavRow("Hidden folders", "${prefs.excludedFolders.size} excluded from scan list", Icons.Default.Visibility) {
+                    showHiddenDialog = true
+                }
+                SettingsDivider()
+                SettingsNavRow("Private Vault", "AES-256-GCM encrypted videos", Icons.Default.Lock, onClick = onOpenVault)
+                SettingsDivider()
+                SettingsNavRow("Trash", "Restore or permanently delete videos", Icons.Default.Delete, onClick = onOpenTrash)
+            }
+
+            SectionHeader("App")
+            SettingsGroup {
+                SettingsNavRow(
+                    "App language",
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) "Per-app language (Android 13+)" else "Open system language settings",
+                    Icons.Default.Language,
+                ) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        showLanguageDialog = true
+                    } else {
+                        runCatching { settingsCtx.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS)) }
+                    }
+                }
+                SettingsDivider()
+                if (updaterAvailable) {
+                    SettingsNavRow("App Updates", "Stable & Beta GitHub Releases", Icons.Default.SystemUpdate, onClick = onOpenUpdates)
+                    SettingsDivider()
+                }
+                SettingsNavRow("About HD Player", "v${BuildConfig.VERSION_NAME} · Privacy & codec notes", Icons.Default.Info, onClick = onOpenAbout)
+            }
+            Spacer(Modifier.height(HdSpacing.sm))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun PlaybackSettingsScreen(
+    prefs: PlayerPreferences,
+    onBack: () -> Unit,
+    onAutoplayChanged: (Boolean) -> Unit,
+    onMatchFrameRateChanged: (Boolean) -> Unit = {},
+    onHapticChanged: (Boolean) -> Unit,
+    onPauseHistoryChanged: (Boolean) -> Unit,
+    onResumeModeChanged: (String) -> Unit,
+    onRememberRatioChanged: (Boolean) -> Unit,
+    onRememberBrightnessChanged: (Boolean) -> Unit = {},
+    onGestureFlagsChanged: (Boolean?, Boolean?, Boolean?, Boolean?, Boolean?, Boolean?) -> Unit = { _, _, _, _, _, _ -> },
+    onDoubleTapSeekChanged: (Int) -> Unit,
+    onLongPressSpeedChanged: (Float) -> Unit,
+    onDefaultSpeedChanged: (Float) -> Unit,
+    onDefaultRatioChanged: (String) -> Unit,
+    onQuickButtonsChanged: (String) -> Unit,
+) {
+    val activeSlots = remember(prefs.playerQuickButtons) { PlayerQuickButton.fromCsv(prefs.playerQuickButtons) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Playback") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
+        ) {
+            SectionHeader("General")
+            SettingsGroup {
+                SettingsToggleRow("Autoplay next", "Continue playback when a video ends", prefs.autoplayNext, onAutoplayChanged)
+                SettingsDivider()
+                SettingsToggleRow("Match frame rate", "Sync display Hz (24/25/30/60) to video on Android 11+", prefs.matchFrameRate, onMatchFrameRateChanged)
+                SettingsDivider()
+                SettingsToggleRow("Remember ratio", "Keep chosen aspect ratio across videos", prefs.rememberRatio, onRememberRatioChanged)
+                SettingsDivider()
+                SettingsToggleRow("Remember brightness", "Keep player brightness across videos", prefs.rememberBrightness, onRememberBrightnessChanged)
+                SettingsDivider()
+                SettingsToggleRow("Pause watch history", "Do not save resume positions", prefs.pauseHistory, onPauseHistoryChanged)
+                SettingsDivider()
+                SettingsToggleRow("Haptic feedback", "Subtle pulse on long-press speed", prefs.hapticFeedback, onHapticChanged)
+            }
+
+            SectionHeader("Gestures")
+            SettingsGroup {
+                SettingsToggleRow("Brightness swipe (left)", "Swipe vertically on left half", prefs.gestureBrightnessEnabled) { onGestureFlagsChanged(it, null, null, null, null, null) }
+                SettingsDivider()
+                SettingsToggleRow("Volume & 200% boost (right)", "Swipe vertically on right half", prefs.gestureVolumeEnabled) { onGestureFlagsChanged(null, it, null, null, null, null) }
+                SettingsDivider()
+                SettingsToggleRow("Horizontal seek swipe", "Drag left/right to scrub smoothly", prefs.gestureSeekEnabled) { onGestureFlagsChanged(null, null, it, null, null, null) }
+                SettingsDivider()
+                SettingsToggleRow("Double-tap seek", "Tap left/right half to jump", prefs.doubleTapSeekEnabled) { onGestureFlagsChanged(null, null, null, it, null, null) }
+                SettingsDivider()
+                SettingsToggleRow("Long-press speed boost", "Hold video to speed up", prefs.longPressSpeedEnabled) { onGestureFlagsChanged(null, null, null, null, it, null) }
+                SettingsDivider()
+                SettingsToggleRow("Pinch to zoom", "Two-finger zoom up to 3×", prefs.pinchZoomEnabled) { onGestureFlagsChanged(null, null, null, null, null, it) }
+            }
+
+            SectionHeader("Resume mode")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("AUTO" to "Auto resume", "ASK" to "Ask each time", "START_OVER" to "Start over").forEach { (key, label) ->
+                    FilterChip(
+                        selected = prefs.resumeMode == key,
+                        onClick = { onResumeModeChanged(key) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text(label) },
+                    )
+                }
+            }
+
+            SectionHeader("Player quick bar (choose 4)")
+            Text(
+                "Current: ${activeSlots.joinToString(" · ") { it.label }} (tap an unselected chip to swap it in)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                PlayerQuickButton.entries.forEach { btn ->
+                    val selected = btn in activeSlots
+                    FilterChip(
+                        selected = selected,
+                        onClick = {
+                            val next = if (selected) {
+                                if (activeSlots.size > 1) activeSlots - btn else activeSlots
+                            } else {
+                                (activeSlots + btn).takeLast(4)
+                            }
+                            if (next.size == 4) onQuickButtonsChanged(PlayerQuickButton.toCsv(next))
+                        },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text(btn.label) },
+                    )
+                }
+            }
+
+            SectionHeader("Double-tap seek interval")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 15, 30).forEach { sec ->
+                    FilterChip(
+                        selected = prefs.doubleTapSeekSec == sec,
+                        onClick = { onDoubleTapSeekChanged(sec) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text("${sec}s") },
+                    )
+                }
+            }
+
+            SectionHeader("Long-press boost speed")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1.5f, 2.0f, 2.5f, 3.0f).forEach { spd ->
+                    FilterChip(
+                        selected = prefs.longPressSpeed == spd,
+                        onClick = { onLongPressSpeedChanged(spd) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text("${spd}×") },
+                    )
+                }
+            }
+
+            SectionHeader("Default playback speed")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { spd ->
+                    FilterChip(
+                        selected = prefs.defaultSpeed == spd,
+                        onClick = { onDefaultSpeedChanged(spd) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text("${spd}×") },
+                    )
+                }
+            }
+
+            SectionHeader("Default aspect ratio")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AspectRatioMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = prefs.defaultRatio == mode.name,
+                        onClick = { onDefaultRatioChanged(mode.name) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text(mode.label) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubtitleSettingsScreen(
+    prefs: PlayerPreferences,
+    onBack: () -> Unit,
+    onSave: (Float, Float, String, Long, Int) -> Unit,
+) {
+    var fontSizeSp by remember(prefs.subFontSizeSp) { mutableFloatStateOf(prefs.subFontSizeSp) }
+    var bgAlpha by remember(prefs.subBgAlpha) { mutableFloatStateOf(prefs.subBgAlpha) }
+    var encoding by remember(prefs.subEncoding) { mutableStateOf(prefs.subEncoding) }
+    var fgColor by remember(prefs.subFgColor) { mutableStateOf(prefs.subFgColor) }
+    var bottomMarginDp by remember(prefs.subBottomMarginDp) { mutableIntStateOf(prefs.subBottomMarginDp) }
+
+    val colorChoices = listOf(
+        "White" to 0xFFFFFFFFL,
+        "Yellow" to 0xFFFFEB3BL,
+        "Cyan" to 0xFF00E5FFL,
+        "Green" to 0xFF69F0AEL,
+        "Amber" to 0xFFFFAB00L,
+    )
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Subtitles") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(136.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF0A0D12)),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Text(
+                    text = "Sample subtitle preview",
+                    color = Color(fgColor),
+                    fontSize = fontSizeSp.sp,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        shadow = Shadow(color = Color.Black, offset = Offset(1f, 2f), blurRadius = 4f),
+                    ),
+                    modifier = Modifier
+                        .padding(bottom = (bottomMarginDp / 2).coerceIn(8, 64).dp, start = 16.dp, end = 16.dp)
+                        .background(Color.Black.copy(alpha = bgAlpha), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+
+            SectionHeader("One-tap preset styles")
+            val presetStyles = listOf(
+                Triple("Classic", 0xFFFFFFFFL, 0.55f),
+                Triple("Cinema", 0xFFFFEB3BL, 0.35f),
+                Triple("Soft Box", 0xFFFFFFFFL, 0.78f),
+                Triple("Cyan", 0xFF00E5FFL, 0.45f),
+                Triple("Minimal", 0xFFFFFFFFL, 0.0f),
+            )
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                presetStyles.forEach { (pName, pColor, pAlpha) ->
+                    FilterChip(
+                        selected = fgColor == pColor && kotlin.math.abs(bgAlpha - pAlpha) < 0.05f,
+                        onClick = { fgColor = pColor; bgAlpha = pAlpha },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text(pName) },
+                    )
+                }
+            }
+
+            SectionHeader("Text color")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                colorChoices.forEach { (label, hex) ->
+                    FilterChip(
+                        selected = fgColor == hex,
+                        onClick = { fgColor = hex },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text(label) },
+                        leadingIcon = {
+                            Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(Color(hex)).border(0.5.dp, Color.Gray, CircleShape))
+                        },
+                    )
+                }
+            }
+
+            SettingsGroup {
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Text size", style = MaterialTheme.typography.titleSmall)
+                        Text("${fontSizeSp.toInt()} sp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(value = fontSizeSp, onValueChange = { fontSizeSp = it }, valueRange = 12f..34f)
+                    Spacer(Modifier.height(4.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Background opacity", style = MaterialTheme.typography.titleSmall)
+                        Text("${(bgAlpha * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(value = bgAlpha, onValueChange = { bgAlpha = it }, valueRange = 0f..0.9f)
+                    Spacer(Modifier.height(4.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Bottom margin", style = MaterialTheme.typography.titleSmall)
+                        Text("$bottomMarginDp dp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(value = bottomMarginDp.toFloat(), onValueChange = { bottomMarginDp = it.toInt() }, valueRange = 8f..96f)
+                }
+            }
+
+            SectionHeader("Character encoding")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("AUTO", "UTF-8", "UTF-16", "windows-1252", "ISO-8859-1").forEach { enc ->
+                    FilterChip(
+                        selected = encoding == enc,
+                        onClick = { encoding = enc },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                        label = { Text(enc) },
+                    )
+                }
+            }
+
+            Button(
+                onClick = { onSave(fontSizeSp, bgAlpha, encoding, fgColor, bottomMarginDp); onBack() },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) { Text("Save subtitle defaults") }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun AboutScreen(
+    onBack: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("About") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = HdSpacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_brand_hero),
+                    contentDescription = "HD Player icon",
+                    modifier = Modifier.size(72.dp),
+                )
+                Spacer(Modifier.height(HdSpacing.sm))
+                Text("HD Player", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Version ${BuildConfig.VERSION_NAME} (code ${BuildConfig.VERSION_CODE}) · ${BuildConfig.FLAVOR}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(HdSpacing.sm))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CompactTag("No ads", Icons.Default.VisibilityOff)
+                    CompactTag("No trackers", Icons.Default.Shield)
+                    CompactTag("Offline first", Icons.Default.CloudOff)
+                }
+            }
+
+            SectionHeader("Architecture & libraries")
+            SettingsGroup {
+                InfoRow("Playback engine", "AndroidX Media3 (ExoPlayer) + MediaSessionService")
+                SettingsDivider()
+                InfoRow("UI framework", "Kotlin + Jetpack Compose + Material 3")
+                SettingsDivider()
+                InfoRow("Storage & Vault", "Room SQLite + DataStore + Keystore AES-256-GCM")
+                SettingsDivider()
+                InfoRow("Updater crypto", "Google Tink Ed25519 + SHA-256 + cert check")
+            }
+
+            SectionHeader("Codec & roadmap notes")
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Unsupported in v1 without optional Phase 5 audio codecs: WMV/ASF, RMVB, MPEG-2/VC-1, and complex styled ASS/PGS subtitles.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "Planned future modules (not yet included in v1): Chromecast/DLNA casting, USB/OTG direct playback, and network streaming.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ThemeSwatch(
+    label: String,
+    primarySwatch: Color,
+    secondarySwatch: Color,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = modifier.pressScale(0.95f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(7.dp)).background(primarySwatch),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier.size(14.dp).clip(CircleShape).background(secondarySwatch),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(11.dp))
+                    }
+                }
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 2.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+}
+
+@Composable
+private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().pressScale(0.98f).padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun SettingsNavRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    isDestructive: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier.fillMaxWidth().pressScale(0.97f).clickable(onClick = onClick).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
+    }
+}

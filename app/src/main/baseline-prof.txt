@@ -1,0 +1,10 @@
+HSPLcom/hdplayer/app/**;->**(**)**
+HSPLcom/hdplayer/core/ui/**;->**(**)**
+HSPLcom/hdplayer/core/player/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/compose/foundation/lazy/**;->**(**)**
+HSPLandroidx/compose/foundation/pager/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**
+HSPLandroidx/navigation/compose/**;->**(**)**
+Lcom/hdplayer/app/**;
+Lcom/hdplayer/core/ui/**;
