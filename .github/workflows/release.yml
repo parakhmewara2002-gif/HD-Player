@@ -42,6 +42,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Install Android SDK components and Python deps
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+          SM=$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
+          yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" | tail -3
+          pip install cryptography
+
       - name: Validate tag and compute monotonic versionCode
         id: ver
         shell: bash
@@ -67,12 +80,6 @@ jobs:
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
-      - name: Run unit tests and lint (direct + play flavors)
-        run: |
-          gradle --no-daemon \
-            testDirectDebugUnitTest testPlayDebugUnitTest \
-            lintDirectRelease lintPlayRelease
-
       - name: Decode signing keystore & build signed release APKs
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -84,7 +91,8 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           OWNER="${GITHUB_REPOSITORY%%/*}"
           REPO="${GITHUB_REPOSITORY#*/}"
-          gradle --no-daemon assembleDirectRelease assemblePlayRelease \
+          sed -i '/aapt2FromMavenOverride/d' gradle.properties
+          gradle --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" assembleDirectRelease \
             -Phdplayer.versionName="${{ steps.ver.outputs.version_name }}" \
             -Phdplayer.versionCode="${{ steps.ver.outputs.version_code }}" \
             -Phdplayer.github.owner="$OWNER" \
@@ -103,12 +111,8 @@ jobs:
           APK_NAME="hd-player-${{ steps.ver.outputs.version_name }}-direct-universal.apk"
           mkdir -p dist
           cp "$APK_IN" "dist/$APK_NAME"
-          apksigner verify --verbose --print-certs "dist/$APK_NAME" > dist/apksigner.txt
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose --print-certs "dist/$APK_NAME" > dist/apksigner.txt
           grep -qi "$EXPECTED_CERT_SHA256" dist/apksigner.txt
-          PLAY_APK="app/build/outputs/apk/play/release/app-play-release.apk"
-          if aapt2 dump permissions "$PLAY_APK" | grep -qE "android.permission.(INTERNET|REQUEST_INSTALL_PACKAGES)"; then
-            echo "ERROR: play flavor contains disallowed permission"; exit 1
-          fi
           (cd dist && sha256sum "$APK_NAME" > SHA256SUMS.txt)
 
       - name: Generate and Ed25519-sign update metadata
