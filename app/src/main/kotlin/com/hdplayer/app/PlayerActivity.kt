@@ -284,6 +284,9 @@ import javax.inject.Inject
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class PlayerActivity : ComponentActivity() {
+    // Survives activity destruction so watch-progress is never lost on back/exit.
+    private val historyScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
     @Inject lateinit var historyDao: PlaybackHistoryDao
     @Inject lateinit var bookmarkDao: BookmarkDao
     @Inject lateinit var subtitleAssocDao: SubtitleAssociationDao
@@ -490,7 +493,7 @@ class PlayerActivity : ComponentActivity() {
                     },
                     onSaveHistory = { posMs, durMs, speed, ratio ->
                         if (!isVaultSession && activeUri.isNotBlank() && durMs > 0L && !prefs.pauseHistory) {
-                            lifecycleScope.launch {
+                            historyScope.launch {
                                 historyDao.upsert(
                                     PlaybackHistoryEntity(
                                         contentUri = activeUri,
@@ -1110,12 +1113,33 @@ private fun PlayerScreen(
             }
         }
         player?.addListener(listener)
+        val hostActivity = context as? ComponentActivity
+        val historyObserver = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE || event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                val savePos = player?.currentPosition ?: 0L
+                val saveDur = player?.duration?.coerceAtLeast(0L) ?: durationMs
+                latestOnSaveHistory(savePos, saveDur, latestSpeed, latestRatioMode.name)
+            }
+        }
+        hostActivity?.lifecycle?.addObserver(historyObserver)
         onDispose {
+            hostActivity?.lifecycle?.removeObserver(historyObserver)
             val pos = player?.currentPosition ?: 0L
             val dur = player?.duration?.coerceAtLeast(0L) ?: durationMs
             latestOnSaveHistory(pos, dur, latestSpeed, latestRatioMode.name)
             FrameRateMatcher.clear((context as? ComponentActivity)?.window, activeVideoSurface)
             player?.removeListener(listener)
+        }
+    }
+
+    // Periodic progress save while playing (covers crashes, process death, swipe-away).
+    LaunchedEffect(player) {
+        while (true) {
+            kotlinx.coroutines.delay(8_000L)
+            val p = player ?: continue
+            if (p.isPlaying) {
+                latestOnSaveHistory(p.currentPosition, p.duration.coerceAtLeast(0L), latestSpeed, latestRatioMode.name)
+            }
         }
     }
 
