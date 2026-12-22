@@ -24,6 +24,16 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+          SM=$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
+          echo "sdkmanager: $SM  (SDK=$SDK)"
+          yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "platform-tools" | tail -5
+          ls "$SDK/build-tools"
+
       - name: Build direct debug APK
         shell: bash
         run: |
