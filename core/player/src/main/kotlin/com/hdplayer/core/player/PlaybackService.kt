@@ -69,7 +69,7 @@ class PlaybackService : MediaSessionService() {
 
         val delayProcessor = AudioDelayProcessor()
         audioDelayProcessor = delayProcessor
-        val renderersFactory = object : NextRenderersFactory(this) {
+        val renderersFactory = object : NextRenderersFactory(this@PlaybackService) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
