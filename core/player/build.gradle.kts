@@ -38,6 +38,8 @@ dependencies {
     implementation(libs.media3.hls)
     implementation(libs.media3.dash)
     implementation(libs.media3.rtsp)
+    // FFmpeg software decoders (DTS, TrueHD, AC3/E-AC3, etc.) for media3 1.5.1 - used only as fallback.
+    implementation("com.github.anilbeesetti.nextlib:nextlib-media3ext:0.8.4")
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

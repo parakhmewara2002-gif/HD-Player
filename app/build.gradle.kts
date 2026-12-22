@@ -90,6 +90,15 @@ android {
         debug {
             isMinifyEnabled = false
         }
+        // R8-optimized, debug-signed build for real-world speed testing (startup/scroll/touch).
+        create("fast") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         // Non-debuggable preview build signed with Android Debug cert so it installs smoothly
         // over debug builds with ART/Compose release-speed frame pacing (no R8 risk, no prod key).
         create("smooth") {

@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.audio.AudioSink
@@ -68,7 +69,7 @@ class PlaybackService : MediaSessionService() {
 
         val delayProcessor = AudioDelayProcessor()
         audioDelayProcessor = delayProcessor
-        val renderersFactory = object : DefaultRenderersFactory(this) {
+        val renderersFactory = object : NextRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
@@ -79,6 +80,9 @@ class PlaybackService : MediaSessionService() {
                 .setAudioProcessors(arrayOf(delayProcessor))
                 .build()
         }
+
+        // Hardware decoders first; FFmpeg software decoders only when the device lacks a codec.
+        renderersFactory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
 
         val exo = ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(routingFactory, extractorsFactory))

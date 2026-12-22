@@ -30,7 +30,7 @@ val HdSheetShape: Shape = RoundedCornerShape(topStart = HdRadius.sheet, topEnd =
 fun HdBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(),
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -38,6 +38,7 @@ fun HdBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = sheetState,
+        sheetMaxWidth = 720.dp,
         shape = HdSheetShape,
         containerColor = containerColor,
         scrimColor = Color.Black.copy(alpha = 0.48f),

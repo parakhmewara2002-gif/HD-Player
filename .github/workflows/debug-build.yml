@@ -39,7 +39,7 @@ jobs:
         run: |
           set -o pipefail
           sed -i '/aapt2FromMavenOverride/d' gradle.properties
-          gradle :app:assembleDirectDebug -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
+          gradle :app:assembleDirectSmooth :app:assembleDirectFast -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
 
       - name: Save build log to ci-logs branch
         if: always()
@@ -55,16 +55,19 @@ jobs:
           git commit -q -m "build log run ${GITHUB_RUN_NUMBER}"
           git push -f origin ci-logs
 
-      - name: Publish APK as release
+      - name: Publish APKs as release
         if: always()
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=$(find "$GITHUB_WORKSPACE/app/build/outputs/apk" -name "*.apk" 2>/dev/null | head -1 || true)
-          if [ -n "$APK" ]; then
-            cp "$APK" /tmp/HD-Player-debug.apk
-            gh release create "build-${GITHUB_RUN_NUMBER}" /tmp/HD-Player-debug.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Build ${GITHUB_RUN_NUMBER}" --notes "Automated debug build"
+          FILES=""
+          S=$(find "$GITHUB_WORKSPACE/app/build/outputs/apk/direct/smooth" -name "*.apk" 2>/dev/null | head -1 || true)
+          F=$(find "$GITHUB_WORKSPACE/app/build/outputs/apk/direct/fast" -name "*.apk" 2>/dev/null | head -1 || true)
+          if [ -n "$S" ]; then cp "$S" /tmp/HD-Player-smooth.apk; FILES="$FILES /tmp/HD-Player-smooth.apk"; fi
+          if [ -n "$F" ]; then cp "$F" /tmp/HD-Player-fast.apk; FILES="$FILES /tmp/HD-Player-fast.apk"; fi
+          if [ -n "$FILES" ]; then
+            gh release create "build-${GITHUB_RUN_NUMBER}" $FILES --repo "$GITHUB_REPOSITORY" --prerelease --title "Build ${GITHUB_RUN_NUMBER}" --notes "smooth = safe non-debuggable build, fast = R8 optimized build"
           else
             echo "No APK produced"
           fi
