@@ -38,7 +38,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle :app:assembleDirectDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
+          sed -i '/aapt2FromMavenOverride/d' gradle.properties
+          gradle :app:assembleDirectDebug -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
 
       - name: Save build log to ci-logs branch
         if: always()
