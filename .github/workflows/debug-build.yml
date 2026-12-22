@@ -1,0 +1,43 @@
+name: Debug Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build direct debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:assembleDirectDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build.log
+
+      - name: Publish APK and log as release
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          FILES="build.log"
+          if [ -n "$APK" ]; then cp "$APK" HD-Player-debug.apk; FILES="$FILES HD-Player-debug.apk"; fi
+          gh release create "$TAG" $FILES --prerelease --title "Build ${GITHUB_RUN_NUMBER}" --notes "Automated debug build of ${GITHUB_SHA}"
