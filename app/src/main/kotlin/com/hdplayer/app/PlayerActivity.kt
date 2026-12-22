@@ -2655,25 +2655,33 @@ private fun PlayerTimelineBar(
         }
     }
     val previewProvider: (suspend (Long) -> ImageBitmap?)? = remember(videoUri) {
-        if (videoUri.isBlank() || !(videoUri.startsWith("content://") || videoUri.startsWith("file://"))) null
-        else { posMs: Long ->
-            frameCache.get(posMs) ?: withContext(Dispatchers.IO) {
-                retrieverLock.withLock {
-                    runCatching {
-                        val r = retrieverHolder[0] ?: MediaMetadataRetriever().also {
-                            it.setDataSource(previewCtx, android.net.Uri.parse(videoUri))
-                            retrieverHolder[0] = it
-                        }
-                        val bmp = if (Build.VERSION.SDK_INT >= 27) {
-                            r.getScaledFrameAtTime(posMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 224, 126)
-                        } else {
-                            r.getFrameAtTime(posMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                                ?.let { android.graphics.Bitmap.createScaledBitmap(it, 224, 126, true) }
-                        }
-                        bmp?.asImageBitmap()
-                    }.getOrNull()
+        if (videoUri.isBlank() || !(videoUri.startsWith("content://") || videoUri.startsWith("file://"))) {
+            null
+        } else {
+            val fetch: suspend (Long) -> ImageBitmap? = fetch@{ posMs: Long ->
+                val cached: ImageBitmap? = frameCache.get(posMs)
+                if (cached != null) return@fetch cached
+                val loaded: ImageBitmap? = withContext(Dispatchers.IO) {
+                    retrieverLock.withLock {
+                        runCatching {
+                            val r = retrieverHolder[0] ?: MediaMetadataRetriever().also {
+                                it.setDataSource(previewCtx, android.net.Uri.parse(videoUri))
+                                retrieverHolder[0] = it
+                            }
+                            val bmp: android.graphics.Bitmap? = if (Build.VERSION.SDK_INT >= 27) {
+                                r.getScaledFrameAtTime(posMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 224, 126)
+                            } else {
+                                r.getFrameAtTime(posMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                                    ?.let { android.graphics.Bitmap.createScaledBitmap(it, 224, 126, true) }
+                            }
+                            bmp?.asImageBitmap()
+                        }.getOrNull()
+                    }
                 }
-            }?.also { frameCache.put(posMs, it) }
+                if (loaded != null) frameCache.put(posMs, loaded)
+                loaded
+            }
+            fetch
         }
     }
     var livePosMs by remember { mutableLongStateOf(player?.currentPosition?.coerceAtLeast(0L) ?: 0L) }
