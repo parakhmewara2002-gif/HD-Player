@@ -1,5 +1,7 @@
 package com.hdplayer.core.player
 
+import kotlinx.coroutines.flow.first
+import com.hdplayer.core.preferences.PreferencesRepository
 import androidx.media3.exoplayer.video.VideoRendererEventListener
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.Renderer
@@ -47,6 +49,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var equalizerController: EqualizerController
     @Inject lateinit var vaultStorage: VaultStorageManager
     @Inject lateinit var vaultDao: VaultDao
+    @Inject lateinit var preferencesRepository: PreferencesRepository
 
     private var mediaSession: MediaSession? = null
     private var player: ExoPlayer? = null
@@ -104,7 +107,14 @@ class PlaybackService : MediaSessionService() {
         }
 
         // Hardware decoders first; FFmpeg software decoders only when the device lacks a codec.
-        renderersFactory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        val decoderMode = runCatching { runBlocking { preferencesRepository.preferences.first().decoderMode } }.getOrDefault("AUTO")
+        renderersFactory.setExtensionRendererMode(
+            when (decoderMode) {
+                "HARDWARE" -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+                "SOFTWARE" -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                else -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+            }
+        )
 
         val exo = ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(routingFactory, extractorsFactory))

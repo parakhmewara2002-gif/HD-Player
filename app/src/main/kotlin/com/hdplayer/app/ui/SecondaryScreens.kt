@@ -1135,6 +1135,7 @@ fun PlaybackSettingsScreen(
     onDefaultSpeedChanged: (Float) -> Unit,
     onDefaultRatioChanged: (String) -> Unit,
     onQuickButtonsChanged: (String) -> Unit,
+    onDecoderModeChanged: (String) -> Unit = {},
 ) {
     val activeSlots = remember(prefs.playerQuickButtons) { PlayerQuickButton.fromCsv(prefs.playerQuickButtons) }
 
@@ -1248,6 +1249,30 @@ fun PlaybackSettingsScreen(
                     )
                 }
             }
+
+            SectionHeader("Video decoder")
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("AUTO" to "Auto", "HARDWARE" to "Hardware only", "SOFTWARE" to "Software first").forEach { (mode, label) ->
+                    FilterChip(
+                        selected = prefs.decoderMode == mode,
+                        onClick = { onDecoderModeChanged(mode) },
+                        border = null,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        label = { Text(label) },
+                    )
+                }
+            }
+            Text(
+                "Auto uses the phone's hardware decoder and falls back to FFmpeg. Choose Software first if a video has no sound or a black screen. Applies the next time the player starts (restart the app).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            )
 
             SectionHeader("Long-press boost speed")
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

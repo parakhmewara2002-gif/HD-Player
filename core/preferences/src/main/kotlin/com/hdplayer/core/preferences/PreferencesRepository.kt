@@ -74,6 +74,7 @@ data class PlayerPreferences(
     val onboardingCompleted: Boolean = false,
     val accentPreset: String = "BLUE",
     val themePack: String = "NONE",
+    val decoderMode: String = "AUTO",
     val customBgPath: String = "",
     val customBgDim: Float = 0.72f,
     val repeatMode: Int = 0,
@@ -139,6 +140,7 @@ class PreferencesRepository @Inject constructor(
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_completed")
         val ACCENT_PRESET = stringPreferencesKey("accent_preset")
         val THEME_PACK = stringPreferencesKey("theme_pack")
+        val DECODER_MODE = stringPreferencesKey("decoder_mode")
         val CUSTOM_BG_PATH = stringPreferencesKey("custom_bg_path")
         val CUSTOM_BG_DIM = floatPreferencesKey("custom_bg_dim")
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
@@ -201,6 +203,7 @@ class PreferencesRepository @Inject constructor(
             onboardingCompleted = p[Keys.ONBOARDING_DONE] ?: false,
             accentPreset = p[Keys.ACCENT_PRESET] ?: "BLUE",
             themePack = p[Keys.THEME_PACK] ?: "NONE",
+            decoderMode = p[Keys.DECODER_MODE] ?: "AUTO",
             customBgPath = p[Keys.CUSTOM_BG_PATH] ?: "",
             customBgDim = p[Keys.CUSTOM_BG_DIM] ?: 0.72f,
             repeatMode = p[Keys.REPEAT_MODE] ?: 0,
@@ -314,6 +317,7 @@ class PreferencesRepository @Inject constructor(
     suspend fun setOnboardingCompleted(done: Boolean) { dataStore.edit { it[Keys.ONBOARDING_DONE] = done } }
     suspend fun setAccentPreset(preset: String) { dataStore.edit { it[Keys.ACCENT_PRESET] = preset } }
     suspend fun setThemePack(pack: String) { dataStore.edit { it[Keys.THEME_PACK] = pack } }
+    suspend fun setDecoderMode(mode: String) { dataStore.edit { it[Keys.DECODER_MODE] = mode } }
     suspend fun setCustomBackground(path: String, dim: Float) {
         dataStore.edit {
             it[Keys.CUSTOM_BG_PATH] = path

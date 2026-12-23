@@ -1147,6 +1147,7 @@ private fun HdPlayerNavRoot(
                 onGestureFlagsChanged = { b, v, s, dt, lp, pz -> vm.setGestureFlags(b, v, s, dt, lp, pz) },
                 onDoubleTapSeekChanged = { vm.setDoubleTapSeekSec(it) },
                 onLongPressSpeedChanged = { vm.setLongPressSpeed(it) },
+                onDecoderModeChanged = { vm.setDecoderMode(it) },
                 onDefaultSpeedChanged = { vm.setDefaultSpeed(it) },
                 onDefaultRatioChanged = { vm.setDefaultRatio(it) },
                 onQuickButtonsChanged = { vm.setPlayerQuickButtons(it) },

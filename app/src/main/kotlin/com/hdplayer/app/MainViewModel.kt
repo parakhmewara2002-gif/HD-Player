@@ -451,6 +451,7 @@ class MainViewModel @Inject constructor(
     fun setTheme(mode: String) { viewModelScope.launch { preferences.setThemeMode(mode) } }
     fun setAccentPreset(preset: String) { viewModelScope.launch { preferences.setAccentPreset(preset) } }
     fun setThemePack(pack: String) { viewModelScope.launch { preferences.setThemePack(pack) } }
+    fun setDecoderMode(mode: String) { viewModelScope.launch { preferences.setDecoderMode(mode) } }
     fun setDynamicColor(enabled: Boolean) { viewModelScope.launch { preferences.setDynamicColor(enabled) } }
 
     fun refreshAudioLibrary() {
