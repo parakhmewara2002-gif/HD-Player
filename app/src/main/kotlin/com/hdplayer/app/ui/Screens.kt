@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Download
@@ -397,60 +398,6 @@ fun FoldersTabContent(
                 QuickActionCapsule(Icons.Default.VideoLibrary, "All Videos", MaterialTheme.colorScheme.primary, onOpenAllVideos)
                 QuickActionCapsule(Icons.Default.Lock, "Vault", Color(0xFF14B8A6), onOpenVault)
                 QuickActionCapsule(Icons.Default.Build, "Tools", Color(0xFF8B5CF6), onOpenTools)
-            }
-        }
-
-        // Continue-watching strip: big 16:9 thumbs, dark duration pill, flush green progress bar.
-        if (recentHistory.isNotEmpty()) {
-            item(key = "recent_strip", contentType = "recent_strip") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(recentHistory, key = { it.contentUri }) { h ->
-                        val pct = if (h.durationMs > 0L) (h.positionMs.toFloat() / h.durationMs).coerceIn(0f, 1f) else 0f
-                        Box(
-                            modifier = Modifier
-                                .animateItem()
-                                .width(176.dp)
-                                .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .springClickable(0.96f) { onResumeRecent(h) },
-                        ) {
-                            ContainerSizedThumbnail(h.contentUri, h.displayName, Modifier.fillMaxSize())
-                            Surface(
-                                color = Color(0xCC000000),
-                                shape = RoundedCornerShape(4.dp),
-                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 10.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                                ) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                                    Spacer(Modifier.width(3.dp))
-                                    Text(
-                                        Formatters.formatDuration(h.durationMs),
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                            }
-                            if (pct > 0f) {
-                                LinearProgressIndicator(
-                                    progress = { if (h.completed) 1f else pct },
-                                    modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                                    color = Color(0xFF22C55E),
-                                    trackColor = Color.Black.copy(alpha = 0.5f),
-                                    gapSize = 0.dp,
-                                    drawStopIndicator = {},
-                                )
-                            }
-                        }
-                    }
-                }
             }
         }
 
@@ -1493,51 +1440,86 @@ fun HistoryTabContent(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
             )
         }
-        items(shown, key = { it.contentUri }, contentType = { "history_item" }) { entry ->
-            val pct = if (entry.durationMs > 0) (entry.positionMs.toFloat() / entry.durationMs).coerceIn(0f, 1f) else 0f
-            val remaining = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
+        items(shown.chunked(2), key = { it.first().contentUri }, contentType = { "history_row" }) { pair ->
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateItem()
-                    .pressScale(0.97f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onResume(entry) }
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
-                    modifier = Modifier.width(96.dp).height(56.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ContainerSizedThumbnail(entry.contentUri, null, Modifier.fillMaxSize())
-                    MediaBadgePill(
-                        text = Formatters.formatDuration(entry.durationMs),
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp),
-                    )
-                    if (pct > 0f) {
-                        LinearProgressIndicator(
-                            progress = { pct },
-                            modifier = Modifier.fillMaxWidth().height(2.5.dp).align(Alignment.BottomCenter),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = Color.White.copy(alpha = 0.25f),
-                        )
-                    }
+                pair.forEach { entry ->
+                    HistoryCard(entry = entry, onResume = onResume, onRemove = onRemove, modifier = Modifier.weight(1f))
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(entry.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        if (entry.completed) "Finished  ·  ${Formatters.formatDuration(entry.durationMs)}"
-                        else "${Formatters.formatDuration(remaining)} left  ·  ${Formatters.formatDuration(entry.positionMs)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { onRemove(entry.contentUri) }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+
+/** Recently played card: big 16:9 thumbnail, duration pill, flush green progress bar, title and time left. */
+@Composable
+private fun HistoryCard(
+    entry: PlaybackHistoryEntity,
+    onResume: (PlaybackHistoryEntity) -> Unit,
+    onRemove: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pct = if (entry.durationMs > 0L) (entry.positionMs.toFloat() / entry.durationMs).coerceIn(0f, 1f) else 0f
+    val remaining = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
+    Column(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .springClickable(0.97f) { onResume(entry) },
+        ) {
+            ContainerSizedThumbnail(entry.contentUri, entry.displayName, Modifier.fillMaxSize())
+            Surface(
+                color = Color(0xCC000000),
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        Formatters.formatDuration(entry.durationMs),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            if (pct > 0f) {
+                LinearProgressIndicator(
+                    progress = { if (entry.completed) 1f else pct },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
+                    color = Color(0xFF22C55E),
+                    trackColor = Color.Black.copy(alpha = 0.5f),
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(5.dp)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x99000000))
+                    .clickable { onRemove(entry.contentUri) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(14.dp))
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(entry.displayName, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            if (entry.completed) "Finished" else "${Formatters.formatDuration(remaining)} left",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

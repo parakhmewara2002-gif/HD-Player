@@ -1,5 +1,9 @@
 package com.hdplayer.core.player
 
+import androidx.media3.exoplayer.video.VideoRendererEventListener
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.Renderer
+import android.os.Handler
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -70,6 +74,24 @@ class PlaybackService : MediaSessionService() {
         val delayProcessor = AudioDelayProcessor()
         audioDelayProcessor = delayProcessor
         val renderersFactory = object : NextRenderersFactory(this@PlaybackService) {
+            override fun buildVideoRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                eventHandler: Handler,
+                eventListener: VideoRendererEventListener,
+                allowedVideoJoiningTimeMs: Long,
+                out: ArrayList<Renderer>,
+            ) {
+                super.buildVideoRenderers(
+                    context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
+                    eventHandler, eventListener, allowedVideoJoiningTimeMs, out,
+                )
+                // Last resort for Motion-JPEG (old camera AVI) which has no hardware/FFmpeg decoder.
+                out.add(MjpegVideoRenderer())
+            }
+
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
