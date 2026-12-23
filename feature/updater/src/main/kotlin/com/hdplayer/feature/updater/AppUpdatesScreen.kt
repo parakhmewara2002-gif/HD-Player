@@ -310,6 +310,15 @@ fun AppUpdatesScreen(
                         }
                     }
                 }
+                is UpdateStatus.Installing -> {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Preparing install… ${status.info.versionName}", style = MaterialTheme.typography.titleSmall)
+                            Text("Android will ask you to confirm. Tap Install in the system dialog.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)))
+                        }
+                    }
+                }
                 is UpdateStatus.ReadyToInstall -> {
                     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(10.dp)) {

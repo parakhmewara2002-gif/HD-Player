@@ -92,7 +92,7 @@ class ApkInstaller(private val context: Context) {
         try {
             installer.openSession(sessionId).use { session ->
                 session.openWrite("hdplayer_update", 0L, apkFile.length()).use { out ->
-                    apkFile.inputStream().use { input -> input.copyTo(out) }
+                    apkFile.inputStream().use { input -> input.copyTo(out, 256 * 1024) }
                     session.fsync(out)
                 }
                 val callbackIntent = Intent(context, InstallResultReceiver::class.java).apply {

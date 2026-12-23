@@ -37,6 +37,7 @@ sealed interface UpdateStatus {
     ) : UpdateStatus
     data class Verifying(val info: AvailableUpdateInfo) : UpdateStatus
     data class ReadyToInstall(val info: AvailableUpdateInfo, val verifiedApkPath: String) : UpdateStatus
+    data class Installing(val info: AvailableUpdateInfo) : UpdateStatus
     data class PermissionRequired(val info: AvailableUpdateInfo, val verifiedApkPath: String) : UpdateStatus
     data class InstallCancelled(val info: AvailableUpdateInfo, val verifiedApkPath: String) : UpdateStatus
     data class Error(val message: String, val canRetry: Boolean = true, val cooldownSeconds: Long? = null) : UpdateStatus

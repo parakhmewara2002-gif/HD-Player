@@ -228,13 +228,13 @@ class GitHubUpdateChecker @Inject constructor(
                     isCancelled = { cancelRequested.get() },
                 )
                 _state.update { it.copy(status = UpdateStatus.Verifying(info)) }
-                when (val result = apkVerifier.verify(
+                when (val result = kotlinx.coroutines.withContext(Dispatchers.IO) { apkVerifier.verify(
                     apkFile = apkFile,
                     expectedPackageId = config.applicationId,
                     expectedSha256 = asset.apkSha256,
                     expectedSizeBytes = asset.apkSizeBytes,
                     currentVersionCode = config.installedVersionCode,
-                )) {
+                ) }) {
                     ApkVerificationResult.Valid -> {
                         if (!config.inAppInstallEnabled) {
                             _state.update {
@@ -273,36 +273,52 @@ class GitHubUpdateChecker @Inject constructor(
 
     override fun retryDownload() = startDownload()
 
+    private var installJob: kotlinx.coroutines.Job? = null
+
     override fun requestInstall() {
         val info = latestInfo ?: return
         val asset = latestAsset ?: return
         val apkFile = downloader.finalFile
-        if (!apkFile.exists()) {
-            _state.update { it.copy(status = UpdateStatus.Error("Verified APK missing. Download again.", canRetry = true)) }
-            return
-        }
-        // Re-verify APK right before PackageInstaller commit to close cacheDir TOCTOU window.
-        val recheck = apkVerifier.verify(
-            apkFile = apkFile,
-            expectedPackageId = config.applicationId,
-            expectedSha256 = asset.apkSha256,
-            expectedSizeBytes = asset.apkSizeBytes,
-            currentVersionCode = config.installedVersionCode,
-        )
-        if (recheck is ApkVerificationResult.Rejected) {
-            _state.update { it.copy(status = UpdateStatus.Error("Re-verification failed: ${recheck.reason}", canRetry = true)) }
-            return
-        }
-        if (!config.inAppInstallEnabled || !installer.canRequestPackageInstalls()) {
-            _state.update { it.copy(status = UpdateStatus.PermissionRequired(info, apkFile.absolutePath)) }
-            return
-        }
-        installer.startUserConfirmedInstall(apkFile)
-            .onFailure { err ->
+        // Immediate visible feedback; the heavy work (hash re-check + copying ~30 MB) runs off the main thread.
+        _state.update { it.copy(status = UpdateStatus.Installing(info)) }
+        installJob?.cancel()
+        installJob = scope.launch(Dispatchers.IO) {
+            if (!apkFile.exists()) {
+                _state.update { it.copy(status = UpdateStatus.Error("Verified APK missing. Download again.", canRetry = true)) }
+                return@launch
+            }
+            // Re-verify APK right before PackageInstaller commit to close cacheDir TOCTOU window.
+            val recheck = apkVerifier.verify(
+                apkFile = apkFile,
+                expectedPackageId = config.applicationId,
+                expectedSha256 = asset.apkSha256,
+                expectedSizeBytes = asset.apkSizeBytes,
+                currentVersionCode = config.installedVersionCode,
+            )
+            if (recheck is ApkVerificationResult.Rejected) {
+                _state.update { it.copy(status = UpdateStatus.Error("Re-verification failed: ${recheck.reason}", canRetry = true)) }
+                return@launch
+            }
+            if (!config.inAppInstallEnabled || !installer.canRequestPackageInstalls()) {
+                _state.update { it.copy(status = UpdateStatus.PermissionRequired(info, apkFile.absolutePath)) }
+                return@launch
+            }
+            val started = installer.startUserConfirmedInstall(apkFile)
+            started.onFailure { err ->
                 _state.update {
                     it.copy(status = UpdateStatus.Error(err.message ?: "Unable to launch package installer."))
                 }
             }
+            if (started.isSuccess) {
+                // Watchdog: if the OS never reports back, return to a retry-able state instead of spinning forever.
+                kotlinx.coroutines.delay(90_000L)
+                _state.update { cur ->
+                    if (cur.status is UpdateStatus.Installing) {
+                        cur.copy(status = UpdateStatus.ReadyToInstall(info, apkFile.absolutePath))
+                    } else cur
+                }
+            }
+        }
     }
 
     override fun cleanupStaleDownloads() {
