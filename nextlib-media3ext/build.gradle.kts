@@ -54,5 +54,4 @@ dependencies {
     implementation("androidx.annotation:annotation:1.9.1")
     compileOnly("com.google.errorprone:error_prone_annotations:2.36.0")
     compileOnly("org.checkerframework:checker-qual:3.42.0")
-    compileOnly("org.jetbrains:annotations:24.1.0")
 }
