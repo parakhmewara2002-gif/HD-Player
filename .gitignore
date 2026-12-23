@@ -21,3 +21,9 @@ build/
 .idea/
 *.iml
 .DS_Store
+
+# FFmpeg native build artifacts (generated in CI/local)
+ffmpeg/output/
+ffmpeg/build/
+ffmpeg/sources/
+nextlib-media3ext/.cxx/

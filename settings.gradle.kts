@@ -11,15 +11,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://jitpack.io") {
-            content { includeGroup("com.github.anilbeesetti.nextlib") }
-        }
     }
 }
 
 rootProject.name = "HDPlayer"
 
 include(
+    ":nextlib-media3ext",
     ":app",
     ":core:common",
     ":core:ui",

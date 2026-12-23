@@ -52,8 +52,17 @@ jobs:
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
           SM=$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
           yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
-          "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" | tail -3
+          "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "ndk;25.2.9519653" "cmake;3.22.1" | tail -3
           pip install cryptography
+
+      - name: Cache compiled FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: |
+            ffmpeg/output
+            ffmpeg/build
+            ffmpeg/sources
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('ffmpeg/setup.sh') }}
 
       - name: Validate tag and compute monotonic versionCode
         id: ver

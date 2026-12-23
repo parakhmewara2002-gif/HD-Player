@@ -2,8 +2,6 @@ name: Debug Build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: write
@@ -11,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -31,8 +29,17 @@ jobs:
           SM=$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
           echo "sdkmanager: $SM  (SDK=$SDK)"
           yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
-          "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "platform-tools" | tail -5
+          "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "platform-tools" "ndk;25.2.9519653" "cmake;3.22.1" | tail -5
           ls "$SDK/build-tools"
+
+      - name: Cache compiled FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: |
+            ffmpeg/output
+            ffmpeg/build
+            ffmpeg/sources
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('ffmpeg/setup.sh') }}
 
       - name: Build direct debug APK
         shell: bash
