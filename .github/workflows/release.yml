@@ -53,6 +53,7 @@ jobs:
           SM=$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
           yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
           "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "ndk;25.2.9519653" "cmake;3.22.1" | tail -3
+          sudo apt-get update -qq && sudo apt-get install -y -qq meson ninja-build pkg-config
           pip install cryptography
 
       - name: Cache compiled FFmpeg

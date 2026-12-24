@@ -85,7 +85,7 @@ final class FfmpegVideoDecoder extends
                 System.arraycopy(pps, 0, extraData, sps.length, pps.length);
                 return extraData;
             }
-            case MimeTypes.VIDEO_H265 -> {
+            case MimeTypes.VIDEO_H265, MimeTypes.VIDEO_AV1, MimeTypes.VIDEO_MP4V, MimeTypes.VIDEO_VC1 -> {
                 return initializationData.get(0);
             }
             default -> {

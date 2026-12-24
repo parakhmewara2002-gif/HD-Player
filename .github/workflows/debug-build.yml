@@ -30,6 +30,7 @@ jobs:
           echo "sdkmanager: $SM  (SDK=$SDK)"
           yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
           "$SM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "platform-tools" "ndk;25.2.9519653" "cmake;3.22.1" | tail -5
+          sudo apt-get update -qq && sudo apt-get install -y -qq meson ninja-build pkg-config
           ls "$SDK/build-tools"
 
       - name: Cache compiled FFmpeg

@@ -4,6 +4,7 @@
 VPX_VERSION=1.13.0
 MBEDTLS_VERSION=3.4.1
 FFMPEG_VERSION=6.0
+DAV1D_VERSION=1.4.3
 
 # Directories
 BASE_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -13,11 +14,12 @@ SOURCES_DIR=$BASE_DIR/sources
 FFMPEG_DIR=$SOURCES_DIR/ffmpeg-$FFMPEG_VERSION
 VPX_DIR=$SOURCES_DIR/libvpx-$VPX_VERSION
 MBEDTLS_DIR=$SOURCES_DIR/mbedtls-$MBEDTLS_VERSION
+DAV1D_DIR=$SOURCES_DIR/dav1d-$DAV1D_VERSION
 
 # Configuration
 ANDROID_ABIS="armeabi-v7a arm64-v8a"
 ANDROID_PLATFORM=21
-ENABLED_DECODERS="vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd h264 hevc mpeg2video mpegvideo mpeg1video libvpx_vp8 libvpx_vp9 mjpeg mpeg4 msmpeg4v1 msmpeg4v2 msmpeg4v3 h263 h263i flv wmv1 wmv2 wmv3 vc1 theora rv10 rv20 rv30 rv40 vp5 vp6 vp6f"
+ENABLED_DECODERS="libdav1d"
 JOBS=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || sysctl -n hw.pysicalcpu || echo 4)
 
 # Set up host platform variables
@@ -58,6 +60,62 @@ function downloadMbedTLS() {
   [ -e $MBEDTLS_FILE ] || { echo "$MBEDTLS_FILE does not exist. Exiting..."; exit 1; }
   tar -zxf $MBEDTLS_FILE
   rm $MBEDTLS_FILE
+  popd
+}
+
+function downloadDav1d() {
+  pushd $SOURCES_DIR
+  echo "Downloading dav1d source code of version $DAV1D_VERSION..."
+  DAV1D_FILE=dav1d-$DAV1D_VERSION.tar.gz
+  curl -fL "https://code.videolan.org/videolan/dav1d/-/archive/${DAV1D_VERSION}/dav1d-${DAV1D_VERSION}.tar.gz" -o $DAV1D_FILE \
+    || curl -fL "https://github.com/videolan/dav1d/archive/refs/tags/${DAV1D_VERSION}.tar.gz" -o $DAV1D_FILE
+  [ -s $DAV1D_FILE ] || { echo "$DAV1D_FILE does not exist. Exiting..."; exit 1; }
+  tar -zxf $DAV1D_FILE
+  rm $DAV1D_FILE
+  popd
+}
+
+function buildDav1d() {
+  pushd $DAV1D_DIR
+  for ABI in $ANDROID_ABIS; do
+    case $ABI in
+    armeabi-v7a)
+      CLANG_PREFIX=armv7a-linux-androideabi21-
+      CPU_FAMILY=arm
+      CPU=armv7-a
+      ;;
+    arm64-v8a)
+      CLANG_PREFIX=aarch64-linux-android21-
+      CPU_FAMILY=aarch64
+      CPU=armv8-a
+      ;;
+    *)
+      echo "Unsupported architecture for dav1d: $ABI"
+      exit 1
+      ;;
+    esac
+    CROSS_FILE=$BASE_DIR/dav1d-cross-$ABI.txt
+    cat > $CROSS_FILE <<EOF_CROSS
+[binaries]
+c = '${TOOLCHAIN_PREFIX}/bin/${CLANG_PREFIX}clang'
+cpp = '${TOOLCHAIN_PREFIX}/bin/${CLANG_PREFIX}clang++'
+ar = '${TOOLCHAIN_PREFIX}/bin/llvm-ar'
+strip = '${TOOLCHAIN_PREFIX}/bin/llvm-strip'
+pkg-config = 'pkg-config'
+
+[host_machine]
+system = 'android'
+cpu_family = '${CPU_FAMILY}'
+cpu = '${CPU}'
+endian = 'little'
+EOF_CROSS
+    rm -rf build-$ABI
+    meson setup build-$ABI --cross-file=$CROSS_FILE --buildtype=release --default-library=static \
+      -Denable_tools=false -Denable_tests=false -Denable_examples=false \
+      --prefix=$BUILD_DIR/external/$ABI --libdir=lib
+    ninja -C build-$ABI
+    ninja -C build-$ABI install
+  done
   popd
 }
 
@@ -168,6 +226,8 @@ function buildFfmpeg() {
   for decoder in $ENABLED_DECODERS; do
     COMMON_OPTIONS="${COMMON_OPTIONS} --enable-decoder=${decoder}"
   done
+  # XPlayer-class coverage: enable EVERY decoder FFmpeg ships (video + audio + subtitles).
+  COMMON_OPTIONS="${COMMON_OPTIONS} --enable-decoders"
 
   # Build FFmpeg for each architecture and platform
   for ABI in $ANDROID_ABIS; do
@@ -206,7 +266,7 @@ function buildFfmpeg() {
     DEP_LD_FLAGS="-L$BUILD_DIR/external/$ABI/lib"
 
     # Configure FFmpeg build
-    ./configure \
+    PKG_CONFIG_PATH="$BUILD_DIR/external/$ABI/lib/pkgconfig" ./configure \
       --prefix=$BUILD_DIR/$ABI \
       --enable-cross-compile \
       --arch=$ARCH \
@@ -219,6 +279,7 @@ function buildFfmpeg() {
       --extra-cflags="-O3 -fPIC $DEP_CFLAGS" \
       --extra-ldflags="$DEP_LD_FLAGS" \
       --pkg-config="$(which pkg-config)" \
+      --pkg-config-flags="--static" \
       --target-os=android \
       --enable-shared \
       --disable-static \
@@ -236,6 +297,7 @@ function buildFfmpeg() {
       --enable-swresample \
       --enable-avformat \
       --enable-libvpx \
+      --enable-libdav1d \
       --enable-protocol=file,http,https,mmsh,mmst,pipe,rtmp,rtmps,rtmpt,rtmpts,rtp,tls \
       --enable-version3 \
       --enable-mbedtls \
@@ -273,6 +335,11 @@ if [[ ! -d "$OUTPUT_DIR" && ! -d "$BUILD_DIR" ]]; then
     downloadLibVpx
   fi
 
+  # Download dav1d source code if it doesn't exist
+  if [[ ! -d "$DAV1D_DIR" ]]; then
+    downloadDav1d
+  fi
+
   # Download Ffmpeg source code if it doesn't exist
   if [[ ! -d "$FFMPEG_DIR" ]]; then
     downloadFfmpeg
@@ -281,5 +348,6 @@ if [[ ! -d "$OUTPUT_DIR" && ! -d "$BUILD_DIR" ]]; then
   # Building library
   buildMbedTLS
   buildLibVpx
+  buildDav1d
   buildFfmpeg
 fi

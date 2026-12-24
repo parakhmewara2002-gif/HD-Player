@@ -103,7 +103,9 @@ public final class FfmpegLibrary {
     return switch (mimeType) {
       // Audio codecs
       case MimeTypes.AUDIO_AAC -> "aac";
-      case MimeTypes.AUDIO_MPEG, MimeTypes.AUDIO_MPEG_L1, MimeTypes.AUDIO_MPEG_L2 -> "mp3";
+      case MimeTypes.AUDIO_MPEG -> "mp3";
+      case MimeTypes.AUDIO_MPEG_L1 -> "mp1";
+      case MimeTypes.AUDIO_MPEG_L2 -> "mp2";
       case MimeTypes.AUDIO_AC3 -> "ac3";
       case MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC -> "eac3";
       case MimeTypes.AUDIO_TRUEHD -> "truehd";
@@ -124,6 +126,7 @@ public final class FfmpegLibrary {
       case MimeTypes.VIDEO_MPEG2 -> "mpeg2video";
       case MimeTypes.VIDEO_VP8 -> "libvpx";
       case MimeTypes.VIDEO_VP9 -> "libvpx-vp9";
+      case MimeTypes.VIDEO_AV1 -> "libdav1d";
       case MimeTypes.VIDEO_MJPEG -> "mjpeg";
       case MimeTypes.VIDEO_MP4V, "video/divx" -> "mpeg4";
       case MimeTypes.VIDEO_H263 -> "h263";
