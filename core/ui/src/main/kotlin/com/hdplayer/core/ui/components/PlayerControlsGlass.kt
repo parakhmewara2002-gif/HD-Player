@@ -1,5 +1,10 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
@@ -191,5 +196,38 @@ fun PlayerGlassChip(
         contentAlignment = Alignment.Center,
     ) {
         content()
+    }
+}
+
+
+/** Round tool button with a label underneath (video-player style quick tools row). */
+@Composable
+fun PlayerToolCircle(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .width(74.dp)
+            .pressScale(0.92f)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(54.dp)
+                .clip(CircleShape)
+                .background(if (active) accentColor.copy(alpha = 0.30f) else Color(0xAA000000))
+                .then(if (active) Modifier.border(1.2.dp, accentColor, CircleShape) else Modifier),
+        ) {
+            Icon(icon, contentDescription = label, tint = if (active) accentColor else Color.White, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, color = Color.White, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
     }
 }

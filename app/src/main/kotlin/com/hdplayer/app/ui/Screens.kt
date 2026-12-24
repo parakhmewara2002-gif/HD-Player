@@ -401,6 +401,51 @@ fun FoldersTabContent(
             }
         }
 
+        // Continue-watching strip right under the chips (big 16:9 thumbs, duration pill, flush progress bar).
+        if (recentHistory.isNotEmpty()) {
+            item(key = "recent_strip", contentType = "recent_strip") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(recentHistory, key = { it.contentUri }) { h ->
+                        val pct = if (h.durationMs > 0L) (h.positionMs.toFloat() / h.durationMs).coerceIn(0f, 1f) else 0f
+                        Box(
+                            modifier = Modifier
+                                .width(176.dp)
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .springClickable(0.96f) { onResumeRecent(h) },
+                        ) {
+                            ContainerSizedThumbnail(h.contentUri, h.displayName, Modifier.fillMaxSize())
+                            Surface(
+                                color = Color(0xCC000000),
+                                shape = RoundedCornerShape(4.dp),
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 10.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(Formatters.formatDuration(h.durationMs), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            if (pct > 0f) {
+                                LinearProgressIndicator(
+                                    progress = { if (h.completed) 1f else pct },
+                                    modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
+                                    color = Color(0xFF22C55E),
+                                    trackColor = Color.Black.copy(alpha = 0.5f),
+                                    gapSize = 0.dp,
+                                    drawStopIndicator = {},
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Feature shortcuts as proper icon tiles (no more digging through Settings/Tools).
         item(key = "tool_shortcuts", contentType = "tool_shortcuts") {
             Row(

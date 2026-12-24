@@ -1,5 +1,7 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.PlayerToolCircle
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Mutex
@@ -2419,6 +2421,19 @@ private fun PlayerScreen(
                                     PlayerStatusClockBattery()
                                 }
                             }
+                            IconButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            android.content.Intent(android.provider.Settings.ACTION_CAST_SETTINGS)
+                                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(Icons.Default.Cast, "Cast", tint = Color.White, modifier = Modifier.size(21.dp))
+                            }
                             IconButton(onClick = { showAudioTrackDialog = true }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Default.Audiotrack, "Audio track", tint = Color.White, modifier = Modifier.size(21.dp))
                             }
@@ -2435,20 +2450,20 @@ private fun PlayerScreen(
                             }
                         }
 
-                        // Focused 5-action strip: Speed, Night, A-B, Pop-up (or Rotate pre-API 26), Tools.
+                        // Quick tools: round labelled buttons, scrollable (Night, A-B, Pop-up, EQ, Mirror, Rotate, Mute, BG, Speed, Tools).
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             val accent = HdTheme.colors.accent
-                            PlayerTopActionPill(Icons.Default.Speed, "${"%.1f".format(speed)}×", speed != 1.0f, accent, Modifier) {
-                                tapHaptic(); showSpeedDialog = true
-                            }
-                            PlayerTopActionPill(Icons.Default.DarkMode, "Night", nightMode, accent, Modifier) {
+                            PlayerToolCircle(Icons.Default.DarkMode, "Night Mode", nightMode, accent) {
                                 tapHaptic(); nightMode = !nightMode
                                 hudToast = HudToast(Icons.Default.DarkMode, if (nightMode) "Night mode ON" else "Night mode OFF")
                             }
-                            PlayerTopActionPill(Icons.Default.Repeat, "A-B", abRepeat.isActive || abRepeat.startMs != null, accent, Modifier) {
+                            PlayerToolCircle(Icons.Default.Repeat, "AB Repeat", abRepeat.isActive || abRepeat.startMs != null, accent) {
                                 tapHaptic()
                                 val pos = player?.currentPosition ?: 0L
                                 val startMs = abRepeat.startMs
@@ -2459,16 +2474,36 @@ private fun PlayerScreen(
                                 }
                             }
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                PlayerTopActionPill(Icons.Default.PictureInPictureAlt, "Pop-up", false, accent, Modifier) {
+                                PlayerToolCircle(Icons.Default.PictureInPictureAlt, "Pop-up Play", false, accent) {
                                     tapHaptic(); onEnterPip()
                                 }
-                            } else {
-                                PlayerTopActionPill(Icons.Default.ScreenRotation, "Rotate", false, accent, Modifier) {
-                                    tapHaptic(); manualOrientationLocked = true; onToggleOrientation()
-                                }
                             }
-                            val toolsActive = mirrorVideo || isMuted || filterMode != VisualFilterMode.OFF || sleepDeadlineMs > 0L || sleepAfterVideo
-                            PlayerTopActionPill(Icons.Default.Build, "Tools", toolsActive, accent, Modifier) {
+                            PlayerToolCircle(Icons.Default.Equalizer, "Equalizer", false, accent) {
+                                tapHaptic(); showEqSheet = true
+                            }
+                            PlayerToolCircle(Icons.Default.Flip, "Mirror", mirrorVideo, accent) {
+                                tapHaptic(); mirrorVideo = !mirrorVideo
+                                hudToast = HudToast(Icons.Default.Flip, if (mirrorVideo) "Mirror ON" else "Mirror OFF")
+                            }
+                            PlayerToolCircle(Icons.Default.ScreenRotation, "Landscape", false, accent) {
+                                tapHaptic(); manualOrientationLocked = true; onToggleOrientation()
+                            }
+                            PlayerToolCircle(
+                                if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                "Mute", isMuted, accent,
+                            ) {
+                                tapHaptic(); isMuted = !isMuted
+                                player?.volume = if (isMuted) 0f else 1f
+                                hudToast = HudToast(if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, if (isMuted) "Muted" else "Unmuted")
+                            }
+                            PlayerToolCircle(Icons.Default.Headphones, "Background Play", false, accent) {
+                                tapHaptic(); triggerBackgroundPlay()
+                            }
+                            PlayerToolCircle(Icons.Default.Speed, "Speed ${"%.1f".format(speed)}x", speed != 1.0f, accent) {
+                                tapHaptic(); showSpeedDialog = true
+                            }
+                            val toolsActive = filterMode != VisualFilterMode.OFF || sleepDeadlineMs > 0L || sleepAfterVideo
+                            PlayerToolCircle(Icons.Default.Build, "More Tools", toolsActive, accent) {
                                 tapHaptic(); showToolsSheet = true
                             }
                         }

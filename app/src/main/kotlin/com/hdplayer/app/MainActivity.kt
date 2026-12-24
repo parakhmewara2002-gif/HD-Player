@@ -1,5 +1,10 @@
 package com.hdplayer.app
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -609,6 +614,7 @@ private fun HdPlayerNavRoot(
 
         composable("home") {
             var overflowOpen by remember { mutableStateOf(false) }
+            var menuOpen by remember { mutableStateOf(false) }
             val historyMap = remember(history) { history.associateBy { it.contentUri } }
             val sortField = runCatching { SortField.valueOf(prefs.sortField) }.getOrDefault(SortField.DATE)
             val inSelection = selectedTab == 1 && selectedVideoUris.isNotEmpty()
@@ -663,33 +669,83 @@ private fun HdPlayerNavRoot(
                             TopAppBar(
                                 colors = topBarColors,
                                 title = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = null, modifier = Modifier.size(28.dp))
-                                        Spacer(Modifier.width(10.dp))
-                                        Text("HD Player", style = MaterialTheme.typography.titleLarge)
-                                    }
+                                    Text(
+                                        when (selectedTab) { 0 -> "Video"; 1 -> "All Videos"; 2 -> "Music"; 3 -> "Playlist"; else -> "History" },
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
                                 },
                                 actions = {
+                                    IconButton(onClick = openCast) { Icon(Icons.Default.Cast, contentDescription = "Cast") }
                                     IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Default.Search, contentDescription = "Search") }
-                                    IconButton(onClick = {
-                                        val next = when (prefs.layoutMode) {
-                                            "LIST" -> "GRID"
-                                            "GRID" -> "FULL_TITLE"
-                                            else -> "LIST"
+                                    Box {
+                                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
+                                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                            if (selectedTab == 1 && videos.isNotEmpty()) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Select") },
+                                                    leadingIcon = { Icon(Icons.Default.SelectAll, contentDescription = null) },
+                                                    onClick = { menuOpen = false; selectedVideoUris = setOf(videos.first().contentUri) },
+                                                )
+                                            }
+                                            if (DirectMediaDownloader.isSupported) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Network Stream") },
+                                                    leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
+                                                    onClick = { menuOpen = false; nav.navigate("network_stream") },
+                                                )
+                                            }
+                                            DropdownMenuItem(
+                                                text = { Text("Theme") },
+                                                leadingIcon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                                                onClick = { menuOpen = false; nav.navigate("settings") },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text(when (prefs.layoutMode) { "GRID" -> "Full title view"; "FULL_TITLE" -> "List view"; else -> "Grid view" }) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        when (prefs.layoutMode) {
+                                                            "GRID" -> Icons.Default.ViewAgenda
+                                                            "FULL_TITLE" -> Icons.AutoMirrored.Filled.ViewList
+                                                            else -> Icons.Default.GridView
+                                                        },
+                                                        contentDescription = null,
+                                                    )
+                                                },
+                                                onClick = {
+                                                    menuOpen = false
+                                                    val next = when (prefs.layoutMode) { "LIST" -> "GRID"; "GRID" -> "FULL_TITLE"; else -> "LIST" }
+                                                    vm.setLayout(next)
+                                                    vm.notifyUser(when (next) { "GRID" -> "Grid View"; "FULL_TITLE" -> "Full Title View"; else -> "List View" })
+                                                },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Refresh") },
+                                                leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                                onClick = { menuOpen = false; vm.refreshLibrary(); vm.refreshAudioLibrary() },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Equalizer") },
+                                                leadingIcon = { Icon(Icons.Default.Equalizer, contentDescription = null) },
+                                                onClick = { menuOpen = false; nav.navigate("equalizer") },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Tools") },
+                                                leadingIcon = { Icon(Icons.Default.Build, contentDescription = null) },
+                                                onClick = { menuOpen = false; nav.navigate("tools") },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Vault") },
+                                                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                                onClick = { menuOpen = false; nav.navigate("vault") },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Settings") },
+                                                leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                                onClick = { menuOpen = false; nav.navigate("settings") },
+                                            )
                                         }
-                                        vm.setLayout(next)
-                                        vm.notifyUser(when (next) { "GRID" -> "Grid View"; "FULL_TITLE" -> "Full Title View"; else -> "List View" })
-                                    }) {
-                                        Icon(
-                                            when (prefs.layoutMode) {
-                                                "GRID" -> Icons.Default.ViewAgenda
-                                                "FULL_TITLE" -> Icons.AutoMirrored.Filled.ViewList
-                                                else -> Icons.Default.GridView
-                                            },
-                                            contentDescription = "Cycle layout",
-                                        )
                                     }
-                                    IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                                 },
                             )
                             HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant)
@@ -772,14 +828,12 @@ private fun HdPlayerNavRoot(
                         )
                         SleekBottomTabBar(
                             items = listOf(
-                                SleekTabItem("Folders", Icons.Default.Folder),
-                                SleekTabItem("Videos", Icons.Default.VideoLibrary),
+                                SleekTabItem("Video", Icons.Default.VideoLibrary),
                                 SleekTabItem("Music", Icons.Default.MusicNote),
-                                SleekTabItem("Lists", Icons.AutoMirrored.Filled.PlaylistPlay),
-                                SleekTabItem("History", Icons.Default.History),
+                                SleekTabItem("Playlist", Icons.AutoMirrored.Filled.PlaylistPlay),
                             ),
-                            selectedIndex = selectedTab,
-                            onSelect = { idx -> selectTab(idx) },
+                            selectedIndex = when (selectedTab) { 0, 1, 4 -> 0; 2 -> 1; else -> 2 },
+                            onSelect = { idx -> selectTab(when (idx) { 0 -> 0; 1 -> 2; else -> 3 }) },
                             containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceContainerLow,
                             accentColor = MaterialTheme.colorScheme.primary,
                             unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
