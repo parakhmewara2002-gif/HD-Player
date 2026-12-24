@@ -98,9 +98,76 @@ object ContainerSeekInspector {
         ) {
             return inspectMp4(source)
         }
+        // RIFF/AVI: 'RIFF' .... 'AVI '
+        if (magic[0] == 'R'.code.toByte() && magic[1] == 'I'.code.toByte() && magic[2] == 'F'.code.toByte() && magic[3] == 'F'.code.toByte() &&
+            magic[8] == 'A'.code.toByte() && magic[9] == 'V'.code.toByte() && magic[10] == 'I'.code.toByte()
+        ) {
+            return inspectAvi(source)
+        }
         return ContainerReport(
             containerLabel = "Other / non-EBML/ISOBMFF",
             seekIndexVerdict = "Header is not Matroska/WebM or MP4/MOV; seekability depends on Media3 extractor.",
+        )
+    }
+
+    /** Reads the AVI header (strh/strf) so the report shows the exact audio/video codecs inside the file. */
+    private fun inspectAvi(source: RandomAccessSource): ContainerReport {
+        val limit = minOf(source.size, 256L * 1024L).toInt()
+        val buf = ByteArray(limit)
+        val n = source.readAt(0L, buf, limit).coerceAtLeast(0)
+        fun le32(o: Int): Int = (buf[o].toInt() and 0xFF) or ((buf[o + 1].toInt() and 0xFF) shl 8) or
+            ((buf[o + 2].toInt() and 0xFF) shl 16) or ((buf[o + 3].toInt() and 0xFF) shl 24)
+        fun le16(o: Int): Int = (buf[o].toInt() and 0xFF) or ((buf[o + 1].toInt() and 0xFF) shl 8)
+        fun fourcc(o: Int): String = String(buf, o, 4, Charsets.ISO_8859_1)
+        fun tagName(tag: Int): String = when (tag) {
+            0x0001 -> "PCM"; 0x0002 -> "MS ADPCM"; 0x0003 -> "IEEE float"; 0x0006 -> "A-law"; 0x0007 -> "mu-law"
+            0x0011 -> "IMA ADPCM"; 0x0016 -> "G.723 ADPCM"; 0x0031 -> "MS GSM 6.10"; 0x0050 -> "MPEG layer 2"
+            0x0055 -> "MP3"; 0x00FF -> "AAC"; 0x0160 -> "WMA v1"; 0x0161 -> "WMA v2"; 0x0162 -> "WMA Pro"
+            0x2000 -> "AC3"; 0x2001 -> "DTS"; 0xFFFE -> "WAVE_FORMAT_EXTENSIBLE"; else -> "unknown"
+        }
+        val streams = mutableListOf<String>()
+        var curType = ""
+        var curHandler = ""
+        var idx = -1
+        fun walk(start: Int, end: Int) {
+            var p = start
+            while (p + 8 <= end && p + 8 <= n) {
+                val id = fourcc(p)
+                val size = le32(p + 4)
+                val body = p + 8
+                if (size < 0) return
+                when (id) {
+                    "LIST" -> {
+                        if (body + 4 <= n) {
+                            val listType = fourcc(body)
+                            if (listType == "hdrl" || listType == "strl") {
+                                if (listType == "strl") idx++
+                                walk(body + 4, minOf(body + size, n))
+                            }
+                        }
+                    }
+                    "strh" -> if (body + 8 <= n) { curType = fourcc(body); curHandler = fourcc(body + 4) }
+                    "strf" -> {
+                        if (curType == "auds" && body + 16 <= n) {
+                            val tag = le16(body)
+                            streams += "AUDIO #$idx: formatTag=0x%04X (%s) %d ch %d Hz %d-bit blockAlign=%d".format(
+                                tag, tagName(tag), le16(body + 2), le32(body + 4), le16(body + 14), le16(body + 12),
+                            )
+                        } else if (curType == "vids" && body + 20 <= n) {
+                            streams += "VIDEO #$idx: codec=${fourcc(body + 16).trim()} handler=${curHandler.trim()} ${le32(body + 4)}x${le32(body + 8)}"
+                        } else {
+                            streams += "STREAM #$idx: type=${curType.trim()} handler=${curHandler.trim()}"
+                        }
+                    }
+                }
+                p = body + size + (size and 1)
+            }
+        }
+        walk(12, n)
+        val summary = if (streams.isEmpty()) "no stream headers found in first 256 KB" else streams.joinToString("; ")
+        return ContainerReport(
+            containerLabel = "AVI (RIFF)",
+            seekIndexVerdict = "AVI streams: $summary. Seeking via Media3 AVI extractor.",
         )
     }
 
