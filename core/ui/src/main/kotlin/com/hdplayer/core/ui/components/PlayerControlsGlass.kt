@@ -1,5 +1,25 @@
 package com.hdplayer.core.ui.components
 
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.remember
@@ -200,7 +220,7 @@ fun PlayerGlassChip(
 }
 
 
-/** Round tool button with a label underneath (video-player style quick tools row). */
+/** Round tool button; label underneath (when [showLabel]) and optional text inside the circle (e.g. "1X"). */
 @Composable
 fun PlayerToolCircle(
     icon: ImageVector,
@@ -208,12 +228,14 @@ fun PlayerToolCircle(
     active: Boolean,
     accentColor: Color,
     modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
+    centerText: String? = null,
     onClick: () -> Unit,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .width(74.dp)
+            .width(if (showLabel) 74.dp else 54.dp)
             .pressScale(0.92f)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
     ) {
@@ -222,12 +244,120 @@ fun PlayerToolCircle(
             modifier = Modifier
                 .size(54.dp)
                 .clip(CircleShape)
-                .background(if (active) accentColor.copy(alpha = 0.30f) else Color(0xAA000000))
+                .background(if (active) accentColor.copy(alpha = 0.30f) else Color(0xCC1C1C1C))
                 .then(if (active) Modifier.border(1.2.dp, accentColor, CircleShape) else Modifier),
         ) {
-            Icon(icon, contentDescription = label, tint = if (active) accentColor else Color.White, modifier = Modifier.size(26.dp))
+            if (centerText != null) {
+                Text(centerText, color = if (active) accentColor else Color.White, fontSize = 18.sp, textAlign = TextAlign.Center)
+            } else {
+                Icon(icon, contentDescription = label, tint = if (active) accentColor else Color.White, modifier = Modifier.size(26.dp))
+            }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(label, color = Color.White, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+        if (showLabel) {
+            Spacer(Modifier.height(4.dp))
+            Text(label, color = Color.White, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Outlined circular action with label (used in the side panel grids). */
+@Composable
+fun PlayerPanelAction(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    activeColor: Color = Color(0xFF22C55E),
+    onClick: () -> Unit,
+) {
+    val tint = when {
+        !enabled -> Color.White.copy(alpha = 0.35f)
+        active -> activeColor
+        else -> Color.White
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .pressScale(0.93f)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 2.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(58.dp)
+                .clip(CircleShape)
+                .background(Color(0x33FFFFFF).copy(alpha = if (active) 0.22f else 0.10f))
+                .border(1.dp, if (active) activeColor else Color.White.copy(alpha = 0.22f), CircleShape),
+        ) {
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, color = tint, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Right-hand panel that slides in over the video (transparent gradient, tap outside to close).
+ * Hosted in its own window so it can cover the whole screen and hide the system bars.
+ */
+@Composable
+fun PlayerSidePanel(
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val view = LocalView.current
+        SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.let { w ->
+                WindowCompat.setDecorFitsSystemWindows(w, false)
+                w.setDimAmount(0f)
+                val c = WindowInsetsControllerCompat(w, view)
+                c.hide(WindowInsetsCompat.Type.systemBars())
+                c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+        val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
+        val noRipple = remember { MutableInteractionSource() }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(interactionSource = noRipple, indication = null, onClick = onDismissRequest),
+        ) {
+            AnimatedVisibility(
+                visibleState = visibleState,
+                enter = slideInHorizontally(animationSpec = tween(260)) { it / 3 } + fadeIn(tween(220)),
+                modifier = Modifier.align(Alignment.CenterEnd),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.56f)
+                        .widthIn(min = 340.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                0.30f to Color(0xB3000000),
+                                1f to Color(0xF2000000),
+                            )
+                        )
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+                        .displayCutoutPadding(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 44.dp, end = 22.dp, top = 14.dp, bottom = 14.dp),
+                        content = content,
+                    )
+                }
+            }
+        }
     }
 }

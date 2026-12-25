@@ -1,5 +1,13 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.PlayerSidePanel
+import com.hdplayer.core.ui.components.PlayerPanelAction
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.HighQuality
 import com.hdplayer.core.ui.components.PlayerToolCircle
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.ui.graphics.ImageBitmap
@@ -289,6 +297,27 @@ class PlayerActivity : ComponentActivity() {
     // Survives activity destruction so watch-progress is never lost on back/exit.
     private val historyScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
+    private val trashLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode == RESULT_OK) finish()
+    }
+
+    /** Moves the playing video to the system Trash (Android 11+), then closes the player. */
+    private fun requestTrashCurrent(uriString: String) {
+        val uri = android.net.Uri.parse(uriString)
+        if (android.os.Build.VERSION.SDK_INT >= 30 && uriString.startsWith("content://")) {
+            runCatching {
+                val pi = android.provider.MediaStore.createTrashRequest(contentResolver, listOf(uri), true)
+                trashLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(pi.intentSender).build())
+            }.onFailure {
+                android.widget.Toast.makeText(this, "Could not move to Trash", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            android.widget.Toast.makeText(this, "Delete needs Android 11+ and a library video", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     @Inject lateinit var historyDao: PlaybackHistoryDao
     @Inject lateinit var bookmarkDao: BookmarkDao
     @Inject lateinit var subtitleAssocDao: SubtitleAssociationDao
@@ -367,6 +396,7 @@ class PlayerActivity : ComponentActivity() {
             HdPlayerTheme(themeMode = ThemeMode.DARK, accentPreset = activeAccent, themePack = activePack) {
                 PlayerScreen(
                     uriString = activeUri,
+                    onDeleteCurrent = { requestTrashCurrent(activeUri) },
                     title = currentTitle.value,
                     isVault = isVaultSession,
                     isFavorite = isFavorite.value,
@@ -734,6 +764,7 @@ private fun PlayerScreen(
     onToggleOrientation: () -> Unit,
     onEnterPip: () -> Unit,
     onShareCurrent: () -> Unit,
+    onDeleteCurrent: () -> Unit = {},
     onSaveScreenshot: (Long, (String) -> Unit) -> Unit,
     onAddBookmark: (Long, (String) -> Unit) -> Unit,
     onRenameBookmark: (Long, String) -> Unit,
@@ -897,6 +928,8 @@ private fun PlayerScreen(
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showRatioDialog by remember { mutableStateOf(false) }
     var showFilterDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var toolsExpanded by remember { mutableStateOf(false) }
     var showSleepDialog by remember { mutableStateOf(false) }
     var showSubDialog by remember { mutableStateOf(false) }
     var showAudioTrackDialog by remember { mutableStateOf(false) }
@@ -1393,7 +1426,7 @@ private fun PlayerScreen(
         )
     }
 
-    // Structured XPlayer 3-dot Menu Sheet (dialog_player_menu.xml equivalent!)
+    // 3-dot menu: transparent side panel that slides in over the video.
     if (showMenuSheet) {
         val activity = context as? ComponentActivity
         var sheetBrightness by remember {
@@ -1404,123 +1437,111 @@ private fun PlayerScreen(
         var sheetVolume by remember {
             mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVol)
         }
+        val green = Color(0xFF22C55E)
 
-        HdBottomSheet(onDismissRequest = { showMenuSheet = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)) {
-            Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Row 1 & 2: 4-column icon grid
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    GridSheetAction(Icons.Default.Audiotrack, "Audio", Modifier.weight(1f)) { showMenuSheet = false; showAudioTrackDialog = true }
-                    GridSheetAction(Icons.Default.ClosedCaption, "Subtitle", Modifier.weight(1f)) { showMenuSheet = false; showSubDialog = true }
-                    GridSheetAction(Icons.Default.Headphones, "BG Play", Modifier.weight(1f)) { showMenuSheet = false; triggerBackgroundPlay() }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        GridSheetAction(Icons.Default.PictureInPictureAlt, "Pop-up", Modifier.weight(1f)) { showMenuSheet = false; onEnterPip() }
-                    } else {
-                        GridSheetAction(Icons.Default.ScreenRotation, "Rotate", Modifier.weight(1f)) { showMenuSheet = false; manualOrientationLocked = true; onToggleOrientation() }
-                    }
+        PlayerSidePanel(onDismissRequest = { showMenuSheet = false }) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                PlayerPanelAction(Icons.Default.Audiotrack, "Audio Track", Modifier.weight(1f)) { showMenuSheet = false; showAudioTrackDialog = true }
+                PlayerPanelAction(Icons.Default.ClosedCaption, "Subtitle", Modifier.weight(1f)) { showMenuSheet = false; showSubDialog = true }
+                PlayerPanelAction(Icons.Default.Headphones, "Background Play", Modifier.weight(1f)) { showMenuSheet = false; triggerBackgroundPlay() }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    PlayerPanelAction(Icons.Default.PictureInPictureAlt, "Pop-up Play", Modifier.weight(1f)) { showMenuSheet = false; onEnterPip() }
+                } else {
+                    PlayerPanelAction(Icons.Default.ScreenRotation, "Rotate", Modifier.weight(1f)) { showMenuSheet = false; manualOrientationLocked = true; onToggleOrientation() }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    GridSheetAction(Icons.Default.Bookmark, "Bookmark", Modifier.weight(1f), enabled = !isVault) { showMenuSheet = false; showBookmarksDialog = true }
-                    GridSheetAction(
-                        if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        "Favorite",
-                        Modifier.weight(1f),
-                        tint = if (isFavorite) Color(0xFFF87171) else Color.White,
-                        enabled = !isVault,
-                    ) { onToggleFavorite(); hudToast = HudToast(Icons.Default.Favorite, if (!isFavorite) "Added to Favorites" else "Removed") }
-                    GridSheetAction(Icons.Default.Share, "Share", Modifier.weight(1f), enabled = !isVault) { showMenuSheet = false; onShareCurrent() }
-                    GridSheetAction(Icons.Default.Info, "Details", Modifier.weight(1f)) { showMenuSheet = false; showPropertiesDialog = true }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    GridSheetAction(Icons.Default.BugReport, "Diagnostics", Modifier.weight(1f)) { showMenuSheet = false; showDiagnosticsDialog = true }
-                    Spacer(Modifier.weight(3f))
-                }
-
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-
-                // Play options strip (repeat modes + shuffle + A-B)
-                Text("Play option", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    OptionPillChip(
-                        icon = Icons.Default.Repeat,
-                        label = "AB Repeat",
-                        active = abRepeat.isActive || abRepeat.startMs != null,
-                    ) {
-                        val pos = player?.currentPosition ?: 0L
-                        val startMs = abRepeat.startMs
-                        abRepeat = when {
-                            startMs == null -> AbRepeatBounds(startMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "Point A set") }
-                            abRepeat.endMs == null && pos > startMs -> abRepeat.copy(endMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "A-B loop ON") }
-                            else -> AbRepeatBounds().also { hudToast = HudToast(Icons.Default.Repeat, "A-B cleared") }
-                        }
-                    }
-                    OptionPillChip(
-                        icon = when (repeatMode) { Player.REPEAT_MODE_ONE -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat },
-                        label = when (repeatMode) { Player.REPEAT_MODE_ONE -> "Repeat 1"; Player.REPEAT_MODE_ALL -> "Loop All"; else -> "Order" },
-                        active = repeatMode != Player.REPEAT_MODE_OFF,
-                    ) {
-                        val next = (repeatMode + 1) % 3
-                        repeatMode = next
-                        player?.repeatMode = next
-                    }
-                    OptionPillChip(icon = Icons.Default.Shuffle, label = "Shuffle", active = shuffleEnabled) {
-                        val next = !shuffleEnabled
-                        shuffleEnabled = next
-                        player?.shuffleModeEnabled = next
-                    }
-                    OptionPillChip(icon = Icons.Default.Timer, label = "Timer", active = sleepDeadlineMs > 0L || sleepAfterVideo) {
-                        showMenuSheet = false; showSleepDialog = true
-                    }
-                }
-
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-
-                // Brightness slider
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.BrightnessHigh, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Slider(
-                        value = sheetBrightness,
-                        onValueChange = { next ->
-                            sheetBrightness = next
-                            activity?.window?.attributes = activity?.window?.attributes?.apply { screenBrightness = next.coerceIn(0.05f, 1f) }
-                        },
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    )
-                    Text("${(sheetBrightness * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(38.dp))
-                }
-                // Volume slider
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Slider(
-                        value = sheetVolume,
-                        onValueChange = { next ->
-                            sheetVolume = next
-                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (next * maxVol).toInt().coerceIn(0, maxVol), 0)
-                        },
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    )
-                    Text("${(sheetVolume * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(38.dp))
-                }
-
-                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-
-                // Bottom row — HDR toggle, Filter, Equalizer, Queue
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    GridSheetAction(
-                        Icons.Default.Tune,
-                        "HDR",
-                        Modifier.weight(1f),
-                        tint = if (filterMode == VisualFilterMode.HDR) HdTheme.colors.accent else Color.White,
-                    ) {
-                        val target = if (filterMode == VisualFilterMode.HDR) VisualFilterMode.OFF else VisualFilterMode.HDR
-                        applyFilterSelection(target)
-                        showMenuSheet = false
-                    }
-                    GridSheetAction(Icons.Default.Equalizer, "Equalizer", Modifier.weight(1f)) { showMenuSheet = false; showEqSheet = true }
-                    GridSheetAction(Icons.AutoMirrored.Filled.PlaylistPlay, "Playlist", Modifier.weight(1f), enabled = hasQueue) { showMenuSheet = false; showQueueSheet = true }
-                    GridSheetAction(Icons.Default.AspectRatio, "Ratio", Modifier.weight(1f)) { showMenuSheet = false; showRatioDialog = true }
-                }
-                Spacer(Modifier.height(16.dp))
             }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                PlayerPanelAction(Icons.Default.Cast, "Cast", Modifier.weight(1f)) {
+                    showMenuSheet = false
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_CAST_SETTINGS)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+                PlayerPanelAction(Icons.Default.Delete, "Delete", Modifier.weight(1f), enabled = !isVault) { showMenuSheet = false; showDeleteConfirm = true }
+                PlayerPanelAction(Icons.Default.Bookmark, "Bookmark", Modifier.weight(1f), enabled = !isVault) { showMenuSheet = false; showBookmarksDialog = true }
+                PlayerPanelAction(
+                    if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    "Favorites", Modifier.weight(1f), active = isFavorite, enabled = !isVault, activeColor = Color(0xFFF87171),
+                ) { onToggleFavorite(); hudToast = HudToast(Icons.Default.Favorite, if (!isFavorite) "Added to Favorites" else "Removed") }
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                PlayerPanelAction(Icons.Default.Share, "Share", Modifier.weight(1f), enabled = !isVault) { showMenuSheet = false; onShareCurrent() }
+                PlayerPanelAction(Icons.Default.Info, "Details", Modifier.weight(1f)) { showMenuSheet = false; showPropertiesDialog = true }
+                PlayerPanelAction(Icons.AutoMirrored.Filled.PlaylistPlay, "Playlist", Modifier.weight(1f), enabled = hasQueue) { showMenuSheet = false; showQueueSheet = true }
+                PlayerPanelAction(Icons.Default.AspectRatio, "Ratio", Modifier.weight(1f)) { showMenuSheet = false; showRatioDialog = true }
+            }
+
+            HorizontalDivider(color = Color.White.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 8.dp))
+            Text("Play option", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 6.dp))
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                PlayerPanelAction(Icons.Default.Repeat, "AB Repeat", Modifier.weight(1f), active = abRepeat.isActive || abRepeat.startMs != null, activeColor = green) {
+                    showMenuSheet = false
+                    val pos = player?.currentPosition ?: 0L
+                    val startMs = abRepeat.startMs
+                    abRepeat = when {
+                        startMs == null -> AbRepeatBounds(startMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "Point A set") }
+                        abRepeat.endMs == null && pos > startMs -> abRepeat.copy(endMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "A-B loop ON") }
+                        else -> AbRepeatBounds().also { hudToast = HudToast(Icons.Default.Repeat, "A-B cleared") }
+                    }
+                }
+                PlayerPanelAction(Icons.Default.Equalizer, "Equalizer", Modifier.weight(1f)) { showMenuSheet = false; showEqSheet = true }
+                PlayerPanelAction(Icons.Default.Timer, "Timer", Modifier.weight(1f), active = sleepDeadlineMs > 0L || sleepAfterVideo, activeColor = green) {
+                    showMenuSheet = false; showSleepDialog = true
+                }
+                PlayerPanelAction(Icons.Default.HighQuality, "Visual Enhancer", Modifier.weight(1f), active = filterMode != VisualFilterMode.OFF, activeColor = green) {
+                    showMenuSheet = false; showFilterDialog = true
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                PlayerPanelAction(
+                    when (repeatMode) { Player.REPEAT_MODE_ONE -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat },
+                    when (repeatMode) { Player.REPEAT_MODE_ONE -> "Repeat 1"; Player.REPEAT_MODE_ALL -> "Repeat All"; else -> "Order" },
+                    Modifier.weight(1f), active = repeatMode != Player.REPEAT_MODE_OFF, activeColor = green,
+                ) {
+                    val next = (repeatMode + 1) % 3
+                    repeatMode = next
+                    player?.repeatMode = next
+                }
+                PlayerPanelAction(Icons.Default.Shuffle, "Shuffle", Modifier.weight(1f), active = shuffleEnabled, activeColor = green) {
+                    val next = !shuffleEnabled
+                    shuffleEnabled = next
+                    player?.shuffleModeEnabled = next
+                }
+                PlayerPanelAction(Icons.Default.BugReport, "Diagnostics", Modifier.weight(1f)) { showMenuSheet = false; showDiagnosticsDialog = true }
+                Spacer(Modifier.weight(1f))
+            }
+
+            HorizontalDivider(color = Color.White.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.BrightnessHigh, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Slider(
+                    value = sheetBrightness,
+                    onValueChange = { next ->
+                        sheetBrightness = next
+                        activity?.window?.attributes = activity?.window?.attributes?.apply { screenBrightness = next.coerceIn(0.05f, 1f) }
+                    },
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                )
+                Text("${(sheetBrightness * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(40.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Slider(
+                    value = sheetVolume,
+                    onValueChange = { next ->
+                        sheetVolume = next
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (next * maxVol).toInt().coerceIn(0, maxVol), 0)
+                    },
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                )
+                Text("${(sheetVolume * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(40.dp))
+            }
+            Spacer(Modifier.height(12.dp))
         }
     }
 
@@ -1702,31 +1723,33 @@ private fun PlayerScreen(
     }
 
     if (showFilterDialog) {
-        AlertDialog(
-            onDismissRequest = { showFilterDialog = false },
-            title = { Text("Visual enhancer & Color filter") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    VisualFilterMode.entries.forEach { mode ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (filterMode == mode) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                                .clickable { applyFilterSelection(mode); showFilterDialog = false }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(mode.label, style = MaterialTheme.typography.labelLarge)
-                                Text(mode.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (filterMode == mode) Text("ON", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        PlayerSidePanel(onDismissRequest = { showFilterDialog = false }) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+                IconButton(onClick = { showFilterDialog = false }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                Text("Visual Enhancer", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            }
+            VisualFilterMode.entries.chunked(2).forEach { pair ->
+                Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { mode ->
+                        EnhancerCard(mode = mode, selected = filterMode == mode, modifier = Modifier.weight(1f)) {
+                            applyFilterSelection(mode)
                         }
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
-            },
-            confirmButton = { TextButton(onClick = { showFilterDialog = false }) { Text("Close") } },
+            }
+        }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Move to Trash?") },
+            text = { Text("This video will be moved to Trash. You can restore it from the Trash later.") },
+            confirmButton = { TextButton(onClick = { showDeleteConfirm = false; onDeleteCurrent() }) { Text("Move to Trash") } },
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } },
         )
     }
 
@@ -2434,8 +2457,12 @@ private fun PlayerScreen(
                             ) {
                                 Icon(Icons.Default.Cast, "Cast", tint = Color.White, modifier = Modifier.size(21.dp))
                             }
-                            IconButton(onClick = { showAudioTrackDialog = true }, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.Default.Audiotrack, "Audio track", tint = Color.White, modifier = Modifier.size(21.dp))
+                            IconButton(onClick = { showFilterDialog = true }, modifier = Modifier.size(48.dp)) {
+                                Icon(
+                                    Icons.Default.HighQuality, "Visual enhancer",
+                                    tint = if (filterMode != VisualFilterMode.OFF) HdTheme.colors.accent else Color.White,
+                                    modifier = Modifier.size(23.dp),
+                                )
                             }
                             IconButton(onClick = { showSubDialog = true }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Default.ClosedCaption, "Subtitles", tint = if (subtitleCues.isNotEmpty()) HdTheme.colors.accent else Color.White, modifier = Modifier.size(21.dp))
@@ -2450,61 +2477,85 @@ private fun PlayerScreen(
                             }
                         }
 
-                        // Quick tools: round labelled buttons, scrollable (Night, A-B, Pop-up, EQ, Mirror, Rotate, Mute, BG, Speed, Tools).
+                        // Quick tools: 4 round buttons + chevron; the chevron expands the full labelled set to the left.
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState())
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top,
                         ) {
                             val accent = HdTheme.colors.accent
-                            PlayerToolCircle(Icons.Default.DarkMode, "Night Mode", nightMode, accent) {
-                                tapHaptic(); nightMode = !nightMode
-                                hudToast = HudToast(Icons.Default.DarkMode, if (nightMode) "Night mode ON" else "Night mode OFF")
-                            }
-                            PlayerToolCircle(Icons.Default.Repeat, "AB Repeat", abRepeat.isActive || abRepeat.startMs != null, accent) {
-                                tapHaptic()
-                                val pos = player?.currentPosition ?: 0L
-                                val startMs = abRepeat.startMs
-                                abRepeat = when {
-                                    startMs == null -> AbRepeatBounds(startMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "Point A set") }
-                                    abRepeat.endMs == null && pos > startMs -> abRepeat.copy(endMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "A-B loop ON") }
-                                    else -> AbRepeatBounds().also { hudToast = HudToast(Icons.Default.Repeat, "A-B cleared") }
+                            AnimatedVisibility(
+                                visible = toolsExpanded,
+                                enter = expandHorizontally(expandFrom = Alignment.Start, animationSpec = tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(220)),
+                                exit = shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(140)),
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                                    PlayerToolCircle(Icons.Default.DarkMode, "Night Mode", nightMode, accent) {
+                                        tapHaptic(); nightMode = !nightMode
+                                        hudToast = HudToast(Icons.Default.DarkMode, if (nightMode) "Night mode ON" else "Night mode OFF")
+                                    }
+                                    PlayerToolCircle(Icons.Default.Repeat, "AB Repeat", abRepeat.isActive || abRepeat.startMs != null, accent) {
+                                        tapHaptic()
+                                        val pos = player?.currentPosition ?: 0L
+                                        val startMs = abRepeat.startMs
+                                        abRepeat = when {
+                                            startMs == null -> AbRepeatBounds(startMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "Point A set") }
+                                            abRepeat.endMs == null && pos > startMs -> abRepeat.copy(endMs = pos).also { hudToast = HudToast(Icons.Default.Repeat, "A-B loop ON") }
+                                            else -> AbRepeatBounds().also { hudToast = HudToast(Icons.Default.Repeat, "A-B cleared") }
+                                        }
+                                    }
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        PlayerToolCircle(Icons.Default.PictureInPictureAlt, "Pop-up Play", false, accent) {
+                                            tapHaptic(); onEnterPip()
+                                        }
+                                    }
+                                    PlayerToolCircle(Icons.Default.Equalizer, "Equalizer", false, accent) {
+                                        tapHaptic(); showEqSheet = true
+                                    }
+                                    PlayerToolCircle(Icons.Default.Flip, "Mirror", mirrorVideo, accent) {
+                                        tapHaptic(); mirrorVideo = !mirrorVideo
+                                        hudToast = HudToast(Icons.Default.Flip, if (mirrorVideo) "Mirror ON" else "Mirror OFF")
+                                    }
+                                    val toolsActive = filterMode != VisualFilterMode.OFF || sleepDeadlineMs > 0L || sleepAfterVideo
+                                    PlayerToolCircle(Icons.Default.Build, "More Tools", toolsActive, accent) {
+                                        tapHaptic(); showToolsSheet = true
+                                    }
                                 }
                             }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                PlayerToolCircle(Icons.Default.PictureInPictureAlt, "Pop-up Play", false, accent) {
-                                    tapHaptic(); onEnterPip()
-                                }
-                            }
-                            PlayerToolCircle(Icons.Default.Equalizer, "Equalizer", false, accent) {
-                                tapHaptic(); showEqSheet = true
-                            }
-                            PlayerToolCircle(Icons.Default.Flip, "Mirror", mirrorVideo, accent) {
-                                tapHaptic(); mirrorVideo = !mirrorVideo
-                                hudToast = HudToast(Icons.Default.Flip, if (mirrorVideo) "Mirror ON" else "Mirror OFF")
-                            }
-                            PlayerToolCircle(Icons.Default.ScreenRotation, "Landscape", false, accent) {
+                            PlayerToolCircle(Icons.Default.ScreenRotation, "Landscape", false, accent, showLabel = toolsExpanded) {
                                 tapHaptic(); manualOrientationLocked = true; onToggleOrientation()
                             }
                             PlayerToolCircle(
                                 if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                                "Mute", isMuted, accent,
+                                "Mute", isMuted, accent, showLabel = toolsExpanded,
                             ) {
                                 tapHaptic(); isMuted = !isMuted
                                 player?.volume = if (isMuted) 0f else 1f
                                 hudToast = HudToast(if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, if (isMuted) "Muted" else "Unmuted")
                             }
-                            PlayerToolCircle(Icons.Default.Headphones, "Background Play", false, accent) {
+                            PlayerToolCircle(Icons.Default.Headphones, "Background Play", false, accent, showLabel = toolsExpanded) {
                                 tapHaptic(); triggerBackgroundPlay()
                             }
-                            PlayerToolCircle(Icons.Default.Speed, "Speed ${"%.1f".format(speed)}x", speed != 1.0f, accent) {
+                            PlayerToolCircle(
+                                Icons.Default.Speed, "Speed", speed != 1.0f, accent, showLabel = toolsExpanded,
+                                centerText = (if (speed % 1f == 0f) speed.toInt().toString() else "%.1f".format(speed)) + "X",
+                            ) {
                                 tapHaptic(); showSpeedDialog = true
                             }
-                            val toolsActive = filterMode != VisualFilterMode.OFF || sleepDeadlineMs > 0L || sleepAfterVideo
-                            PlayerToolCircle(Icons.Default.Build, "More Tools", toolsActive, accent) {
-                                tapHaptic(); showToolsSheet = true
+                            val chevronRotation by animateFloatAsState(if (toolsExpanded) 180f else 0f, tween(260), label = "chevron")
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .padding(top = 7.dp)
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xCC1C1C1C))
+                                    .clickable { tapHaptic(); toolsExpanded = !toolsExpanded },
+                            ) {
+                                Icon(Icons.Default.ChevronRight, "More tools", tint = Color.White, modifier = Modifier.size(22.dp).rotate(chevronRotation))
                             }
                         }
                     }
@@ -3018,4 +3069,37 @@ private fun readBoundedBytes(input: java.io.InputStream, maxBytes: Int): ByteArr
         out.write(buf, 0, n)
     }
     return out.toByteArray()
+}
+
+
+/** Preset tile for the Visual Enhancer panel: gradient preview, name, white outline when selected. */
+@Composable
+private fun EnhancerCard(mode: VisualFilterMode, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val brush = when (mode) {
+        VisualFilterMode.OFF -> Brush.verticalGradient(listOf(Color(0xFF2B2B2B), Color(0xFF202020)))
+        VisualFilterMode.CLARITY -> Brush.verticalGradient(listOf(Color(0xFF9BD97C), Color(0xFF1F5E2B)))
+        VisualFilterMode.HDR -> Brush.verticalGradient(listOf(Color(0xFFFFA24A), Color(0xFF14204A)))
+        VisualFilterMode.ULTRA_CLEAR -> Brush.verticalGradient(listOf(Color(0xFFE5534B), Color(0xFF0E3B3B)))
+        VisualFilterMode.ARCTIC -> Brush.verticalGradient(listOf(Color(0xFF4CC2FF), Color(0xFF1263C9)))
+        VisualFilterMode.WARM -> Brush.verticalGradient(listOf(Color(0xFFFFC04A), Color(0xFFE8731A)))
+        else -> Brush.verticalGradient(listOf(Color(0xFF8B7CF6), Color(0xFF33305E)))
+    }
+    Box(
+        modifier = modifier
+            .height(96.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(brush)
+            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier)
+            .clickable(onClick = onClick),
+    ) {
+        if (mode == VisualFilterMode.OFF) {
+            Icon(Icons.Default.Block, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.align(Alignment.Center).size(34.dp))
+        }
+        Text(
+            mode.label,
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+        )
+    }
 }

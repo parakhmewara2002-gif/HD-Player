@@ -30,9 +30,12 @@ enum class AspectRatioMode(val label: String, val ratioValue: Float? = null) {
 
 /** Clean-room Visual Enhancer & Color Filter modes matching XPlayer's mutual-exclusion flow. */
 enum class VisualFilterMode(val label: String, val description: String, val isEnhancer: Boolean, val isColorBlind: Boolean) {
-    OFF("Off", "Original video colors", false, false),
+    OFF("Original", "Original video colors", false, false),
     CLARITY("Clarity", "Boosts contrast slightly for soft or low-res clips", true, false),
-    HDR("HDR Vibrant", "Richer saturation and dynamic contrast look", true, false),
+    HDR("HDR", "Richer saturation and dynamic contrast look", true, false),
+    ULTRA_CLEAR("Ultra Clear", "Strong contrast and crispness for dull or hazy video", true, false),
+    ARCTIC("Arctic Blue", "Cool, icy tones with deeper blues", true, false),
+    WARM("Warm Glow", "Warm golden tones for a cosy, sunset look", true, false),
     RG("Red - Green", "Shifts red/green separation for colorblind viewing", false, true),
     GR("Green - Red", "Shifts green/red separation for colorblind viewing", false, true),
     BY("Blue - Yellow", "Shifts blue/yellow separation for colorblind viewing", false, true);
@@ -50,6 +53,24 @@ enum class VisualFilterMode(val label: String, val description: String, val isEn
             1.28f, -0.10f, -0.04f, 0f, -10f,
             -0.06f, 1.24f, -0.06f, 0f, -10f,
             -0.04f, -0.10f, 1.28f, 0f, -10f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+        ULTRA_CLEAR -> floatArrayOf(
+            1.24f, -0.05f, -0.02f, 0f, -22f,
+            -0.03f, 1.22f, -0.03f, 0f, -22f,
+            -0.02f, -0.05f, 1.24f, 0f, -22f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+        ARCTIC -> floatArrayOf(
+            0.92f, 0f, 0f, 0f, -6f,
+            0f, 1.02f, 0.04f, 0f, 0f,
+            0.02f, 0.06f, 1.16f, 0f, 8f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+        WARM -> floatArrayOf(
+            1.14f, 0.03f, 0f, 0f, 8f,
+            0f, 1.04f, 0f, 0f, 2f,
+            0f, 0f, 0.84f, 0f, -8f,
             0f, 0f, 0f, 1f, 0f,
         )
         RG -> floatArrayOf(
