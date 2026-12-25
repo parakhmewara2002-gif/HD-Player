@@ -1,5 +1,6 @@
 package com.hdplayer.core.ui.components
 
+import com.hdplayer.core.ui.theme.LocalGraphicsProfile
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
@@ -65,7 +66,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun PlayerGlassDeck(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(0.dp),
+    shape: Shape = RoundedCornerShape(28.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The video lives on its own SurfaceView layer, so a Compose blur cannot see it.
@@ -74,20 +75,13 @@ fun PlayerGlassDeck(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Transparent,
-                        Color.Black.copy(alpha = 0.55f),
-                        Color.Black.copy(alpha = 0.82f),
-                    )
-                )
-            ),
+            .background(Color(0xFF1C1C1E).copy(alpha = LocalGraphicsProfile.current.glassAlpha.coerceAtMost(0.90f) - 0.12f))
+            .border(0.8.dp, Color.White.copy(alpha = 0.18f), shape),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
             content = content,
         )
     }
@@ -178,12 +172,7 @@ fun PlayerHeroPlayButton(
             .size(64.dp)
             .pressScale(0.89f)
             .clip(CircleShape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(accentColor, accentColor.copy(alpha = 0.84f))
-                )
-            )
-            .border(1.5.dp, Color.White.copy(alpha = 0.36f), CircleShape)
+            .background(Color.White.copy(alpha = 0.22f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

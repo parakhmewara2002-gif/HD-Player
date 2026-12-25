@@ -1,5 +1,6 @@
 package com.hdplayer.app
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import com.hdplayer.core.ui.components.PlayerSidePanel
 import com.hdplayer.core.ui.components.PlayerPanelAction
 import androidx.compose.animation.shrinkHorizontally
@@ -103,7 +104,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -1727,7 +1727,7 @@ private fun PlayerScreen(
         PlayerSidePanel(onDismissRequest = { showFilterDialog = false }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
                 IconButton(onClick = { showFilterDialog = false }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back", tint = Color.White)
                 }
                 Text("Visual Enhancer", color = Color.White, style = MaterialTheme.typography.titleLarge)
             }
@@ -2424,7 +2424,7 @@ private fun PlayerScreen(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = Color.White)
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

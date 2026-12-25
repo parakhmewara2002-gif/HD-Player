@@ -1,5 +1,7 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import com.hdplayer.core.ui.components.HdNavBar
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -42,7 +44,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
@@ -91,7 +92,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -314,7 +314,7 @@ fun MusicTabContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TextButton(onClick = { activeGroup = null }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBackIos, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(currentGroup.first)
                         }
@@ -543,11 +543,11 @@ fun AudioPlayerScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = { Text("Now playing") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     IconButton(onClick = { showQueueSheet = true }) { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = "Queue") }
@@ -775,10 +775,10 @@ fun ToolsHubScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Tools") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -891,10 +891,10 @@ fun DuplicateCleanerScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("HD Player Cleaner") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -1073,10 +1073,10 @@ fun NetworkStreamScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Network stream") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -1157,10 +1157,10 @@ fun StatusSaverScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Status Saver (SAF)") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -1218,10 +1218,10 @@ fun DirectDownloaderScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Direct downloader") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -1276,10 +1276,10 @@ fun DirectDownloaderScreen(
 fun HelpFaqScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Help & FAQ") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }

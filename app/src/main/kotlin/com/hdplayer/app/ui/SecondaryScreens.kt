@@ -1,5 +1,10 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import com.hdplayer.core.ui.components.HdNavBar
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.LargeTopAppBar
 import android.app.LocaleManager
 import android.content.Intent
 import android.net.Uri
@@ -36,7 +41,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -78,7 +82,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -186,10 +189,10 @@ fun EqualizerScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("HD Player Equalizer") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     IconButton(onClick = { presetNameDraft = ""; showCreatePreset = true }) {
@@ -466,10 +469,10 @@ fun PrivateVaultScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Private Vault") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     if (unlocked) {
@@ -677,10 +680,10 @@ fun TrashScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Trash") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     if (api30Items.isNotEmpty() || fallbackItems.isNotEmpty()) {
@@ -861,13 +864,16 @@ fun SettingsScreen(
         )
     }
 
+    val titleBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(titleBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
+            LargeTopAppBar(
+                title = { Text("Settings", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
+                scrollBehavior = titleBehavior,
             )
         }
     ) { padding ->
@@ -1093,10 +1099,10 @@ fun PlaybackSettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Playback") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -1303,10 +1309,10 @@ fun SubtitleSettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("Subtitles") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -1436,10 +1442,10 @@ fun AboutScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text("About") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
@@ -1599,12 +1605,23 @@ private fun SettingsNavRow(
     isDestructive: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(
         modifier = Modifier.fillMaxWidth().pressScale(0.97f).clickable(onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        val tile = when {
+            isDestructive -> Color(0xFFFF3B30)
+            else -> listOf(
+                Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500),
+                Color(0xFFAF52DE), Color(0xFFFF2D55), Color(0xFF5856D6),
+            )[title.length % 6]
+        }
+        Box(
+            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(tile),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)

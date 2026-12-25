@@ -1,5 +1,7 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import com.hdplayer.core.ui.components.HdNavBar
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.SaveAlt
@@ -50,7 +52,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Add
@@ -101,7 +102,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -496,7 +496,12 @@ fun FoldersTabContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .padding(horizontal = 8.dp)
+                    .clip(
+                        if (sortedFolders.isEmpty()) RoundedCornerShape(14.dp)
+                        else RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+                    )
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .springClickable(0.97f, onOpenRecentFolder)
                     .padding(start = 10.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -527,7 +532,15 @@ fun FoldersTabContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
-                    .clip(RoundedCornerShape(12.dp))
+                    .padding(horizontal = 8.dp)
+                    .clip(
+                        if (folder.bucketId == sortedFolders.last().bucketId) {
+                            RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
+                        } else {
+                            RoundedCornerShape(0.dp)
+                        },
+                    )
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .springClickable(0.97f) { onOpenFolder(folder) }
                     .padding(start = 10.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -874,7 +887,7 @@ fun VideosTabContent(
             else -> {
                 LazyColumn(
                     contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(videos, key = { it.contentUri }, contentType = { "list_video" }) { video ->
                         VideoListRow(
@@ -946,7 +959,7 @@ private fun VideoListRow(
             .fillMaxWidth()
             .pressScale(0.97f)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else Color.Transparent)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainer)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 8.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1111,8 +1124,8 @@ private fun VideoGridCard(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(0.96f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else Color.Transparent)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainer)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Box(
@@ -1333,11 +1346,11 @@ fun PlaylistDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HdNavBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back")
                     }
                 },
                 actions = {
@@ -1515,7 +1528,7 @@ private fun HistoryCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .springClickable(0.97f) { onResume(entry) },
         ) {

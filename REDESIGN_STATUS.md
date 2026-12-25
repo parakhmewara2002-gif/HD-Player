@@ -13,10 +13,12 @@ Status words: Implemented = code written; Tested = a test ran and passed. Nothin
 | Glass bottom bar and sheets | Implemented | Translucency only, no live backdrop blur |
 | No looping decorative animation in Low | Implemented | Shimmer, equalizer bars, vinyl |
 | Screen transitions and gestures | Pending | Existing ones kept unchanged |
-| Player controls layout redesign | Pending | Gets the new accent and switches only |
-| Home, library, folder, search, history, state screens | Pending | Restyled through the theme; layouts unchanged |
+| Player controls layout redesign | Pending | Floating glass deck and new play button done; button arrangement unchanged |
+| Floating tab bar, large titles, iOS nav bars, grouped lists, settings tiles, glass player deck | Implemented | Needs build and device check |
+| Music, vault, trash, tools and search screen bodies | Pending | New nav bars and theme only |
 | Shared element transitions, custom icon set | Pending | |
-| Gradle build, existing tests, APK, device testing | Blocked | No Android SDK or Google Maven in the authoring environment |
+| Debug build and APK | Tested | First commit built via GitHub Actions run 18; later layout commit not built yet |
+| Existing tests, device testing | Pending | |
 
 ## Build
 Run the existing **Debug Build** GitHub Actions workflow (`.github/workflows/debug-build.yml`), or locally:

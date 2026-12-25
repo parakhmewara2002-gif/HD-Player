@@ -1,5 +1,7 @@
 package com.hdplayer.app
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import com.hdplayer.core.ui.components.HdNavBar
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Cast
@@ -52,7 +54,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -683,8 +684,8 @@ private fun HdPlayerNavRoot(
                                 title = {
                                     Text(
                                         when (selectedTab) { 0 -> "Video"; 1 -> "All Videos"; 2 -> "Music"; 3 -> "Playlist"; else -> "History" },
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.displaySmall,
+                                        fontWeight = FontWeight.Bold,
                                     )
                                 },
                                 actions = {
@@ -846,7 +847,7 @@ private fun HdPlayerNavRoot(
                             ),
                             selectedIndex = when (selectedTab) { 0, 1, 4 -> 0; 2 -> 1; else -> 2 },
                             onSelect = { idx -> selectTab(when (idx) { 0 -> 0; 1 -> 2; else -> 3 }) },
-                            containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                            containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceContainer,
                             accentColor = MaterialTheme.colorScheme.primary,
                             unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             hapticsEnabled = prefs.hapticFeedback,
@@ -975,10 +976,10 @@ private fun HdPlayerNavRoot(
                 containerColor = scaffoldContainer,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
-                    TopAppBar(
+                    HdNavBar(
                         colors = topBarColors,
                         title = { Text(folderName) },
-                        navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                        navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") } },
                     )
                 }
             ) { padding ->

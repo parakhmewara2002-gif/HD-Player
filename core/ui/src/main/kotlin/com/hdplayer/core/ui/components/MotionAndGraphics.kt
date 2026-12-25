@@ -385,27 +385,19 @@ fun SleekBottomTabBar(
     val reduceMotion = LocalReduceMotion.current
 
     val graphics = LocalGraphicsProfile.current
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(containerColor.copy(alpha = minOf(containerColor.alpha, graphics.glassAlpha))),
-        )
-        if (graphics.glassHighlight) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent))),
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
-        ) {
-            Box(modifier = Modifier.fillMaxWidth().height(0.8.dp).background(dividerColor))
+    val barShape = RoundedCornerShape(32.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .clip(barShape)
+            .background(containerColor.copy(alpha = minOf(containerColor.alpha, graphics.glassAlpha)))
+            .border(0.8.dp, dividerColor, barShape),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp),
+                modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEachIndexed { idx, item ->
@@ -429,6 +421,9 @@ fun SleekBottomTabBar(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .padding(vertical = 6.dp)
+                            .clip(RoundedCornerShape(26.dp))
+                            .drawBehind { drawRect(accentColor.copy(alpha = pillAlphaState.value)) }
                             .pressScale(0.92f)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -445,11 +440,7 @@ fun SleekBottomTabBar(
                         Box(
                             modifier = Modifier
                                 .width(44.dp)
-                                .height(28.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .drawBehind {
-                                    drawRect(accentColor.copy(alpha = pillAlphaState.value))
-                                },
+                                .height(28.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(

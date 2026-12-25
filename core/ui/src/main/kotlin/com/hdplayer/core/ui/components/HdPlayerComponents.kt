@@ -106,8 +106,8 @@ fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold,
         )
@@ -164,7 +164,7 @@ fun EmptyStateView(
             }
         }
         Spacer(Modifier.height(HdSpacing.md))
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(
             subtitle,
@@ -174,7 +174,7 @@ fun EmptyStateView(
         )
         if (primaryLabel != null && onPrimary != null) {
             Spacer(Modifier.height(HdSpacing.lg))
-            Button(onClick = onPrimary, shape = RoundedCornerShape(12.dp)) {
+            Button(onClick = onPrimary, shape = RoundedCornerShape(999.dp)) {
                 Text(primaryLabel)
             }
         }
