@@ -76,7 +76,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -125,14 +124,15 @@ import com.hdplayer.core.ui.components.CompactTag
 import com.hdplayer.core.ui.components.EmptyStateView
 import com.hdplayer.core.ui.components.HdBottomSheet
 import com.hdplayer.core.ui.components.MediaBadgePill
-import com.hdplayer.core.ui.components.MiniThemePhonePreview
 import com.hdplayer.core.ui.components.SectionHeader
 import com.hdplayer.core.ui.components.pressScale
-import com.hdplayer.core.ui.theme.AccentPreset
+import com.hdplayer.core.ui.theme.AdaptiveGraphicsEngine
+import com.hdplayer.core.ui.theme.AppearanceMode
+import com.hdplayer.core.ui.theme.GraphicsSetting
 import com.hdplayer.core.ui.theme.HdSpacing
 import com.hdplayer.core.ui.theme.HdTheme
-import com.hdplayer.core.ui.theme.ThemeMode
-import com.hdplayer.core.ui.theme.ThemePack
+import com.hdplayer.core.ui.components.HdSegmentedControl
+import com.hdplayer.core.ui.components.HdSwitch
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -221,7 +221,7 @@ fun EqualizerScreen(
                         Text("Audio effects", style = MaterialTheme.typography.titleMedium)
                         Text(snapshot.statusNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = snapshot.enabled, onCheckedChange = onToggleEnabled)
+                    HdSwitch(checked = snapshot.enabled, onCheckedChange = onToggleEnabled)
                 }
             }
 
@@ -769,9 +769,7 @@ fun SettingsScreen(
     prefs: PlayerPreferences,
     updaterAvailable: Boolean,
     onThemeChanged: (String) -> Unit,
-    onAccentChanged: (String) -> Unit,
-    onThemePackChanged: (String) -> Unit = {},
-    onDynamicColorChanged: (Boolean) -> Unit,
+    onGraphicsChanged: (String) -> Unit,
     onPickCustomBg: (Uri) -> Unit,
     onCustomBgDimChanged: (Float) -> Unit,
     onCustomBgBlurChanged: (Float) -> Unit = {},
@@ -896,72 +894,32 @@ fun SettingsScreen(
                     }
                 }
             }
-            SectionHeader("Theme Studio (10 themes + System)")
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                ThemeMode.entries.forEach { tm ->
-                    MiniThemePhonePreview(
-                        label = tm.label,
-                        bgColor = Color(tm.previewPrimary),
-                        surfaceColor = Color(tm.previewSurface),
-                        accentColor = Color(tm.previewAccent),
-                        isDark = tm.isDark,
-                        selected = prefs.themeMode == tm.name,
-                    ) { onThemeChanged(tm.name) }
-                }
-            }
+            SectionHeader("Appearance")
+            HdSegmentedControl(
+                options = AppearanceMode.entries.map { it.label },
+                selectedIndex = AppearanceMode.from(prefs.themeMode).ordinal,
+                onSelect = { onThemeChanged(AppearanceMode.entries[it].name) },
+            )
 
-            SectionHeader("Theme packs")
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ThemePack.entries.forEach { pack ->
-                    val packDot = if (pack == ThemePack.NONE) MaterialTheme.colorScheme.primary else Color(pack.darkPrimary)
-                    FilterChip(
-                        selected = prefs.themePack == pack.name,
-                        onClick = { onThemePackChanged(pack.name) },
-                        border = null,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = packDot.copy(alpha = 0.28f),
-                        ),
-                        label = { Text(pack.label) },
-                        leadingIcon = {
-                            Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(packDot))
-                        },
-                    )
-                }
+            SectionHeader("Graphics quality")
+            val graphics = GraphicsSetting.from(prefs.graphicsMode)
+            HdSegmentedControl(
+                options = GraphicsSetting.entries.map { it.label },
+                selectedIndex = graphics.ordinal,
+                onSelect = { onGraphicsChanged(GraphicsSetting.entries[it].name) },
+            )
+            val now = if (graphics == GraphicsSetting.AUTO) {
+                " Now: " + AdaptiveGraphicsEngine.autoQuality.name.lowercase() + "."
+            } else {
+                ""
             }
+            Text(
+                graphics.description + now,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-            SectionHeader("Accent palette (11 colors)")
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AccentPreset.entries.forEach { preset ->
-                    val dotColor = if (preset == AccentPreset.DEFAULT) MaterialTheme.colorScheme.primary else Color(preset.darkPrimary)
-                    FilterChip(
-                        selected = prefs.accentPreset == preset.name,
-                        onClick = { onAccentChanged(preset.name) },
-                        border = null,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = dotColor.copy(alpha = 0.24f),
-                        ),
-                        label = { Text(preset.label) },
-                        leadingIcon = {
-                            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(dotColor))
-                        },
-                    )
-                }
-            }
-
-            SectionHeader("Custom theme background")
+            SectionHeader("Background image")
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = RoundedCornerShape(16.dp),
@@ -1035,12 +993,6 @@ fun SettingsScreen(
                             }
                         }
                     }
-                }
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                SettingsGroup {
-                    SettingsToggleRow("Dynamic color", "Match Android wallpaper palette", prefs.dynamicColor, onDynamicColorChanged)
                 }
             }
 
@@ -1635,7 +1587,7 @@ private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean,
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
+        HdSwitch(checked = checked, onCheckedChange = onChange)
     }
 }
 

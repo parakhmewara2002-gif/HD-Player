@@ -92,6 +92,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -160,12 +161,13 @@ import com.hdplayer.core.ui.components.HdBottomSheet
 import com.hdplayer.core.ui.components.PlaybackMiniBar
 import com.hdplayer.core.ui.components.SleekBottomTabBar
 import com.hdplayer.core.ui.components.SleekTabItem
-import com.hdplayer.core.ui.theme.AccentPreset
+import com.hdplayer.core.ui.theme.AdaptiveGraphicsEngine
+import com.hdplayer.core.ui.theme.AppearanceMode
+import com.hdplayer.core.ui.theme.GraphicsSetting
 import com.hdplayer.core.ui.theme.HdMotion
 import com.hdplayer.core.ui.theme.HdPlayerTheme
 import com.hdplayer.core.ui.theme.LocalReduceMotion
-import com.hdplayer.core.ui.theme.ThemeMode
-import com.hdplayer.core.ui.theme.ThemePack
+import com.hdplayer.core.ui.theme.LocalGraphicsProfile
 import com.hdplayer.core.ui.theme.isReduceMotionEnabled
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -212,18 +214,26 @@ class MainActivity : FragmentActivity() {
         setContent {
             val vm: MainViewModel = mainVm
             val prefs by vm.prefs.collectAsState()
-            val mode = runCatching { ThemeMode.valueOf(prefs.themeMode) }.getOrDefault(ThemeMode.DARK)
-            val accent = runCatching { AccentPreset.valueOf(prefs.accentPreset) }.getOrDefault(AccentPreset.DEFAULT)
-            val pack = runCatching { ThemePack.valueOf(prefs.themePack) }.getOrDefault(ThemePack.NONE)
+            val appearance = AppearanceMode.from(prefs.themeMode)
+            val graphics = GraphicsSetting.from(prefs.graphicsMode)
             val systemDark = isSystemInDarkTheme()
-            val effectiveDark = if (mode == ThemeMode.SYSTEM) systemDark else mode.isDark
+            val effectiveDark = appearance == AppearanceMode.DARK ||
+                (appearance == AppearanceMode.SYSTEM && systemDark)
+            DisposableEffect(graphics) {
+                val stop = if (graphics == GraphicsSetting.AUTO) {
+                    AdaptiveGraphicsEngine.monitor(this@MainActivity)
+                } else {
+                    null
+                }
+                onDispose { stop?.invoke() }
+            }
             val hostView = LocalView.current
             SideEffect {
                 val controller = WindowInsetsControllerCompat(window, hostView)
                 controller.isAppearanceLightStatusBars = !effectiveDark
                 controller.isAppearanceLightNavigationBars = !effectiveDark
             }
-            HdPlayerTheme(themeMode = mode, dynamicColor = prefs.dynamicColor, accentPreset = accent, themePack = pack) {
+            HdPlayerTheme(appearance = appearance, graphics = graphics) {
                 Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     val customBgFile = remember(prefs.customBgPath) {
                         val allowedDir = File(filesDir, "theme").canonicalFile
@@ -236,7 +246,9 @@ class MainActivity : FragmentActivity() {
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize().then(
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && prefs.customBgBlurDp > 0f) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && prefs.customBgBlurDp > 0f &&
+                                    LocalGraphicsProfile.current.backgroundBlur
+                                ) {
                                     Modifier.blur(prefs.customBgBlurDp.dp)
                                 } else Modifier
                             ),
@@ -1163,12 +1175,7 @@ private fun HdPlayerNavRoot(
                 prefs = prefs,
                 updaterAvailable = vm.updateChecker.isSupported,
                 onThemeChanged = { vm.setTheme(it) },
-                onAccentChanged = { vm.setAccentPreset(it) },
-                onThemePackChanged = { packName ->
-                    vm.setThemePack(packName)
-                    if (packName != "NONE") vm.setAccentPreset("DEFAULT")
-                },
-                onDynamicColorChanged = { vm.setDynamicColor(it) },
+                onGraphicsChanged = { vm.setGraphicsMode(it) },
                 onPickCustomBg = { vm.setCustomBackgroundFromUri(it) },
                 onCustomBgDimChanged = { vm.setCustomBgDim(it) },
                 onCustomBgBlurChanged = { vm.setCustomBgBlur(it) },

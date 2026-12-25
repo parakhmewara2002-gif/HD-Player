@@ -37,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,6 +57,7 @@ import com.hdplayer.core.common.update.UpdateChecker
 import com.hdplayer.core.common.update.UpdateStatus
 import com.hdplayer.core.ui.components.MediaBadgePill
 import com.hdplayer.core.ui.components.SectionHeader
+import com.hdplayer.core.ui.components.HdSwitch
 import com.hdplayer.core.ui.theme.HdSpacing
 import com.hdplayer.core.ui.theme.HdTheme
 
@@ -164,7 +164,7 @@ fun AppUpdatesScreen(
                             Text("Beta updates", style = MaterialTheme.typography.bodyLarge)
                             Text("Opt-in pre-releases from GitHub", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(
+                        HdSwitch(
                             checked = state.betaOptInEnabled,
                             onCheckedChange = { enable -> if (enable) showBetaConfirm = true else updateChecker.setBetaChannelEnabled(false) },
                         )
@@ -179,7 +179,7 @@ fun AppUpdatesScreen(
                             Text("Auto-check weekly", style = MaterialTheme.typography.bodyLarge)
                             Text("Never downloads or installs silently", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(
+                        HdSwitch(
                             checked = state.autoCheckEnabled,
                             onCheckedChange = { updateChecker.setAutoCheckEnabled(it) },
                         )

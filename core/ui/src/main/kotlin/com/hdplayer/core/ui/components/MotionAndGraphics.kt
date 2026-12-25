@@ -1,7 +1,5 @@
 package com.hdplayer.core.ui.components
 
-import android.graphics.RenderEffect
-import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -81,7 +79,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -91,6 +88,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hdplayer.core.ui.theme.HdMotion
+import com.hdplayer.core.ui.theme.LocalGraphicsProfile
 import com.hdplayer.core.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -261,29 +259,35 @@ fun EqualizerWaveBars(
     color: Color,
     modifier: Modifier = Modifier.size(width = 16.dp, height = 14.dp),
 ) {
-    val inf = rememberInfiniteTransition(label = "eqWave")
-    val b1 by inf.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "b1",
-    )
-    val b2 by inf.animateFloat(
-        initialValue = 0.90f,
-        targetValue = 0.22f,
-        animationSpec = infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "b2",
-    )
-    val b3 by inf.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.88f,
-        animationSpec = infiniteRepeatable(tween(380, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "b3",
-    )
+    val animate = isPlaying && LocalGraphicsProfile.current.decorativeMotion && !LocalReduceMotion.current
+    val bars = if (animate) {
+        val inf = rememberInfiniteTransition(label = "eqWave")
+        val b1 by inf.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "b1",
+        )
+        val b2 by inf.animateFloat(
+            initialValue = 0.90f,
+            targetValue = 0.22f,
+            animationSpec = infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "b2",
+        )
+        val b3 by inf.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.88f,
+            animationSpec = infiniteRepeatable(tween(380, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "b3",
+        )
+        listOf(b1, b2, b3)
+    } else {
+        listOf(0.32f, 0.55f, 0.28f)
+    }
     Canvas(modifier = modifier) {
         val barW = size.width / 4.8f
         val gap = (size.width - barW * 3f) / 2f
-        val heights = if (isPlaying) listOf(b1, b2, b3) else listOf(0.32f, 0.55f, 0.28f)
+        val heights = bars
         heights.forEachIndexed { idx, frac ->
             val bh = size.height * frac
             drawRoundRect(
@@ -324,13 +328,18 @@ fun AnimatedPlayPauseIcon(
 /** Sleek shimmer skeleton list replacing generic white spinning CircularProgressIndicator. */
 @Composable
 fun ShimmerLoadingList(rows: Int = 6, modifier: Modifier = Modifier) {
-    val inf = rememberInfiniteTransition(label = "shimmer")
-    val shift by inf.animateFloat(
-        initialValue = -300f,
-        targetValue = 900f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
-        label = "shift",
-    )
+    val shift = if (LocalGraphicsProfile.current.decorativeMotion && !LocalReduceMotion.current) {
+        val inf = rememberInfiniteTransition(label = "shimmer")
+        val animated by inf.animateFloat(
+            initialValue = -300f,
+            targetValue = 900f,
+            animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
+            label = "shift",
+        )
+        animated
+    } else {
+        -300f
+    }
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
     val highlight = MaterialTheme.colorScheme.surfaceContainerHighest
     val brush = Brush.linearGradient(
@@ -358,7 +367,7 @@ fun ShimmerLoadingList(rows: Int = 6, modifier: Modifier = Modifier) {
 data class SleekTabItem(val label: String, val icon: ImageVector)
 
 /**
- * Custom flagship bottom navigation bar with translucent RenderEffect blur (API 31+, scrim fallback),
+ * Custom flagship bottom navigation bar with a translucent glass surface that follows the graphics quality,
  * critically-damped spring icons animated via graphicsLayer (zero per-frame recomposition), and haptic tick.
  */
 @Composable
@@ -375,28 +384,20 @@ fun SleekBottomTabBar(
     val haptic = LocalHapticFeedback.current
     val reduceMotion = LocalReduceMotion.current
 
+    val graphics = LocalGraphicsProfile.current
     Box(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .then(
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        Modifier.graphicsLayer {
-                            renderEffect = RenderEffect.createBlurEffect(
-                                20f,
-                                20f,
-                                Shader.TileMode.CLAMP,
-                            ).asComposeRenderEffect()
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
-                .background(
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) containerColor.copy(alpha = 0.84f)
-                    else containerColor.copy(alpha = 0.94f)
-                ),
+                .background(containerColor.copy(alpha = minOf(containerColor.alpha, graphics.glassAlpha))),
         )
+        if (graphics.glassHighlight) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent))),
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -661,100 +662,6 @@ fun AnimatedVolumeWaveIcon(fraction: Float, tint: Color = Color.White, modifier:
     }
 }
 
-/**
- * Miniature live phone mockup card for the 10-Theme Studio (replaces flat colored boxes!).
- * Shows simulated topbar, folder rows, accent badge, bottom bar, and "In use" pill.
- */
-@Composable
-fun MiniThemePhonePreview(
-    label: String,
-    bgColor: Color,
-    surfaceColor: Color,
-    accentColor: Color,
-    isDark: Boolean,
-    selected: Boolean,
-    modifier: Modifier = Modifier.width(106.dp),
-    onClick: () -> Unit,
-) {
-    val ink = if (isDark) Color.White else Color(0xFF14171F)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .pressScale(0.95f)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(2.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(142.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(bgColor)
-                .border(
-                    width = if (selected) 2.2.dp else 1.dp,
-                    color = if (selected) accentColor else MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(14.dp),
-                ),
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Mini topbar
-                Row(
-                    modifier = Modifier.fillMaxWidth().background(surfaceColor).padding(horizontal = 8.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Box(modifier = Modifier.width(34.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.85f)))
-                    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(accentColor))
-                }
-                // Mini folder rows
-                Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    repeat(3) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(modifier = Modifier.size(16.dp).clip(RoundedCornerShape(4.dp)).background(accentColor.copy(alpha = 0.85f)))
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Box(modifier = Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.7f)))
-                                Box(modifier = Modifier.width(26.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.3f)))
-                            }
-                        }
-                    }
-                }
-                // Mini bottom tab bar
-                Row(
-                    modifier = Modifier.fillMaxWidth().background(surfaceColor).padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Box(modifier = Modifier.width(12.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(accentColor))
-                    Box(modifier = Modifier.width(10.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.3f)))
-                    Box(modifier = Modifier.width(10.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.3f)))
-                }
-            }
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(5.dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(accentColor),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(11.dp))
-                }
-            }
-        }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
 /** Crisp 420ms original Cinema Blade brand splash reveal overlaid seamlessly on cold start. */
 @Composable
 fun BrandSplashOverlay(
@@ -876,16 +783,21 @@ fun VinylDiscArtwork(
     centerContent: @Composable () -> Unit,
     modifier: Modifier = Modifier.size(224.dp),
 ) {
-    val inf = rememberInfiniteTransition(label = "vinyl")
-    val spinDeg by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(16_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "vinylDeg",
-    )
+    val spinDeg = if (isPlaying && LocalGraphicsProfile.current.decorativeMotion && !LocalReduceMotion.current) {
+        val inf = rememberInfiniteTransition(label = "vinyl")
+        val degrees by inf.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(16_000, easing = LinearEasing), RepeatMode.Restart),
+            label = "vinylDeg",
+        )
+        degrees
+    } else {
+        0f
+    }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.graphicsLayer { rotationZ = if (isPlaying) spinDeg else 0f },
+        modifier = modifier.graphicsLayer { rotationZ = spinDeg },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val r = size.minDimension / 2f

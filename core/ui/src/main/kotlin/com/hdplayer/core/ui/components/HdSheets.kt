@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.hdplayer.core.ui.theme.HdRadius
+import com.hdplayer.core.ui.theme.LocalGraphicsProfile
 
 /** Consistent 28dp rounded shape token for sheets and dialogs. */
 val HdDialogShape: Shape = RoundedCornerShape(HdRadius.sheet)
@@ -31,7 +32,9 @@ fun HdBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer.copy(
+        alpha = LocalGraphicsProfile.current.glassAlpha.coerceAtLeast(0.90f),
+    ),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -49,7 +52,7 @@ fun HdBottomSheet(
                     .width(38.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(HdRadius.pill))
-                    .background(Color.White.copy(alpha = 0.28f)),
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
             )
         },
         content = content,

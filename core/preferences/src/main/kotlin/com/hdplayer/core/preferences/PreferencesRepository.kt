@@ -27,7 +27,6 @@ private val Context.hdPlayerDataStore: DataStore<Preferences> by preferencesData
 
 data class PlayerPreferences(
     val themeMode: String = "DARK",
-    val dynamicColor: Boolean = false,
     val layoutMode: String = "LIST",
     val sortField: String = "DATE",
     val sortAscending: Boolean = false,
@@ -72,8 +71,6 @@ data class PlayerPreferences(
     val updateLastCheckedMs: Long = 0L,
     val updateSkippedVersionCode: Long = 0L,
     val onboardingCompleted: Boolean = false,
-    val accentPreset: String = "BLUE",
-    val themePack: String = "NONE",
     val decoderMode: String = "AUTO",
     val customBgPath: String = "",
     val customBgDim: Float = 0.72f,
@@ -85,6 +82,7 @@ data class PlayerPreferences(
     val customBgBlurDp: Float = 0f,
     val streamHistoryRaw: String = "",
     val matchFrameRate: Boolean = true,
+    val graphicsMode: String = "AUTO",
 )
 
 @Singleton
@@ -93,7 +91,6 @@ class PreferencesRepository @Inject constructor(
 ) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val LAYOUT_MODE = stringPreferencesKey("layout_mode")
         val SORT_FIELD = stringPreferencesKey("sort_field")
         val SORT_ASC = booleanPreferencesKey("sort_direction_asc")
@@ -138,8 +135,6 @@ class PreferencesRepository @Inject constructor(
         val UPDATE_LAST_CHECKED = longPreferencesKey("update_last_checked_ms")
         val UPDATE_SKIPPED_VER = longPreferencesKey("update_skipped_version_code")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_completed")
-        val ACCENT_PRESET = stringPreferencesKey("accent_preset")
-        val THEME_PACK = stringPreferencesKey("theme_pack")
         val DECODER_MODE = stringPreferencesKey("decoder_mode")
         val CUSTOM_BG_PATH = stringPreferencesKey("custom_bg_path")
         val CUSTOM_BG_DIM = floatPreferencesKey("custom_bg_dim")
@@ -151,12 +146,12 @@ class PreferencesRepository @Inject constructor(
         val CUSTOM_BG_BLUR_DP = floatPreferencesKey("custom_bg_blur_dp")
         val STREAM_HISTORY_RAW = stringPreferencesKey("stream_history_raw")
         val MATCH_FRAME_RATE = booleanPreferencesKey("match_frame_rate")
+        val GRAPHICS_MODE = stringPreferencesKey("graphics_mode")
     }
 
     val preferences: Flow<PlayerPreferences> = dataStore.data.map { p ->
         PlayerPreferences(
             themeMode = p[Keys.THEME_MODE] ?: "DARK",
-            dynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
             layoutMode = p[Keys.LAYOUT_MODE] ?: "LIST",
             sortField = p[Keys.SORT_FIELD] ?: "DATE",
             sortAscending = p[Keys.SORT_ASC] ?: false,
@@ -201,8 +196,6 @@ class PreferencesRepository @Inject constructor(
             updateLastCheckedMs = p[Keys.UPDATE_LAST_CHECKED] ?: 0L,
             updateSkippedVersionCode = p[Keys.UPDATE_SKIPPED_VER] ?: 0L,
             onboardingCompleted = p[Keys.ONBOARDING_DONE] ?: false,
-            accentPreset = p[Keys.ACCENT_PRESET] ?: "BLUE",
-            themePack = p[Keys.THEME_PACK] ?: "NONE",
             decoderMode = p[Keys.DECODER_MODE] ?: "AUTO",
             customBgPath = p[Keys.CUSTOM_BG_PATH] ?: "",
             customBgDim = p[Keys.CUSTOM_BG_DIM] ?: 0.72f,
@@ -214,11 +207,12 @@ class PreferencesRepository @Inject constructor(
             customBgBlurDp = p[Keys.CUSTOM_BG_BLUR_DP] ?: 0f,
             streamHistoryRaw = p[Keys.STREAM_HISTORY_RAW] ?: "",
             matchFrameRate = p[Keys.MATCH_FRAME_RATE] ?: true,
+            graphicsMode = p[Keys.GRAPHICS_MODE] ?: "AUTO",
         )
     }
 
     suspend fun setThemeMode(mode: String) { dataStore.edit { it[Keys.THEME_MODE] = mode } }
-    suspend fun setDynamicColor(enabled: Boolean) { dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled } }
+    suspend fun setGraphicsMode(mode: String) { dataStore.edit { it[Keys.GRAPHICS_MODE] = mode } }
     suspend fun setLayoutMode(mode: String) { dataStore.edit { it[Keys.LAYOUT_MODE] = mode } }
     suspend fun setSort(field: String, ascending: Boolean) {
         dataStore.edit {
@@ -315,8 +309,6 @@ class PreferencesRepository @Inject constructor(
     }
     suspend fun setUpdateSkippedVersion(code: Long) { dataStore.edit { it[Keys.UPDATE_SKIPPED_VER] = code } }
     suspend fun setOnboardingCompleted(done: Boolean) { dataStore.edit { it[Keys.ONBOARDING_DONE] = done } }
-    suspend fun setAccentPreset(preset: String) { dataStore.edit { it[Keys.ACCENT_PRESET] = preset } }
-    suspend fun setThemePack(pack: String) { dataStore.edit { it[Keys.THEME_PACK] = pack } }
     suspend fun setDecoderMode(mode: String) { dataStore.edit { it[Keys.DECODER_MODE] = mode } }
     suspend fun setCustomBackground(path: String, dim: Float) {
         dataStore.edit {

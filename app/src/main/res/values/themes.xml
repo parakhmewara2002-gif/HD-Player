@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.HDPlayer" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#EEF2F7</item>
+        <item name="android:windowBackground">#F2F2F7</item>
     </style>
     <style name="Theme.HDPlayer.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#EEF2F7</item>
+        <item name="windowSplashScreenBackground">#F2F2F7</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
         <item name="postSplashScreenTheme">@style/Theme.HDPlayer</item>
     </style>

@@ -158,7 +158,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -264,14 +263,15 @@ import com.hdplayer.core.ui.components.SeekRippleOverlay
 import com.hdplayer.core.ui.components.SmoothSeekBar
 import com.hdplayer.core.ui.components.VisualBoostSweepOverlay
 import com.hdplayer.core.ui.components.pressScale
-import com.hdplayer.core.ui.theme.AccentPreset
+import com.hdplayer.core.ui.components.HdSwitch
+import com.hdplayer.core.ui.theme.AdaptiveGraphicsEngine
+import com.hdplayer.core.ui.theme.AppearanceMode
+import com.hdplayer.core.ui.theme.GraphicsSetting
 import com.hdplayer.core.ui.theme.HdMotion
 import com.hdplayer.core.ui.theme.HdPlayerTheme
 import com.hdplayer.core.ui.theme.HdSpacing
 import com.hdplayer.core.ui.theme.HdTheme
 import com.hdplayer.core.ui.theme.LocalReduceMotion
-import com.hdplayer.core.ui.theme.ThemeMode
-import com.hdplayer.core.ui.theme.ThemePack
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -391,9 +391,10 @@ class PlayerActivity : ComponentActivity() {
                 }
             }
 
-            val activeAccent = runCatching { AccentPreset.valueOf(prefs.accentPreset) }.getOrDefault(AccentPreset.DEFAULT)
-            val activePack = runCatching { ThemePack.valueOf(prefs.themePack) }.getOrDefault(ThemePack.NONE)
-            HdPlayerTheme(themeMode = ThemeMode.DARK, accentPreset = activeAccent, themePack = activePack) {
+            val graphics = GraphicsSetting.from(prefs.graphicsMode)
+            // No frame monitoring here: playback keeps the level measured on the library screens.
+            LaunchedEffect(Unit) { AdaptiveGraphicsEngine.init(this@PlayerActivity) }
+            HdPlayerTheme(appearance = AppearanceMode.DARK, graphics = graphics) {
                 PlayerScreen(
                     uriString = activeUri,
                     onDeleteCurrent = { requestTrashCurrent(activeUri) },
@@ -1665,7 +1666,7 @@ private fun PlayerScreen(
                         Text("Equalizer", color = Color.White, style = MaterialTheme.typography.titleMedium)
                         Text(eqSnap.statusNote, color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(checked = eqSnap.enabled, onCheckedChange = { equalizerController.setEnabled(it); eqSnap = equalizerController.snapshot() })
+                    HdSwitch(checked = eqSnap.enabled, onCheckedChange = { equalizerController.setEnabled(it); eqSnap = equalizerController.snapshot() })
                 }
                 eqSnap.bands.forEach { band ->
                     val lbl = if (band.centerFreqHz >= 1000) "${band.centerFreqHz / 1000} kHz" else "${band.centerFreqHz} Hz"
@@ -1824,7 +1825,7 @@ private fun PlayerScreen(
                     } else {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Remember speed", style = MaterialTheme.typography.bodyMedium)
-                            Switch(checked = remSpeed, onCheckedChange = { remSpeed = it; onSaveSpeedPrefs(remSpeed, lpSpeed) })
+                            HdSwitch(checked = remSpeed, onCheckedChange = { remSpeed = it; onSaveSpeedPrefs(remSpeed, lpSpeed) })
                         }
                         Text("Long-press boost speed: ${lpSpeed}×", style = MaterialTheme.typography.labelMedium)
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1962,7 +1963,7 @@ private fun PlayerScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Show subtitles", style = MaterialTheme.typography.titleSmall)
-                        Switch(checked = subtitlesEnabled, onCheckedChange = { subtitlesEnabled = it })
+                        HdSwitch(checked = subtitlesEnabled, onCheckedChange = { subtitlesEnabled = it })
                     }
                     Box(
                         modifier = Modifier
