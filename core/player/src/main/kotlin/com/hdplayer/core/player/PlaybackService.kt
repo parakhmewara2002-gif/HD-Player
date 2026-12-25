@@ -70,7 +70,12 @@ class PlaybackService : MediaSessionService() {
         // Wrap MatroskaExtractor so chained SeekHead -> SeekHead -> Cues MKVs become fully seekable!
         val extractorsFactory = ExtractorsFactory {
             baseExtractors.createExtractors().map { ext ->
-                if (ext is MatroskaExtractor) ChainedSeekMatroskaExtractor(ext) else ext
+                when (ext) {
+                    is MatroskaExtractor -> ChainedSeekMatroskaExtractor(ext)
+                    // Media3's AVI reader drops mu-law/A-law audio and DivX-3/H.263 video; use our forked copy.
+                    is androidx.media3.extractor.avi.AviExtractor -> com.hdplayer.core.player.avi.AviExtractor()
+                    else -> ext
+                }
             }.toTypedArray()
         }
 

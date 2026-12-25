@@ -10,3 +10,4 @@ It includes or builds upon:
 - **AndroidX Media3 / ExoPlayer** (Apache-2.0), Jetpack Compose, Coil, Hilt, Room and other AndroidX libraries (Apache-2.0)
 
 The complete corresponding source code is available in this repository.
+- **AndroidX Media3 AVI extractor** (Apache-2.0) - forked in `core/player/src/main/java/com/hdplayer/core/player/avi/` with extra audio/video format tags
