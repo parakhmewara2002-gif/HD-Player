@@ -1,6 +1,8 @@
 package com.hdplayer.app.ui
 
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import com.hdplayer.core.ui.components.HdAlertDialog
+import com.hdplayer.core.ui.components.rubberBand
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import com.hdplayer.core.ui.components.HdNavBar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.TopAppBarDefaults
@@ -41,31 +43,30 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ClosedCaption
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -165,7 +166,7 @@ fun EqualizerScreen(
     val reverbLabels = listOf("None", "Small Room", "Med Room", "Large Room", "Med Hall", "Large Hall", "Plate")
 
     if (showCreatePreset) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showCreatePreset = false },
             title = { Text("Save custom EQ preset") },
             text = { OutlinedTextField(value = presetNameDraft, onValueChange = { presetNameDraft = it }, label = { Text("Preset name") }, singleLine = true) },
@@ -176,7 +177,7 @@ fun EqualizerScreen(
         )
     }
     renamingPreset?.let { p ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { renamingPreset = null },
             title = { Text("Rename preset") },
             text = { OutlinedTextField(value = presetNameDraft, onValueChange = { presetNameDraft = it }, singleLine = true) },
@@ -192,11 +193,11 @@ fun EqualizerScreen(
             HdNavBar(
                 title = { Text("HD Player Equalizer") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     IconButton(onClick = { presetNameDraft = ""; showCreatePreset = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Save custom preset")
+                        Icon(Icons.Rounded.Add, contentDescription = "Save custom preset")
                     }
                 },
             )
@@ -205,7 +206,7 @@ fun EqualizerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).rubberBand()
                 .verticalScroll(rememberScrollState())
                 .padding(HdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
@@ -252,12 +253,12 @@ fun EqualizerScreen(
                 if (activeCustomPreset != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { presetNameDraft = activeCustomPreset.name; renamingPreset = activeCustomPreset }) {
-                            Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Rename")
                         }
                         OutlinedButton(onClick = { onDeletePreset(activeCustomPreset.id) }) {
-                            Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Delete, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Delete")
                         }
@@ -395,16 +396,16 @@ fun PrivateVaultScreen(
             Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
                 Text(entry.originalDisplayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
                 HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                SettingsNavRow("Play encrypted", "Decrypts strictly in memory", Icons.Default.PlayArrow) { sheetEntry = null; onPlayVaultEntry(entry) }
-                SettingsNavRow("Unlock & restore", "Decrypt back to Movies/HD Player", Icons.Default.Restore) { sheetEntry = null; onRestoreVaultEntry(entry) }
-                SettingsNavRow("Properties", "${Formatters.formatSize(entry.sizeBytes)} · AES-256-GCM", Icons.Default.Info) { sheetEntry = null; infoEntry = entry }
-                SettingsNavRow("Delete permanently", "Removes encrypted Vault copy", Icons.Default.Delete, isDestructive = true) { sheetEntry = null; pendingDelete = entry }
+                SettingsNavRow("Play encrypted", "Decrypts strictly in memory", Icons.Rounded.PlayArrow) { sheetEntry = null; onPlayVaultEntry(entry) }
+                SettingsNavRow("Unlock & restore", "Decrypt back to Movies/HD Player", Icons.Rounded.Restore) { sheetEntry = null; onRestoreVaultEntry(entry) }
+                SettingsNavRow("Properties", "${Formatters.formatSize(entry.sizeBytes)} · AES-256-GCM", Icons.Rounded.Info) { sheetEntry = null; infoEntry = entry }
+                SettingsNavRow("Delete permanently", "Removes encrypted Vault copy", Icons.Rounded.Delete, isDestructive = true) { sheetEntry = null; pendingDelete = entry }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }
     }
     infoEntry?.let { entry ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { infoEntry = null },
             title = { Text("Vault file details") },
             text = {
@@ -423,7 +424,7 @@ fun PrivateVaultScreen(
     val hasPin = remember { mutableStateOf(pinStore.hasPin()) }
 
     if (showChangePin) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { newPinInput = ""; newPinError = null; showChangePin = false },
             title = { Text("Change Vault PIN") },
             text = {
@@ -456,7 +457,7 @@ fun PrivateVaultScreen(
     }
 
     pendingDelete?.let { entry ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Delete from Vault?") },
             text = { Text("Permanently remove the encrypted copy of '${entry.originalDisplayName}'? This cannot be undone.") },
@@ -472,7 +473,7 @@ fun PrivateVaultScreen(
             HdNavBar(
                 title = { Text("Private Vault") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     if (unlocked) {
@@ -485,7 +486,7 @@ fun PrivateVaultScreen(
     ) { padding ->
         if (!unlocked) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.xl),
+                modifier = Modifier.fillMaxSize().padding(padding).rubberBand().imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.xl),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -493,7 +494,7 @@ fun PrivateVaultScreen(
                     modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(28.dp), tint = HdTheme.colors.vaultAccent)
+                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(28.dp), tint = HdTheme.colors.vaultAccent)
                 }
                 Spacer(Modifier.height(HdSpacing.md))
                 Text(if (hasPin.value) "Unlock Private Vault" else "Set Vault PIN", style = MaterialTheme.typography.headlineSmall)
@@ -509,9 +510,9 @@ fun PrivateVaultScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    CompactTag("AES-256-GCM", Icons.Default.Shield)
-                    CompactTag("In-memory", Icons.Default.Memory)
-                    CompactTag("FLAG_SECURE", Icons.Default.VisibilityOff)
+                    CompactTag("AES-256-GCM", Icons.Rounded.Shield)
+                    CompactTag("In-memory", Icons.Rounded.Memory)
+                    CompactTag("FLAG_SECURE", Icons.Rounded.VisibilityOff)
                 }
                 Spacer(Modifier.height(HdSpacing.lg))
                 Surface(
@@ -577,7 +578,7 @@ fun PrivateVaultScreen(
                                 modifier = Modifier.fillMaxWidth().height(46.dp),
                                 shape = RoundedCornerShape(12.dp),
                             ) {
-                                Icon(Icons.Default.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text("Use biometric")
                             }
@@ -587,26 +588,26 @@ fun PrivateVaultScreen(
             }
         } else if (entries.isEmpty()) {
             EmptyStateView(
-                icon = Icons.Default.Security,
+                icon = Icons.Rounded.Security,
                 title = "Vault is empty",
                 subtitle = "Use any video's menu → 'Move to Vault' to encrypt it here.",
             )
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize().padding(padding).rubberBand(),
                 contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 items(entries, key = { it.id }, contentType = { "vault_item" }) { entry ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { onPlayVaultEntry(entry) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                        modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { onPlayVaultEntry(entry) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = HdTheme.colors.vaultAccent)
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = HdTheme.colors.vaultAccent)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -617,7 +618,7 @@ fun PrivateVaultScreen(
                             }
                         }
                         IconButton(onClick = { sheetEntry = entry }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -648,8 +649,8 @@ fun TrashScreen(
             Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
                 Text(item.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
                 HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                SettingsNavRow("Restore", "Return video to your gallery", Icons.Default.Restore) { sheetApi30 = null; onRestoreApi30(Uri.parse(item.contentUri)) }
-                SettingsNavRow("Delete permanently", "Cannot be undone", Icons.Default.Delete, isDestructive = true) { sheetApi30 = null; onDeleteApi30(Uri.parse(item.contentUri)) }
+                SettingsNavRow("Restore", "Return video to your gallery", Icons.Rounded.Restore) { sheetApi30 = null; onRestoreApi30(Uri.parse(item.contentUri)) }
+                SettingsNavRow("Delete permanently", "Cannot be undone", Icons.Rounded.Delete, isDestructive = true) { sheetApi30 = null; onDeleteApi30(Uri.parse(item.contentUri)) }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }
@@ -659,15 +660,15 @@ fun TrashScreen(
             Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
                 Text(item.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
                 HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                SettingsNavRow("Restore", "Copy back to Movies/HD Player", Icons.Default.Restore) { sheetFallback = null; onRestoreFallback(item.id) }
-                SettingsNavRow("Delete permanently", "Remove staged Trash copy", Icons.Default.Delete, isDestructive = true) { sheetFallback = null; onDeleteFallback(item.id) }
+                SettingsNavRow("Restore", "Copy back to Movies/HD Player", Icons.Rounded.Restore) { sheetFallback = null; onRestoreFallback(item.id) }
+                SettingsNavRow("Delete permanently", "Remove staged Trash copy", Icons.Rounded.Delete, isDestructive = true) { sheetFallback = null; onDeleteFallback(item.id) }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }
     }
 
     if (confirmEmpty) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { confirmEmpty = false },
             title = { Text("Empty Trash?") },
             text = { Text("All staged items in Trash will be permanently deleted. This cannot be undone.") },
@@ -683,12 +684,12 @@ fun TrashScreen(
             HdNavBar(
                 title = { Text("Trash") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     if (api30Items.isNotEmpty() || fallbackItems.isNotEmpty()) {
                         IconButton(onClick = { confirmEmpty = true }) {
-                            Icon(Icons.Default.DeleteSweep, contentDescription = "Empty Trash")
+                            Icon(Icons.Rounded.DeleteSweep, contentDescription = "Empty Trash")
                         }
                     }
                 },
@@ -697,7 +698,7 @@ fun TrashScreen(
     ) { padding ->
         if (api30Items.isEmpty() && fallbackItems.isEmpty()) {
             EmptyStateView(
-                icon = Icons.Default.Delete,
+                icon = Icons.Rounded.Delete,
                 title = "Trash is empty",
                 subtitle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     "Uses Android's native MediaStore Trash bin."
@@ -708,7 +709,7 @@ fun TrashScreen(
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).rubberBand(),
             contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -728,7 +729,7 @@ fun TrashScreen(
             }
             items(api30Items, key = { it.contentUri }, contentType = { "trash_item" }) { item ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { sheetApi30 = item }.padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { sheetApi30 = item }.padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -743,14 +744,14 @@ fun TrashScreen(
                         Text(Formatters.formatSize(item.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { sheetApi30 = item }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             items(fallbackItems, key = { it.id }) { item ->
                 val daysLeft = ((item.expiresAtMs - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0L)
                 Row(
-                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clickable { sheetFallback = item }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { sheetFallback = item }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -758,7 +759,7 @@ fun TrashScreen(
                         Text("Staged copy · $daysLeft days left", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { sheetFallback = item }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -809,7 +810,7 @@ fun SettingsScreen(
             "Bahasa Indonesia" to "id",
             "বাংলা" to "bn",
         )
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showLanguageDialog = false },
             title = { Text("App language") },
             text = {
@@ -839,7 +840,7 @@ fun SettingsScreen(
     }
 
     if (showHiddenDialog) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showHiddenDialog = false },
             title = { Text("Hidden folders (${prefs.excludedFolders.size})") },
             text = {
@@ -871,7 +872,7 @@ fun SettingsScreen(
             LargeTopAppBar(
                 title = { Text("Settings", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
                 scrollBehavior = titleBehavior,
             )
@@ -989,7 +990,7 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
                         ) {
-                            Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(if (hasBg) "Change image" else "Pick image")
                         }
@@ -1004,11 +1005,11 @@ fun SettingsScreen(
 
             SectionHeader("Player")
             SettingsGroup {
-                SettingsNavRow("Playback", "Resume mode, quick bar, speed & gestures", Icons.Default.PlayCircle, onClick = onOpenPlaybackSettings)
+                SettingsNavRow("Playback", "Resume mode, quick bar, speed & gestures", Icons.Rounded.PlayCircle, onClick = onOpenPlaybackSettings)
                 SettingsDivider()
-                SettingsNavRow("Subtitles", "Text size, color, margin & encoding", Icons.Default.ClosedCaption, onClick = onOpenSubtitleSettings)
+                SettingsNavRow("Subtitles", "Text size, color, margin & encoding", Icons.Rounded.ClosedCaption, onClick = onOpenSubtitleSettings)
                 SettingsDivider()
-                SettingsNavRow("Equalizer", "Presets, frequency bands, bass & loudness", Icons.Default.Equalizer, onClick = onOpenEqualizer)
+                SettingsNavRow("Equalizer", "Presets, frequency bands, bass & loudness", Icons.Rounded.Equalizer, onClick = onOpenEqualizer)
             }
 
             SectionHeader("Library, privacy & storage")
@@ -1041,13 +1042,13 @@ fun SettingsScreen(
                     }
                 }
                 SettingsDivider()
-                SettingsNavRow("Hidden folders", "${prefs.excludedFolders.size} excluded from scan list", Icons.Default.Visibility) {
+                SettingsNavRow("Hidden folders", "${prefs.excludedFolders.size} excluded from scan list", Icons.Rounded.Visibility) {
                     showHiddenDialog = true
                 }
                 SettingsDivider()
-                SettingsNavRow("Private Vault", "AES-256-GCM encrypted videos", Icons.Default.Lock, onClick = onOpenVault)
+                SettingsNavRow("Private Vault", "AES-256-GCM encrypted videos", Icons.Rounded.Lock, onClick = onOpenVault)
                 SettingsDivider()
-                SettingsNavRow("Trash", "Restore or permanently delete videos", Icons.Default.Delete, onClick = onOpenTrash)
+                SettingsNavRow("Trash", "Restore or permanently delete videos", Icons.Rounded.Delete, onClick = onOpenTrash)
             }
 
             SectionHeader("App")
@@ -1055,7 +1056,7 @@ fun SettingsScreen(
                 SettingsNavRow(
                     "App language",
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) "Per-app language (Android 13+)" else "Open system language settings",
-                    Icons.Default.Language,
+                    Icons.Rounded.Language,
                 ) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         showLanguageDialog = true
@@ -1065,10 +1066,10 @@ fun SettingsScreen(
                 }
                 SettingsDivider()
                 if (updaterAvailable) {
-                    SettingsNavRow("App Updates", "Stable & Beta GitHub Releases", Icons.Default.SystemUpdate, onClick = onOpenUpdates)
+                    SettingsNavRow("App Updates", "Stable & Beta GitHub Releases", Icons.Rounded.SystemUpdate, onClick = onOpenUpdates)
                     SettingsDivider()
                 }
-                SettingsNavRow("About HD Player", "v${BuildConfig.VERSION_NAME} · Privacy & codec notes", Icons.Default.Info, onClick = onOpenAbout)
+                SettingsNavRow("About HD Player", "v${BuildConfig.VERSION_NAME} · Privacy & codec notes", Icons.Rounded.Info, onClick = onOpenAbout)
             }
             Spacer(Modifier.height(HdSpacing.sm))
         }
@@ -1102,13 +1103,13 @@ fun PlaybackSettingsScreen(
             HdNavBar(
                 title = { Text("Playback") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md),
+            modifier = Modifier.fillMaxSize().padding(padding).rubberBand().verticalScroll(rememberScrollState()).padding(HdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
         ) {
             SectionHeader("General")
@@ -1312,13 +1313,13 @@ fun SubtitleSettingsScreen(
             HdNavBar(
                 title = { Text("Subtitles") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md),
+            modifier = Modifier.fillMaxSize().padding(padding).rubberBand().verticalScroll(rememberScrollState()).padding(HdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
         ) {
             Box(
@@ -1445,13 +1446,13 @@ fun AboutScreen(
             HdNavBar(
                 title = { Text("About") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md),
+            modifier = Modifier.fillMaxSize().padding(padding).rubberBand().verticalScroll(rememberScrollState()).padding(HdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
         ) {
             Column(
@@ -1472,9 +1473,9 @@ fun AboutScreen(
                 )
                 Spacer(Modifier.height(HdSpacing.sm))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CompactTag("No ads", Icons.Default.VisibilityOff)
-                    CompactTag("No trackers", Icons.Default.Shield)
-                    CompactTag("Offline first", Icons.Default.CloudOff)
+                    CompactTag("No ads", Icons.Rounded.VisibilityOff)
+                    CompactTag("No trackers", Icons.Rounded.Shield)
+                    CompactTag("Offline first", Icons.Rounded.CloudOff)
                 }
             }
 
@@ -1548,7 +1549,7 @@ private fun ThemeSwatch(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (selected) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(11.dp))
+                        Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(11.dp))
                     }
                 }
             }
@@ -1627,6 +1628,6 @@ private fun SettingsNavRow(
             Text(title, style = MaterialTheme.typography.bodyLarge, color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
     }
 }

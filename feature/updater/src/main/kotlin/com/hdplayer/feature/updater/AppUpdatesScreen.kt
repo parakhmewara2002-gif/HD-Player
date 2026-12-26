@@ -1,6 +1,8 @@
 package com.hdplayer.feature.updater
 
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import com.hdplayer.core.ui.components.HdAlertDialog
+import com.hdplayer.core.ui.components.rubberBand
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import com.hdplayer.core.ui.components.HdNavBar
 import android.content.Intent
 import android.net.Uri
@@ -20,14 +22,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -72,7 +73,7 @@ fun AppUpdatesScreen(
     var showBetaConfirm by remember { mutableStateOf(false) }
 
     if (showBetaConfirm) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showBetaConfirm = false },
             title = { Text("Enable Beta updates?") },
             text = {
@@ -98,11 +99,11 @@ fun AppUpdatesScreen(
             HdNavBar(
                 title = { Text("App Updates") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
                     IconButton(onClick = { updateChecker.checkForUpdates(manual = true) }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Check for updates")
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Check for updates")
                     }
                 },
             )
@@ -111,7 +112,7 @@ fun AppUpdatesScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).rubberBand()
                 .verticalScroll(rememberScrollState())
                 .padding(HdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
@@ -126,7 +127,7 @@ fun AppUpdatesScreen(
                         modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -194,7 +195,7 @@ fun AppUpdatesScreen(
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Check for updates")
                     }
@@ -207,7 +208,7 @@ fun AppUpdatesScreen(
                     ) {
                         Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Default.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                 Text("Repository not configured", style = MaterialTheme.typography.titleSmall)
                             }
                             Text(
@@ -230,7 +231,7 @@ fun AppUpdatesScreen(
                     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = HdTheme.colors.badgeSuccessFg, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = HdTheme.colors.badgeSuccessFg, modifier = Modifier.size(18.dp))
                                 Text(status.message, style = MaterialTheme.typography.titleSmall)
                             }
                             OutlinedButton(onClick = { updateChecker.checkForUpdates(manual = true) }, shape = RoundedCornerShape(12.dp)) {
@@ -258,13 +259,13 @@ fun AppUpdatesScreen(
                             if (info.knownIssues.isNotBlank()) {
                                 Surface(color = HdTheme.colors.badgeBetaBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                                     Row(modifier = Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Icon(Icons.Default.Warning, contentDescription = null, tint = HdTheme.colors.badgeBetaFg, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.Warning, contentDescription = null, tint = HdTheme.colors.badgeBetaFg, modifier = Modifier.size(16.dp))
                                         Text(info.knownIssues, style = MaterialTheme.typography.bodySmall, color = HdTheme.colors.badgeBetaFg)
                                     }
                                 }
                             }
                             Button(onClick = { updateChecker.startDownload() }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp)) {
-                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text("Download verified APK")
                             }
@@ -323,7 +324,7 @@ fun AppUpdatesScreen(
                     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Default.Security, contentDescription = null, tint = HdTheme.colors.badgeSuccessFg)
+                                Icon(Icons.Rounded.Security, contentDescription = null, tint = HdTheme.colors.badgeSuccessFg)
                                 Text("Verified: ${status.info.versionName}", style = MaterialTheme.typography.titleSmall)
                             }
                             Text("Android will ask you to confirm installation.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

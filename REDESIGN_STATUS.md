@@ -15,8 +15,8 @@ Status words: Implemented = code written; Tested = a test ran and passed. Nothin
 | iOS touch dim, sliding tab pill, tab swipe depth, list entrance springs, player panels slide | Implemented | Needs build and device check |
 | Player controls layout redesign | Pending | Floating glass deck and new play button done; button arrangement unchanged |
 | Floating tab bar, large titles, iOS nav bars, grouped lists, settings tiles, glass player deck | Implemented | Needs build and device check |
-| Music, vault, trash, tools and search screen bodies | Pending | New nav bars and theme only |
-| Shared element transitions, custom icon set | Pending | |
+| Music, vault, trash and tool rows as cards; elastic scroll; iOS alerts; rounded icons | Implemented | Needs build and device check |
+| Live backdrop blur, shared element transitions, custom-drawn icon set | Pending | |
 | Debug build and APK | Tested | First commit built via GitHub Actions run 18; later layout commit not built yet |
 | Existing tests, device testing | Pending | |
 

@@ -50,11 +50,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -149,7 +149,7 @@ fun Modifier.pressScale(pressedScale: Float = 0.945f): Modifier = composed {
 
 /**
  * 100% original handcrafted multi-layer vector folder artwork (Canvas).
- * Replaces stock Material triangle-blob Icons.Default.Folder with layered depth,
+ * Replaces stock Material triangle-blob Icons.Rounded.Folder with layered depth,
  * diagonal gloss rim, optional clock/SD badges, and embossed play notch.
  */
 @Composable
@@ -320,7 +320,7 @@ fun AnimatedPlayPauseIcon(
         label = "playPauseMorph",
     ) { playing ->
         Icon(
-            imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+            imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(size),
@@ -568,7 +568,7 @@ fun SeekRippleOverlay(
                         val activeIdx = if (isForward) i else (2 - i)
                         val alpha = ((1f - kotlin.math.abs(phase - activeIdx - 0.5f)).coerceIn(0.25f, 1f))
                         Icon(
-                            imageVector = if (isForward) Icons.Default.ChevronRight else Icons.Default.ChevronLeft,
+                            imageVector = if (isForward) Icons.Rounded.ChevronRight else Icons.Rounded.ChevronLeft,
                             contentDescription = null,
                             tint = Color.White.copy(alpha = alpha),
                             modifier = Modifier.size(28.dp),

@@ -1,11 +1,13 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.HdAlertDialog
+import com.hdplayer.core.ui.components.rubberBand
 import com.hdplayer.core.ui.components.pagerDepth
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import com.hdplayer.core.ui.components.HdNavBar
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import android.appwidget.AppWidgetManager
@@ -55,29 +57,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -520,7 +521,7 @@ private fun HdPlayerNavRoot(
 
     if (showBatchPlaylistPicker) {
         val chosenVideos = videos.filter { it.contentUri in selectedVideoUris }
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showBatchPlaylistPicker = false },
             title = { Text("Add ${chosenVideos.size} to playlist") },
             text = {
@@ -537,7 +538,7 @@ private fun HdPlayerNavRoot(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null)
+                                Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(pl.name, modifier = Modifier.weight(1f))
                             }
@@ -650,7 +651,7 @@ private fun HdPlayerNavRoot(
                                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                                 navigationIcon = {
                                     IconButton(onClick = { selectedVideoUris = emptySet() }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Clear selection")
+                                        Icon(Icons.Rounded.Close, contentDescription = "Clear selection")
                                     }
                                 },
                                 title = { Text("${selectedVideoUris.size} selected") },
@@ -658,25 +659,25 @@ private fun HdPlayerNavRoot(
                                     IconButton(onClick = {
                                         selectedVideoUris = if (selectedVideoUris.size == videos.size) emptySet()
                                         else videos.map { it.contentUri }.toSet()
-                                    }) { Icon(Icons.Default.SelectAll, contentDescription = "Select all") }
+                                    }) { Icon(Icons.Rounded.SelectAll, contentDescription = "Select all") }
                                     IconButton(onClick = {
                                         val chosen = videos.filter { it.contentUri in selectedVideoUris }
                                         if (chosen.isNotEmpty()) {
                                             launchPlayerQueue(chosen.map { QueueEntry(it.contentUri, it.displayName) }, 0)
                                         }
                                         selectedVideoUris = emptySet()
-                                    }) { Icon(Icons.Default.PlayArrow, contentDescription = "Play selected") }
+                                    }) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Play selected") }
                                     IconButton(onClick = { showBatchPlaylistPicker = true }) {
-                                        Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = "Add to playlist")
+                                        Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = "Add to playlist")
                                     }
                                     IconButton(onClick = {
                                         val chosen = videos.filter { it.contentUri in selectedVideoUris }
                                         chosen.forEach { hideToVault(it) }
                                         selectedVideoUris = emptySet()
-                                    }) { Icon(Icons.Default.Lock, contentDescription = "Move to Vault") }
+                                    }) { Icon(Icons.Rounded.Lock, contentDescription = "Move to Vault") }
                                     IconButton(onClick = {
                                         requestBatchTrash(videos.filter { it.contentUri in selectedVideoUris })
-                                    }) { Icon(Icons.Default.Delete, contentDescription = "Move to Trash") }
+                                    }) { Icon(Icons.Rounded.Delete, contentDescription = "Move to Trash") }
                                 },
                             )
                         } else {
@@ -690,28 +691,28 @@ private fun HdPlayerNavRoot(
                                     )
                                 },
                                 actions = {
-                                    IconButton(onClick = openCast) { Icon(Icons.Default.Cast, contentDescription = "Cast") }
-                                    IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Default.Search, contentDescription = "Search") }
+                                    IconButton(onClick = openCast) { Icon(Icons.Rounded.Cast, contentDescription = "Cast") }
+                                    IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Rounded.Search, contentDescription = "Search") }
                                     Box {
-                                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
+                                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Menu") }
                                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                             if (selectedTab == 1 && videos.isNotEmpty()) {
                                                 DropdownMenuItem(
                                                     text = { Text("Select") },
-                                                    leadingIcon = { Icon(Icons.Default.SelectAll, contentDescription = null) },
+                                                    leadingIcon = { Icon(Icons.Rounded.SelectAll, contentDescription = null) },
                                                     onClick = { menuOpen = false; selectedVideoUris = setOf(videos.first().contentUri) },
                                                 )
                                             }
                                             if (DirectMediaDownloader.isSupported) {
                                                 DropdownMenuItem(
                                                     text = { Text("Network Stream") },
-                                                    leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
+                                                    leadingIcon = { Icon(Icons.Rounded.Language, contentDescription = null) },
                                                     onClick = { menuOpen = false; nav.navigate("network_stream") },
                                                 )
                                             }
                                             DropdownMenuItem(
                                                 text = { Text("Theme") },
-                                                leadingIcon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                                                leadingIcon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
                                                 onClick = { menuOpen = false; nav.navigate("settings") },
                                             )
                                             DropdownMenuItem(
@@ -719,9 +720,9 @@ private fun HdPlayerNavRoot(
                                                 leadingIcon = {
                                                     Icon(
                                                         when (prefs.layoutMode) {
-                                                            "GRID" -> Icons.Default.ViewAgenda
-                                                            "FULL_TITLE" -> Icons.AutoMirrored.Filled.ViewList
-                                                            else -> Icons.Default.GridView
+                                                            "GRID" -> Icons.Rounded.ViewAgenda
+                                                            "FULL_TITLE" -> Icons.AutoMirrored.Rounded.ViewList
+                                                            else -> Icons.Rounded.GridView
                                                         },
                                                         contentDescription = null,
                                                     )
@@ -735,27 +736,27 @@ private fun HdPlayerNavRoot(
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Refresh") },
-                                                leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                                leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
                                                 onClick = { menuOpen = false; vm.refreshLibrary(); vm.refreshAudioLibrary() },
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Equalizer") },
-                                                leadingIcon = { Icon(Icons.Default.Equalizer, contentDescription = null) },
+                                                leadingIcon = { Icon(Icons.Rounded.Equalizer, contentDescription = null) },
                                                 onClick = { menuOpen = false; nav.navigate("equalizer") },
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Tools") },
-                                                leadingIcon = { Icon(Icons.Default.Build, contentDescription = null) },
+                                                leadingIcon = { Icon(Icons.Rounded.Build, contentDescription = null) },
                                                 onClick = { menuOpen = false; nav.navigate("tools") },
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Vault") },
-                                                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                                leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
                                                 onClick = { menuOpen = false; nav.navigate("vault") },
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Settings") },
-                                                leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                                leadingIcon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
                                                 onClick = { menuOpen = false; nav.navigate("settings") },
                                             )
                                         }
@@ -779,26 +780,26 @@ private fun HdPlayerNavRoot(
                                                 Text("Ad-free · Offline-first cinema hub", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                             TextButton(onClick = { overflowOpen = false; nav.navigate("about") }) {
-                                                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(4.dp))
                                                 Text("About")
                                             }
                                         }
                                         HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
                                         Row(modifier = Modifier.fillMaxWidth()) {
-                                            ColorfulActionTile(Icons.Default.Palette, "Themes", Color(0xFFA855F7), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("settings") }
-                                            ColorfulActionTile(Icons.Default.Build, "Tools", Color(0xFF3B82F6), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("tools") }
-                                            ColorfulActionTile(Icons.Default.Lock, "Vault", Color(0xFF14B8A6), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("vault") }
-                                            ColorfulActionTile(Icons.Default.Delete, "Trash", Color(0xFFEF4444), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("trash") }
+                                            ColorfulActionTile(Icons.Rounded.Palette, "Themes", Color(0xFFA855F7), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("settings") }
+                                            ColorfulActionTile(Icons.Rounded.Build, "Tools", Color(0xFF3B82F6), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("tools") }
+                                            ColorfulActionTile(Icons.Rounded.Lock, "Vault", Color(0xFF14B8A6), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("vault") }
+                                            ColorfulActionTile(Icons.Rounded.Delete, "Trash", Color(0xFFEF4444), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("trash") }
                                         }
                                         Row(modifier = Modifier.fillMaxWidth()) {
-                                            ColorfulActionTile(Icons.Default.Equalizer, "Equalizer", Color(0xFFEC4899), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("equalizer") }
-                                            ColorfulActionTile(Icons.Default.Refresh, "Refresh", Color(0xFF10B981), Modifier.weight(1f)) { overflowOpen = false; vm.refreshLibrary(); vm.refreshAudioLibrary() }
-                                            ColorfulActionTile(Icons.Default.Settings, "Settings", Color(0xFF6366F1), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("settings") }
+                                            ColorfulActionTile(Icons.Rounded.Equalizer, "Equalizer", Color(0xFFEC4899), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("equalizer") }
+                                            ColorfulActionTile(Icons.Rounded.Refresh, "Refresh", Color(0xFF10B981), Modifier.weight(1f)) { overflowOpen = false; vm.refreshLibrary(); vm.refreshAudioLibrary() }
+                                            ColorfulActionTile(Icons.Rounded.Settings, "Settings", Color(0xFF6366F1), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("settings") }
                                             if (selectedTab == 1 && videos.isNotEmpty()) {
-                                                ColorfulActionTile(Icons.Default.SelectAll, "Select", Color(0xFF06B6D4), Modifier.weight(1f)) { overflowOpen = false; selectedVideoUris = setOf(videos.first().contentUri) }
+                                                ColorfulActionTile(Icons.Rounded.SelectAll, "Select", Color(0xFF06B6D4), Modifier.weight(1f)) { overflowOpen = false; selectedVideoUris = setOf(videos.first().contentUri) }
                                             } else {
-                                                ColorfulActionTile(Icons.AutoMirrored.Filled.HelpOutline, "Help", Color(0xFFF59E0B), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("help") }
+                                                ColorfulActionTile(Icons.AutoMirrored.Rounded.HelpOutline, "Help", Color(0xFFF59E0B), Modifier.weight(1f)) { overflowOpen = false; nav.navigate("help") }
                                             }
                                         }
                                         if (selectedTab == 1 && videos.isNotEmpty()) {
@@ -807,7 +808,7 @@ private fun HdPlayerNavRoot(
                                                 onClick = { overflowOpen = false; nav.navigate("help") },
                                                 modifier = Modifier.fillMaxWidth(),
                                             ) {
-                                                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(6.dp))
                                                 Text("Help & FAQ")
                                             }
@@ -821,10 +822,10 @@ private fun HdPlayerNavRoot(
                                 value = searchQuery,
                                 onValueChange = { vm.setSearchQuery(it) },
                                 placeholder = { Text("Search videos, music or folders") },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                 trailingIcon = {
                                     IconButton(onClick = { if (searchQuery.isNotEmpty()) vm.setSearchQuery("") else searchVisible = false }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Clear")
+                                        Icon(Icons.Rounded.Close, contentDescription = "Clear")
                                     }
                                 },
                                 singleLine = true,
@@ -842,9 +843,9 @@ private fun HdPlayerNavRoot(
                         )
                         SleekBottomTabBar(
                             items = listOf(
-                                SleekTabItem("Video", Icons.Default.VideoLibrary),
-                                SleekTabItem("Music", Icons.Default.MusicNote),
-                                SleekTabItem("Playlist", Icons.AutoMirrored.Filled.PlaylistPlay),
+                                SleekTabItem("Video", Icons.Rounded.VideoLibrary),
+                                SleekTabItem("Music", Icons.Rounded.MusicNote),
+                                SleekTabItem("Playlist", Icons.AutoMirrored.Rounded.PlaylistPlay),
                             ),
                             selectedIndex = when (selectedTab) { 0, 1, 4 -> 0; 2 -> 1; else -> 2 },
                             onSelect = { idx -> selectTab(when (idx) { 0 -> 0; 1 -> 2; else -> 3 }) },
@@ -861,7 +862,7 @@ private fun HdPlayerNavRoot(
                     beyondViewportPageCount = 4,
                     modifier = Modifier.padding(padding).fillMaxSize(),
                 ) { tabIdx ->
-                    Box(Modifier.fillMaxSize().pagerDepth(pagerState, tabIdx)) {
+                    Box(Modifier.fillMaxSize().pagerDepth(pagerState, tabIdx).rubberBand()) {
                     when (tabIdx) {
                         0 -> {
                             val recentAddedCount = remember(videos) {
@@ -982,7 +983,7 @@ private fun HdPlayerNavRoot(
                     HdNavBar(
                         colors = topBarColors,
                         title = { Text(folderName) },
-                        navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") } },
+                        navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") } },
                     )
                 }
             ) { padding ->

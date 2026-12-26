@@ -1,14 +1,16 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.HdAlertDialog
+import com.hdplayer.core.ui.components.rubberBand
 import com.hdplayer.core.ui.components.rememberEntrance
 import com.hdplayer.core.ui.components.iosEntrance
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import com.hdplayer.core.ui.components.HdNavBar
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.SaveAlt
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Language
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -54,37 +56,36 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -224,9 +225,9 @@ fun OnboardingScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CompactTag("Offline first", Icons.Default.CloudOff)
-            CompactTag("No ads", Icons.Default.VisibilityOff)
-            CompactTag("AES-256 Vault", Icons.Default.Shield)
+            CompactTag("Offline first", Icons.Rounded.CloudOff)
+            CompactTag("No ads", Icons.Rounded.VisibilityOff)
+            CompactTag("AES-256 Vault", Icons.Rounded.Shield)
         }
         Spacer(Modifier.height(HdSpacing.xxl))
         Button(
@@ -242,7 +243,7 @@ fun OnboardingScreen(
             modifier = Modifier.fillMaxWidth().height(48.dp),
             shape = RoundedCornerShape(14.dp),
         ) {
-            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Choose folder via SAF")
         }
@@ -329,17 +330,17 @@ fun FoldersTabContent(
             Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
                 Text(f.folderName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 8.dp))
                 HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                VideoSheetRow(Icons.Default.PlayArrow, "Play all (${f.videoCount})") { sheetFolder = null; onPlayFolder(f) }
-                VideoSheetRow(Icons.Default.FolderOpen, "Open folder") { sheetFolder = null; onOpenFolder(f) }
-                VideoSheetRow(Icons.Default.VisibilityOff, "Hide from scan list") { sheetFolder = null; onHideFolder(f) }
-                VideoSheetRow(Icons.Default.Info, "Properties") { sheetFolder = null; propsFolder = f }
+                VideoSheetRow(Icons.Rounded.PlayArrow, "Play all (${f.videoCount})") { sheetFolder = null; onPlayFolder(f) }
+                VideoSheetRow(Icons.Rounded.FolderOpen, "Open folder") { sheetFolder = null; onOpenFolder(f) }
+                VideoSheetRow(Icons.Rounded.VisibilityOff, "Hide from scan list") { sheetFolder = null; onHideFolder(f) }
+                VideoSheetRow(Icons.Rounded.Info, "Properties") { sheetFolder = null; propsFolder = f }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }
     }
 
     propsFolder?.let { f ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { propsFolder = null },
             title = { Text("Folder details") },
             text = {
@@ -359,7 +360,7 @@ fun FoldersTabContent(
     }
     if (folders.isEmpty()) {
         EmptyStateView(
-            icon = Icons.Default.Folder,
+            icon = Icons.Rounded.Folder,
             title = "No folders yet",
             subtitle = "Grant video permission, pick a folder via SAF, or refresh MediaStore.",
             primaryLabel = "Choose folder",
@@ -391,16 +392,16 @@ fun FoldersTabContent(
                     modifier = Modifier.clip(RoundedCornerShape(999.dp)).springClickable(0.93f, onOpenHistory),
                 ) {
                     Icon(
-                        Icons.Default.Schedule,
+                        Icons.Rounded.Schedule,
                         contentDescription = "History",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).size(18.dp),
                     )
                 }
-                QuickActionCapsule(Icons.Default.Delete, "Trash", Color(0xFFEF4444), onOpenTrash)
-                QuickActionCapsule(Icons.Default.VideoLibrary, "All Videos", MaterialTheme.colorScheme.primary, onOpenAllVideos)
-                QuickActionCapsule(Icons.Default.Lock, "Vault", Color(0xFF14B8A6), onOpenVault)
-                QuickActionCapsule(Icons.Default.Build, "Tools", Color(0xFF8B5CF6), onOpenTools)
+                QuickActionCapsule(Icons.Rounded.Delete, "Trash", Color(0xFFEF4444), onOpenTrash)
+                QuickActionCapsule(Icons.Rounded.VideoLibrary, "All Videos", MaterialTheme.colorScheme.primary, onOpenAllVideos)
+                QuickActionCapsule(Icons.Rounded.Lock, "Vault", Color(0xFF14B8A6), onOpenVault)
+                QuickActionCapsule(Icons.Rounded.Build, "Tools", Color(0xFF8B5CF6), onOpenTools)
             }
         }
 
@@ -428,7 +429,7 @@ fun FoldersTabContent(
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 10.dp),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
                                     Spacer(Modifier.width(3.dp))
                                     Text(Formatters.formatDuration(h.durationMs), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                 }
@@ -457,11 +458,11 @@ fun FoldersTabContent(
                 verticalAlignment = Alignment.Top,
             ) {
                 if (showNetworkTools) {
-                    ToolShortcutTile(Icons.Default.Language, "Stream", Color(0xFF3B82F6), Modifier.weight(1f), onOpenNetworkStream)
-                    ToolShortcutTile(Icons.Default.Download, "Downloader", Color(0xFF22C55E), Modifier.weight(1f), onOpenDownloader)
+                    ToolShortcutTile(Icons.Rounded.Language, "Stream", Color(0xFF3B82F6), Modifier.weight(1f), onOpenNetworkStream)
+                    ToolShortcutTile(Icons.Rounded.Download, "Downloader", Color(0xFF22C55E), Modifier.weight(1f), onOpenDownloader)
                 }
-                ToolShortcutTile(Icons.Default.SaveAlt, "Status Saver", Color(0xFF10B981), Modifier.weight(1f), onOpenStatusSaver)
-                ToolShortcutTile(Icons.Default.Cast, "Cast", Color(0xFFF59E0B), Modifier.weight(1f), onOpenCast)
+                ToolShortcutTile(Icons.Rounded.SaveAlt, "Status Saver", Color(0xFF10B981), Modifier.weight(1f), onOpenStatusSaver)
+                ToolShortcutTile(Icons.Rounded.Cast, "Cast", Color(0xFFF59E0B), Modifier.weight(1f), onOpenCast)
             }
         }
 
@@ -480,7 +481,7 @@ fun FoldersTabContent(
                 )
                 Box {
                     IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.SwapVert, contentDescription = "Sort folders", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.SwapVert, contentDescription = "Sort folders", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                     }
                     DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
                         listOf("Date" to 0, "Name" to 1, "Count" to 2, "Size" to 3).forEach { (lbl, idx) ->
@@ -576,7 +577,7 @@ fun FoldersTabContent(
                 }
                 IconButton(onClick = { sheetFolder = folder }) {
                     Icon(
-                        Icons.Default.MoreVert,
+                        Icons.Rounded.MoreVert,
                         contentDescription = "Folder menu",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         modifier = Modifier.size(20.dp),
@@ -590,7 +591,7 @@ fun FoldersTabContent(
                 onClick = { safLauncher.launch(null) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Add folder via SAF")
             }
@@ -687,23 +688,23 @@ fun VideosTabContent(
             Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
                 Text(v.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 8.dp))
                 HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                VideoSheetRow(Icons.Default.PlayArrow, "Play") { sheetVideo = null; onPlayVideo(v) }
-                VideoSheetRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next") { sheetVideo = null; onPlayNext(v) }
-                VideoSheetRow(Icons.Default.Add, "Add to queue") { sheetVideo = null; onAddToQueue(v) }
-                VideoSheetRow(if (v.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (v.isFavorite) "Remove favorite" else "Favorite") { sheetVideo = null; onToggleFavorite(v) }
-                VideoSheetRow(Icons.Default.Lock, "Lock in Private Vault") { sheetVideo = null; onHideToVault(v) }
-                VideoSheetRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Add to playlist") { sheetVideo = null; playlistPickerVideo = v }
-                VideoSheetRow(Icons.Default.Share, "Share") { sheetVideo = null; onShareVideo(v) }
-                VideoSheetRow(Icons.Default.Edit, "Rename") { sheetVideo = null; renameTargetVideo = v; renameDraft = v.displayName }
-                VideoSheetRow(Icons.Default.Delete, "Move to Trash", isDestructive = true) { sheetVideo = null; onMoveToTrash(v) }
-                VideoSheetRow(Icons.Default.Info, "Properties") { sheetVideo = null; propertiesVideo = v }
+                VideoSheetRow(Icons.Rounded.PlayArrow, "Play") { sheetVideo = null; onPlayVideo(v) }
+                VideoSheetRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { sheetVideo = null; onPlayNext(v) }
+                VideoSheetRow(Icons.Rounded.Add, "Add to queue") { sheetVideo = null; onAddToQueue(v) }
+                VideoSheetRow(if (v.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (v.isFavorite) "Remove favorite" else "Favorite") { sheetVideo = null; onToggleFavorite(v) }
+                VideoSheetRow(Icons.Rounded.Lock, "Lock in Private Vault") { sheetVideo = null; onHideToVault(v) }
+                VideoSheetRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Add to playlist") { sheetVideo = null; playlistPickerVideo = v }
+                VideoSheetRow(Icons.Rounded.Share, "Share") { sheetVideo = null; onShareVideo(v) }
+                VideoSheetRow(Icons.Rounded.Edit, "Rename") { sheetVideo = null; renameTargetVideo = v; renameDraft = v.displayName }
+                VideoSheetRow(Icons.Rounded.Delete, "Move to Trash", isDestructive = true) { sheetVideo = null; onMoveToTrash(v) }
+                VideoSheetRow(Icons.Rounded.Info, "Properties") { sheetVideo = null; propertiesVideo = v }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }
     }
 
     renameTargetVideo?.let { v ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { renameTargetVideo = null },
             title = { Text("Rename video") },
             text = {
@@ -730,7 +731,7 @@ fun VideosTabContent(
     }
 
     propertiesVideo?.let { v ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { propertiesVideo = null },
             title = { Text("Details") },
             text = {
@@ -749,7 +750,7 @@ fun VideosTabContent(
     }
 
     playlistPickerVideo?.let { v ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { playlistPickerVideo = null },
             title = { Text("Add to playlist") },
             text = {
@@ -762,7 +763,7 @@ fun VideosTabContent(
                                 onClick = { onAddToPlaylist(pl.id, v); playlistPickerVideo = null },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null)
+                                Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(pl.name, modifier = Modifier.weight(1f))
                             }
@@ -798,7 +799,7 @@ fun VideosTabContent(
                     trailingIcon = if (selected) {
                         {
                             Icon(
-                                if (sortAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                                if (sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
                                 contentDescription = null,
                                 modifier = Modifier.size(13.dp),
                             )
@@ -813,7 +814,7 @@ fun VideosTabContent(
         }
         if (videos.isEmpty()) {
             EmptyStateView(
-                icon = Icons.Default.VideoLibrary,
+                icon = Icons.Rounded.VideoLibrary,
                 title = "No videos found",
                 subtitle = "Grant video permission or add a folder via SAF.",
                 primaryLabel = "Refresh",
@@ -834,7 +835,7 @@ fun VideosTabContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 IconButton(onClick = { onSelectionChanged(setOf(videos.first().contentUri)) }, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.SelectAll, contentDescription = "Select", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.SelectAll, contentDescription = "Select", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -971,7 +972,7 @@ private fun VideoListRow(
     ) {
         if (selectionMode) {
             Icon(
-                if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                 contentDescription = null,
                 tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = 8.dp).size(22.dp),
@@ -1035,13 +1036,13 @@ private fun VideoListRow(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (video.isFavorite) {
-                    Icon(Icons.Default.Favorite, contentDescription = "Favorite", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
+                    Icon(Icons.Rounded.Favorite, contentDescription = "Favorite", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
                 }
             }
         }
         if (!selectionMode) {
             IconButton(onClick = onMoreClick) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -1074,7 +1075,7 @@ private fun VideoFullTitleCard(
                 ContainerSizedThumbnail(video.contentUri, null, Modifier.fillMaxSize())
                 if (selectionMode) {
                     Icon(
-                        if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                        if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp),
@@ -1100,7 +1101,7 @@ private fun VideoFullTitleCard(
                 }
                 if (!selectionMode) {
                     IconButton(onClick = onMoreClick) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -1143,13 +1144,13 @@ private fun VideoGridCard(
             ContainerSizedThumbnail(video.contentUri, null, Modifier.fillMaxSize())
             if (selectionMode) {
                 Icon(
-                    if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                    if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                     contentDescription = null,
                     tint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),
                 )
             } else if (video.isFavorite) {
-                Icon(Icons.Default.Favorite, contentDescription = "Favorite", tint = Color(0xFFF87171), modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(14.dp))
+                Icon(Icons.Rounded.Favorite, contentDescription = "Favorite", tint = Color(0xFFF87171), modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(14.dp))
             }
             if (resTag != null) {
                 MediaBadgePill(
@@ -1183,7 +1184,7 @@ private fun VideoGridCard(
             }
             if (!selectionMode) {
                 IconButton(onClick = onMoreClick, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "More", modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "More", modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -1204,7 +1205,7 @@ fun PlaylistsTabContent(
     var pendingDelete by remember { mutableStateOf<PlaylistEntity?>(null) }
 
     if (showCreate) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showCreate = false },
             title = { Text("New playlist") },
             text = {
@@ -1228,7 +1229,7 @@ fun PlaylistsTabContent(
     }
 
     pendingDelete?.let { pl ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Delete '${pl.name}'?") },
             text = { Text("Playlist entries will be removed. Original video files stay untouched.") },
@@ -1255,14 +1256,14 @@ fun PlaylistsTabContent(
                             modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.errorContainer),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Favorites", style = MaterialTheme.typography.titleMedium)
                             Text("$favoritesCount ${if (favoritesCount == 1) "video" else "videos"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                     }
                 }
             }
@@ -1280,12 +1281,12 @@ fun PlaylistsTabContent(
                         modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                     Spacer(Modifier.width(12.dp))
                     Text(pl.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     IconButton(onClick = { pendingDelete = pl }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -1297,7 +1298,7 @@ fun PlaylistsTabContent(
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(HdSpacing.md).pressScale(0.92f),
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Create playlist")
+            Icon(Icons.Rounded.Add, contentDescription = "Create playlist")
         }
     }
 }
@@ -1320,7 +1321,7 @@ fun PlaylistDetailScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     if (showRename) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showRename = false },
             title = { Text("Rename playlist") },
             text = {
@@ -1338,7 +1339,7 @@ fun PlaylistDetailScreen(
         )
     }
     if (showDeleteConfirm) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Delete '$title'?") },
             text = { Text("Your original video files will not be deleted.") },
@@ -1355,15 +1356,15 @@ fun PlaylistDetailScreen(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back")
                     }
                 },
                 actions = {
                     IconButton(onClick = { renameText = title; showRename = true }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Rename playlist")
+                        Icon(Icons.Rounded.Edit, contentDescription = "Rename playlist")
                     }
                     IconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete playlist")
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete playlist")
                     }
                 },
             )
@@ -1371,15 +1372,15 @@ fun PlaylistDetailScreen(
     ) { padding ->
         if (entries.isEmpty()) {
             EmptyStateView(
-                icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                 title = "Playlist is empty",
                 subtitle = "Add videos from the Library using the menu icon → 'Add to playlist'.",
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.padding(padding).rubberBand(),
             )
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).rubberBand(),
             contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -1389,7 +1390,7 @@ fun PlaylistDetailScreen(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Play (${entries.size})")
                 }
@@ -1408,13 +1409,13 @@ fun PlaylistDetailScreen(
                     Spacer(Modifier.width(12.dp))
                     Text(entry.displayName, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     IconButton(onClick = { onMoveEntry(idx, idx - 1) }, enabled = idx > 0, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move up", modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = { onMoveEntry(idx, idx + 1) }, enabled = idx < entries.lastIndex, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move down", modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = { onRemoveEntry(entry.contentUri) }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.RemoveCircleOutline, contentDescription = "Remove from playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Remove from playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -1432,7 +1433,7 @@ fun HistoryTabContent(
     var confirmClear by remember { mutableStateOf(false) }
 
     if (confirmClear) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("Clear history?") },
             text = { Text("Saved resume positions will be cleared. Video files are untouched.") },
@@ -1445,7 +1446,7 @@ fun HistoryTabContent(
 
     if (history.isEmpty()) {
         EmptyStateView(
-            icon = Icons.Default.History,
+            icon = Icons.Rounded.History,
             title = "Nothing watched yet",
             subtitle = "Played videos appear here so you can pick up where you left off.",
         )
@@ -1544,7 +1545,7 @@ private fun HistoryCard(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(3.dp))
                     Text(
                         Formatters.formatDuration(entry.durationMs),
@@ -1574,7 +1575,7 @@ private fun HistoryCard(
                     .clickable { onRemove(entry.contentUri) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(Icons.Rounded.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(14.dp))
             }
         }
         Spacer(Modifier.height(5.dp))

@@ -1,6 +1,8 @@
 package com.hdplayer.app.ui
 
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import com.hdplayer.core.ui.components.HdAlertDialog
+import com.hdplayer.core.ui.components.rubberBand
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import com.hdplayer.core.ui.components.HdNavBar
 import android.Manifest
 import android.content.Intent
@@ -44,37 +46,36 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.SaveAlt
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -177,7 +178,7 @@ fun MusicTabContent(
     var pickerTrack by remember { mutableStateOf<AudioItem?>(null) }
 
     if (showCreatePlaylist) {
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { showCreatePlaylist = false },
             title = { Text("New music playlist") },
             text = {
@@ -201,7 +202,7 @@ fun MusicTabContent(
     }
 
     pickerTrack?.let { t ->
-        AlertDialog(
+        HdAlertDialog(
             onDismissRequest = { pickerTrack = null },
             title = { Text("Add to music playlist") },
             text = {
@@ -214,7 +215,7 @@ fun MusicTabContent(
                                 onClick = { onAddTrackToPlaylist(pl.id, t); pickerTrack = null },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null)
+                                Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(pl.name, modifier = Modifier.weight(1f))
                             }
@@ -253,7 +254,7 @@ fun MusicTabContent(
         if (subTab == 4) {
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
                     OutlinedButton(
@@ -261,26 +262,26 @@ fun MusicTabContent(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("New music playlist")
                     }
                 }
                 if (audioPlaylists.isEmpty()) {
                     item {
-                        EmptyStateView(Icons.AutoMirrored.Filled.PlaylistPlay, "No music playlists yet", "Create one above to group songs separately from videos.")
+                        EmptyStateView(Icons.AutoMirrored.Rounded.PlaylistPlay, "No music playlists yet", "Create one above to group songs separately from videos.")
                     }
                 } else {
                     items(audioPlaylists, key = { it.id }) { pl ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { onOpenPlaylist(pl) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                            modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { onOpenPlaylist(pl) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(12.dp))
                             Text(pl.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             IconButton(onClick = { onDeletePlaylist(pl.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -291,7 +292,7 @@ fun MusicTabContent(
 
         if (tracks.isEmpty()) {
             EmptyStateView(
-                icon = Icons.Default.MusicNote,
+                icon = Icons.Rounded.MusicNote,
                 title = "No music found",
                 subtitle = "Grant audio permission to index local songs, folders, artists, and albums.",
                 primaryLabel = "Allow audio access",
@@ -306,7 +307,7 @@ fun MusicTabContent(
         if (currentGroup != null) {
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
                     Row(
@@ -314,7 +315,7 @@ fun MusicTabContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TextButton(onClick = { activeGroup = null }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBackIos, null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(currentGroup.first)
                         }
@@ -341,17 +342,17 @@ fun MusicTabContent(
                     }.entries.sortedBy { it.key.lowercase() }
                 }
                 val icon = when (subTab) {
-                    1 -> Icons.Default.Folder
-                    2 -> Icons.Default.Person
-                    else -> Icons.Default.Album
+                    1 -> Icons.Rounded.Folder
+                    2 -> Icons.Rounded.Person
+                    else -> Icons.Rounded.Album
                 }
                 LazyColumn(
                     contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(grouped, key = { it.key }) { (groupName, groupTracks) ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { activeGroup = groupName to groupTracks }.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { activeGroup = groupName to groupTracks }.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
@@ -365,7 +366,7 @@ fun MusicTabContent(
                                 Text(groupName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${groupTracks.size} ${if (groupTracks.size == 1) "track" else "tracks"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                         }
                     }
                 }
@@ -373,7 +374,7 @@ fun MusicTabContent(
             else -> {
                 LazyColumn(
                     contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
                         Row(
@@ -383,7 +384,7 @@ fun MusicTabContent(
                         ) {
                             Text("${tracks.size} tracks", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedButton(onClick = { onPlayTrack(tracks.first(), tracks) }, shape = RoundedCornerShape(999.dp)) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("Play all")
                             }
@@ -406,7 +407,7 @@ private fun MusicTrackRow(track: AudioItem, onPlay: () -> Unit, onAddToPlaylist:
         ImageRequest.Builder(ctx).data(Uri.parse(track.albumArtUri)).size(128, 128).precision(Precision.INEXACT).crossfade(150).build()
     }
     Row(
-        modifier = Modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onPlay).padding(start = 8.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onPlay).padding(start = 8.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -419,7 +420,7 @@ private fun MusicTrackRow(track: AudioItem, onPlay: () -> Unit, onAddToPlaylist:
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            Icon(Icons.Default.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f), modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f), modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -428,7 +429,7 @@ private fun MusicTrackRow(track: AudioItem, onPlay: () -> Unit, onAddToPlaylist:
         }
         Text(Formatters.formatDuration(track.durationMs), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         IconButton(onClick = onAddToPlaylist, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = "Add to playlist", modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = "Add to playlist", modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -513,7 +514,7 @@ fun AudioPlayerScreen(
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(if (active) Icons.Default.PlayArrow else Icons.Default.MusicNote, null, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            Icon(if (active) Icons.Rounded.PlayArrow else Icons.Rounded.MusicNote, null, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -547,11 +548,11 @@ fun AudioPlayerScreen(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = { Text("Now playing") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
                 actions = {
-                    IconButton(onClick = { showQueueSheet = true }) { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = "Queue") }
-                    IconButton(onClick = onOpenEqualizer) { Icon(Icons.Default.Equalizer, contentDescription = "Equalizer") }
+                    IconButton(onClick = { showQueueSheet = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = "Queue") }
+                    IconButton(onClick = onOpenEqualizer) { Icon(Icons.Rounded.Equalizer, contentDescription = "Equalizer") }
                 },
             )
         }
@@ -559,7 +560,7 @@ fun AudioPlayerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).rubberBand()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = HdSpacing.xl, vertical = HdSpacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -646,7 +647,7 @@ fun AudioPlayerScreen(
                         accentColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(204.dp),
                         centerContent = {
-                            Icon(Icons.Default.MusicNote, contentDescription = null, modifier = Modifier.size(50.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(50.dp), tint = MaterialTheme.colorScheme.primary)
                         },
                     )
                 }
@@ -676,7 +677,7 @@ fun AudioPlayerScreen(
                     border = null,
                     shape = RoundedCornerShape(999.dp),
                     colors = chipColors,
-                    leadingIcon = { Icon(Icons.Default.Speed, null, modifier = Modifier.size(15.dp)) },
+                    leadingIcon = { Icon(Icons.Rounded.Speed, null, modifier = Modifier.size(15.dp)) },
                     label = { Text("${"%.2f".format(audioSpeed).trimEnd('0').trimEnd('.')}×") },
                 )
                 FilterChip(
@@ -697,7 +698,7 @@ fun AudioPlayerScreen(
                     border = null,
                     shape = RoundedCornerShape(999.dp),
                     colors = chipColors,
-                    leadingIcon = { Icon(Icons.Default.Subtitles, null, modifier = Modifier.size(15.dp)) },
+                    leadingIcon = { Icon(Icons.Rounded.Subtitles, null, modifier = Modifier.size(15.dp)) },
                     label = { Text("Lyrics") },
                 )
                 FilterChip(
@@ -706,7 +707,7 @@ fun AudioPlayerScreen(
                     border = null,
                     shape = RoundedCornerShape(999.dp),
                     colors = chipColors,
-                    leadingIcon = { Icon(Icons.Default.Shuffle, null, modifier = Modifier.size(15.dp)) },
+                    leadingIcon = { Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(15.dp)) },
                     label = { Text("Shuffle") },
                 )
                 FilterChip(
@@ -716,7 +717,7 @@ fun AudioPlayerScreen(
                     shape = RoundedCornerShape(999.dp),
                     colors = chipColors,
                     leadingIcon = {
-                        Icon(if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, null, modifier = Modifier.size(15.dp))
+                        Icon(if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null, modifier = Modifier.size(15.dp))
                     },
                     label = { Text(when (repeatMode) { 1 -> "One"; 2 -> "All"; else -> "Off" }) },
                 )
@@ -735,10 +736,10 @@ fun AudioPlayerScreen(
             // XPlayer layout_music_play transport row: [-10s | Prev | Play/Pause | Next | +10s]
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconButton(onClick = { player?.let { it.seekTo((it.currentPosition - 10_000L).coerceAtLeast(0L)) } }) {
-                    Icon(Icons.Default.Replay10, contentDescription = "Back 10s", modifier = Modifier.size(26.dp))
+                    Icon(Icons.Rounded.Replay10, contentDescription = "Back 10s", modifier = Modifier.size(26.dp))
                 }
                 IconButton(onClick = { onSwitchTrack(PlaybackQueue.currentIndex - 1) }) {
-                    Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(32.dp))
                 }
                 Box(
                     modifier = Modifier.size(66.dp).pressScale(0.91f).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
@@ -749,10 +750,10 @@ fun AudioPlayerScreen(
                     AnimatedPlayPauseIcon(isPlaying = isPlaying, tint = MaterialTheme.colorScheme.onPrimary, size = 34.dp)
                 }
                 IconButton(onClick = { onSwitchTrack(PlaybackQueue.currentIndex + 1) }) {
-                    Icon(Icons.Default.SkipNext, contentDescription = "Next", modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", modifier = Modifier.size(32.dp))
                 }
                 IconButton(onClick = { player?.let { it.seekTo((it.currentPosition + 10_000L).coerceAtMost(durMs.coerceAtLeast(0L))) } }) {
-                    Icon(Icons.Default.Forward10, contentDescription = "Forward 10s", modifier = Modifier.size(26.dp))
+                    Icon(Icons.Rounded.Forward10, contentDescription = "Forward 10s", modifier = Modifier.size(26.dp))
                 }
             }
         }
@@ -778,13 +779,13 @@ fun ToolsHubScreen(
             HdNavBar(
                 title = { Text("Tools") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md),
+            modifier = Modifier.fillMaxSize().padding(padding).rubberBand().verticalScroll(rememberScrollState()).padding(HdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
         ) {
             Surface(
@@ -804,29 +805,29 @@ fun ToolsHubScreen(
             SectionHeader("Local & storage tools")
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
-                    ToolRow(Icons.Default.CleaningServices, "Duplicate & large videos", "Partial SHA-256 hash scan (offline)", null, onOpenCleaner)
+                    ToolRow(Icons.Rounded.CleaningServices, "Duplicate & large videos", "Partial SHA-256 hash scan (offline)", null, onOpenCleaner)
                     ToolDivider()
-                    ToolRow(Icons.Default.Usb, "USB / OTG folder (SAF)", "Open mounted external drive via Android SAF", "SAF", onPickUsbSaf)
+                    ToolRow(Icons.Rounded.Usb, "USB / OTG folder (SAF)", "Open mounted external drive via Android SAF", "SAF", onPickUsbSaf)
                     ToolDivider()
-                    ToolRow(Icons.Default.SaveAlt, "Status Saver (SAF)", "Lawful user-picked folder preview & save", "SAF", onOpenStatusSaver)
+                    ToolRow(Icons.Rounded.SaveAlt, "Status Saver (SAF)", "Lawful user-picked folder preview & save", "SAF", onOpenStatusSaver)
                     ToolDivider()
-                    ToolRow(Icons.Default.Cast, "Cast screen to TV", "Mirror to a TV or Cast device on your Wi-Fi", null, onOpenCast)
+                    ToolRow(Icons.Rounded.Cast, "Cast screen to TV", "Mirror to a TV or Cast device on your Wi-Fi", null, onOpenCast)
                 }
             }
             if (networkEnabled) {
                 SectionHeader("Network (direct flavor)")
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
-                        ToolRow(Icons.Default.Language, "Network stream", "HTTPS, HLS (.m3u8), DASH (.mpd), RTSP", null, onOpenNetworkStream)
+                        ToolRow(Icons.Rounded.Language, "Network stream", "HTTPS, HLS (.m3u8), DASH (.mpd), RTSP", null, onOpenNetworkStream)
                         ToolDivider()
-                        ToolRow(Icons.Default.Download, "Direct media downloader", "User-entered HTTPS direct media links", null, onOpenDownloader)
+                        ToolRow(Icons.Rounded.Download, "Direct media downloader", "User-entered HTTPS direct media links", null, onOpenDownloader)
                     }
                 }
             }
             SectionHeader("Support")
             Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
-                    ToolRow(Icons.AutoMirrored.Filled.HelpOutline, "Help, FAQ & limitations", "Codecs, privacy, SAF, updates", null, onOpenHelp)
+                    ToolRow(Icons.AutoMirrored.Rounded.HelpOutline, "Help, FAQ & limitations", "Codecs, privacy, SAF, updates", null, onOpenHelp)
                 }
             }
         }
@@ -848,7 +849,7 @@ private fun ToolRow(icon: ImageVector, title: String, subtitle: String, badge: S
             }
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
 
@@ -894,12 +895,12 @@ fun DuplicateCleanerScreen(
             HdNavBar(
                 title = { Text("HD Player Cleaner") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).rubberBand()) {
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                 shape = RoundedCornerShape(16.dp),
@@ -955,7 +956,7 @@ fun DuplicateCleanerScreen(
             } else if (mode == 0) {
                 if (duplicateGroups.isEmpty()) {
                     EmptyStateView(
-                        icon = Icons.Default.CleaningServices,
+                        icon = Icons.Rounded.CleaningServices,
                         title = "No duplicate videos found",
                         subtitle = "Checked size, duration, and head/mid/tail SHA-256 samples.",
                         primaryLabel = "Scan again",
@@ -997,11 +998,11 @@ fun DuplicateCleanerScreen(
                 }
             } else if (mode == 1) {
                 if (watchedVideos.isEmpty()) {
-                    EmptyStateView(Icons.Default.CleaningServices, "No watched videos found", "Videos you finish watching appear here for quick cleanup.")
+                    EmptyStateView(Icons.Rounded.CleaningServices, "No watched videos found", "Videos you finish watching appear here for quick cleanup.")
                 } else {
                     LazyColumn(contentPadding = PaddingValues(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(watchedVideos, key = { it.contentUri }) { v ->
-                            Row(modifier = Modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(10.dp)).clickable { onPlayVideo(v) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(modifier = Modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { onPlayVideo(v) }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier.width(64.dp).height(38.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                     contentAlignment = Alignment.Center,
@@ -1033,11 +1034,11 @@ fun DuplicateCleanerScreen(
                     }
                 }
                 if (largeVideos.isEmpty()) {
-                    EmptyStateView(Icons.Default.CleaningServices, "No videos over $minLargeMb MB", "Lower the threshold to inspect smaller files.")
+                    EmptyStateView(Icons.Rounded.CleaningServices, "No videos over $minLargeMb MB", "Lower the threshold to inspect smaller files.")
                 } else {
                     LazyColumn(contentPadding = PaddingValues(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(largeVideos, key = { it.contentUri }) { v ->
-                            Row(modifier = Modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(10.dp)).clickable { onPlayVideo(v) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(modifier = Modifier.fillMaxWidth().pressScale(0.97f).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { onPlayVideo(v) }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier.width(64.dp).height(38.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                     contentAlignment = Alignment.Center,
@@ -1076,12 +1077,12 @@ fun NetworkStreamScreen(
             HdNavBar(
                 title = { Text("Network stream") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).rubberBand().imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 "Supported: HTTPS (MP4, WebM, MKV, HLS .m3u8, DASH .mpd) and RTSP. HD Player never reads your clipboard silently.",
                 style = MaterialTheme.typography.bodySmall,
@@ -1127,7 +1128,7 @@ fun NetworkStreamScreen(
                         },
                     ) {
                         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.PlayArrow, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(savedUrl, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         }
@@ -1160,33 +1161,33 @@ fun StatusSaverScreen(
             HdNavBar(
                 title = { Text("Status Saver (SAF)") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
         if (items.isEmpty()) {
             EmptyStateView(
-                icon = Icons.Default.FolderOpen,
+                icon = Icons.Rounded.FolderOpen,
                 title = "Select an authorized folder",
                 subtitle = "Choose the Status folder manually via Android SAF (no all-files access or hidden package scraping).",
                 primaryLabel = "Choose folder",
                 onPrimary = { launcher.launch(null) },
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.padding(padding).rubberBand(),
             )
             return@Scaffold
         }
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).rubberBand(), contentPadding = PaddingValues(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 OutlinedButton(onClick = { launcher.launch(null) }, modifier = Modifier.fillMaxWidth()) { Text("Change folder") }
             }
             items(items, key = { it.uriString }) { item ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { if (item.isVideo) onPreviewVideo(item) }.padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { if (item.isVideo) onPreviewVideo(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(modifier = Modifier.size(52.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                        Icon(if (item.isVideo) Icons.Default.PlayArrow else Icons.Default.Image, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                        Icon(if (item.isVideo) Icons.Rounded.PlayArrow else Icons.Rounded.Image, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                         ContainerSizedThumbnail(item.uriString, null, Modifier.fillMaxSize())
                     }
                     Spacer(Modifier.width(12.dp))
@@ -1221,12 +1222,12 @@ fun DirectDownloaderScreen(
             HdNavBar(
                 title = { Text("Direct downloader") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).rubberBand().imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 "Saves lawful, user-authorized direct HTTPS media URLs into Download/HD Player. Zero DRM bypass, zero third-party site scraping.",
                 style = MaterialTheme.typography.bodySmall,
@@ -1279,12 +1280,12 @@ fun HelpFaqScreen(onBack: () -> Unit) {
             HdNavBar(
                 title = { Text("Help & FAQ") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).rubberBand().verticalScroll(rememberScrollState()).padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FaqCard("Which formats play in v1?", "MP4, WebM, MKV, 3GP, TS, WAV, MP3, OGG, FLAC via Media3 + MediaCodec, plus HTTPS/HLS/DASH/RTSP streams in the direct flavor. WMV/ASF, RMVB, MPEG-2/VC-1, and complex styled ASS/PGS need optional native decoders.")
             FaqCard("How does Private Vault work?", "Files are encrypted in app-private storage using chunked AES-256-GCM with an Android Keystore master key and decrypted strictly in memory. Screenshots are blocked via FLAG_SECURE. On Android 7–10, remove original gallery files manually via SAF/file manager if desired.")
             FaqCard("Why are AI subtitles, OpenSubtitles, and Cast marked blocked?", "Those require external API keys, paid cloud ASR/translation services, Google Cast App IDs, or proprietary licensing (AirPlay). HD Player never fakes unconfigured integrations.")
