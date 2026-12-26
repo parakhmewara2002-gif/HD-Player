@@ -1,0 +1,857 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:buildKotlinToolingMetadata
+> Task :core:common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:common:processResources NO-SOURCE
+> Task :core:subtitles:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:common:compileKotlin
+> Task :core:subtitles:compileKotlin
+> Task :core:subtitles:compileJava NO-SOURCE
+> Task :core:common:compileJava NO-SOURCE
+> Task :core:common:classes UP-TO-DATE
+> Task :core:common:jar
+> Task :core:subtitles:processResources NO-SOURCE
+> Task :core:subtitles:classes UP-TO-DATE
+> Task :core:subtitles:jar
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDirectSmoothBuild UP-TO-DATE
+> Task :app:generateDirectSmoothBuildConfig
+> Task :nextlib-media3ext:ffmpegSetup
+> Task :nextlib-media3ext:preBuild
+> Task :nextlib-media3ext:preDebugBuild
+> Task :nextlib-media3ext:writeDebugAarMetadata
+> Task :core:database:preBuild UP-TO-DATE
+> Task :core:database:preDebugBuild UP-TO-DATE
+> Task :core:database:writeDebugAarMetadata
+> Task :core:media-index:preBuild UP-TO-DATE
+> Task :core:media-index:preDebugBuild UP-TO-DATE
+> Task :core:media-index:writeDebugAarMetadata
+> Task :core:player:preBuild UP-TO-DATE
+> Task :core:player:preDebugBuild UP-TO-DATE
+> Task :core:player:writeDebugAarMetadata
+> Task :core:preferences:preBuild UP-TO-DATE
+> Task :core:preferences:preDebugBuild UP-TO-DATE
+> Task :core:preferences:writeDebugAarMetadata
+> Task :core:security:preBuild UP-TO-DATE
+> Task :core:security:preDebugBuild UP-TO-DATE
+> Task :core:security:writeDebugAarMetadata
+> Task :core:ui:preBuild UP-TO-DATE
+> Task :core:ui:preDebugBuild UP-TO-DATE
+> Task :core:ui:writeDebugAarMetadata
+> Task :feature:updater:preBuild UP-TO-DATE
+> Task :feature:updater:preDebugBuild UP-TO-DATE
+> Task :feature:updater:writeDebugAarMetadata
+> Task :app:checkDirectSmoothAarMetadata
+> Task :app:generateDirectSmoothResValues
+> Task :nextlib-media3ext:generateDebugResValues
+> Task :nextlib-media3ext:generateDebugResources
+> Task :nextlib-media3ext:packageDebugResources
+> Task :core:database:generateDebugResValues
+> Task :core:database:generateDebugResources
+> Task :core:database:packageDebugResources
+> Task :core:media-index:generateDebugResValues
+> Task :core:media-index:generateDebugResources
+> Task :core:media-index:packageDebugResources
+> Task :core:player:generateDebugResValues
+> Task :core:player:generateDebugResources
+> Task :core:player:packageDebugResources
+> Task :core:preferences:generateDebugResValues
+> Task :core:preferences:generateDebugResources
+> Task :core:preferences:packageDebugResources
+> Task :core:security:generateDebugResValues
+> Task :core:security:generateDebugResources
+> Task :core:security:packageDebugResources
+> Task :core:ui:generateDebugResValues
+> Task :core:ui:generateDebugResources
+> Task :core:ui:packageDebugResources
+> Task :feature:updater:generateDebugResValues
+> Task :feature:updater:generateDebugResources
+> Task :feature:updater:packageDebugResources
+> Task :app:mapDirectSmoothSourceSetPaths
+> Task :app:generateDirectSmoothResources
+> Task :app:packageDirectSmoothResources
+> Task :app:mergeDirectSmoothResources
+> Task :app:createDirectSmoothCompatibleScreenManifests
+> Task :app:extractDeepLinksDirectSmooth
+> Task :nextlib-media3ext:extractDeepLinksDebug
+> Task :app:parseDirectSmoothLocalResources
+> Task :nextlib-media3ext:processDebugManifest
+> Task :core:database:extractDeepLinksDebug
+> Task :core:database:processDebugManifest
+> Task :core:media-index:extractDeepLinksDebug
+> Task :core:media-index:processDebugManifest
+> Task :core:player:extractDeepLinksDebug
+> Task :core:preferences:extractDeepLinksDebug
+> Task :core:player:processDebugManifest
+> Task :core:preferences:processDebugManifest
+> Task :core:security:extractDeepLinksDebug
+> Task :core:security:processDebugManifest
+> Task :core:ui:extractDeepLinksDebug
+> Task :core:ui:processDebugManifest
+> Task :feature:updater:extractDeepLinksDebug
+> Task :feature:updater:processDebugManifest
+> Task :nextlib-media3ext:compileDebugLibraryResources
+> Task :app:processDirectSmoothMainManifest
+> Task :app:processDirectSmoothManifest
+> Task :app:processDirectSmoothManifestForPackage
+> Task :core:database:compileDebugLibraryResources
+> Task :nextlib-media3ext:parseDebugLocalResources
+> Task :core:database:parseDebugLocalResources
+> Task :nextlib-media3ext:generateDebugRFile
+> Task :core:database:generateDebugRFile
+> Task :core:media-index:compileDebugLibraryResources
+> Task :core:player:compileDebugLibraryResources
+> Task :core:media-index:parseDebugLocalResources
+> Task :core:player:parseDebugLocalResources
+> Task :core:player:generateDebugRFile
+> Task :core:media-index:generateDebugRFile
+> Task :core:preferences:compileDebugLibraryResources
+> Task :core:security:compileDebugLibraryResources
+> Task :core:preferences:parseDebugLocalResources
+> Task :core:security:parseDebugLocalResources
+> Task :core:preferences:generateDebugRFile
+> Task :core:security:generateDebugRFile
+> Task :core:ui:compileDebugLibraryResources
+> Task :feature:updater:compileDebugLibraryResources
+> Task :core:ui:parseDebugLocalResources
+> Task :feature:updater:parseDebugLocalResources
+> Task :core:ui:generateDebugRFile
+> Task :core:database:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :feature:updater:generateDebugRFile
+> Task :app:processDirectSmoothResources
+> Task :core:database:javaPreCompileDebug
+> Task :core:media-index:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:preferences:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:preferences:kspDebugKotlin
+> Task :core:database:kspDebugKotlin
+> Task :core:preferences:compileDebugKotlin
+> Task :core:preferences:javaPreCompileDebug
+> Task :core:database:compileDebugKotlin
+> Task :core:preferences:compileDebugJavaWithJavac
+> Task :core:database:compileDebugJavaWithJavac
+> Task :core:preferences:transformDebugClassesWithAsm
+> Task :core:database:transformDebugClassesWithAsm
+> Task :core:preferences:bundleLibCompileToJarDebug
+> Task :core:database:bundleLibCompileToJarDebug
+> Task :core:database:bundleLibRuntimeToJarDebug
+> Task :core:media-index:javaPreCompileDebug
+> Task :core:preferences:bundleLibRuntimeToJarDebug
+> Task :nextlib-media3ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:media-index:kspDebugKotlin
+> Task :nextlib-media3ext:compileDebugKotlin
+> Task :nextlib-media3ext:javaPreCompileDebug
+
+> Task :nextlib-media3ext:compileDebugJavaWithJavac
+warning: unknown enum constant MigrationStatus.STRICT
+  reason: class file for kotlin.annotations.jvm.MigrationStatus not found
+Note: /home/runner/work/HD-Player/HD-Player/nextlib-media3ext/src/main/java/io/github/anilbeesetti/nextlib/media3ext/ffdecoder/FfmpegAudioRenderer.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+
+> Task :nextlib-media3ext:bundleLibCompileToJarDebug
+> Task :nextlib-media3ext:bundleLibRuntimeToJarDebug
+> Task :core:player:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:security:kspDebugKotlin
+> Task :core:media-index:compileDebugKotlin
+> Task :core:media-index:compileDebugJavaWithJavac
+> Task :core:media-index:transformDebugClassesWithAsm
+> Task :core:media-index:bundleLibCompileToJarDebug
+> Task :core:security:javaPreCompileDebug
+> Task :core:player:javaPreCompileDebug
+> Task :core:ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:security:compileDebugKotlin
+> Task :core:security:compileDebugJavaWithJavac
+> Task :core:security:transformDebugClassesWithAsm
+> Task :core:security:bundleLibCompileToJarDebug
+> Task :core:player:kspDebugKotlin
+> Task :core:ui:compileDebugKotlin
+> Task :core:security:bundleLibRuntimeToJarDebug
+> Task :core:ui:javaPreCompileDebug
+> Task :core:ui:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:ui:bundleLibCompileToJarDebug
+> Task :core:ui:bundleLibRuntimeToJarDebug
+> Task :feature:updater:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :core:player:compileDebugKotlin
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlaybackService.kt:76:99 'constructor(): AviExtractor' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:10:8 'class Virtualizer : AudioEffect' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:159:30 'class Virtualizer : AudioEffect' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:269:19 'val strengthSupported: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:269:40 'fun setStrength(p0: Short): Unit' is deprecated. Deprecated in Java.
+
+> Task :core:player:compileDebugJavaWithJavac
+> Task :core:player:transformDebugClassesWithAsm
+> Task :core:player:bundleLibCompileToJarDebug
+> Task :feature:updater:javaPreCompileDebug
+> Task :app:javaPreCompileDirectSmooth
+> Task :app:extractProguardFiles
+> Task :core:media-index:bundleLibRuntimeToJarDebug
+> Task :core:player:bundleLibRuntimeToJarDebug
+> Task :nextlib-media3ext:processDebugJavaRes
+> Task :nextlib-media3ext:createFullJarDebug
+> Task :nextlib-media3ext:extractProguardFiles
+> Task :feature:updater:kspDebugKotlin
+> Task :nextlib-media3ext:generateDebugLintModel
+> Task :nextlib-media3ext:prepareLintJarForPublish
+> Task :core:database:processDebugJavaRes
+> Task :core:database:createFullJarDebug
+> Task :core:database:extractProguardFiles
+> Task :core:database:generateDebugLintModel
+> Task :core:database:prepareLintJarForPublish
+> Task :core:media-index:processDebugJavaRes
+> Task :core:media-index:createFullJarDebug
+> Task :core:media-index:extractProguardFiles
+> Task :core:preferences:processDebugJavaRes
+> Task :core:preferences:createFullJarDebug
+> Task :core:preferences:extractProguardFiles
+> Task :core:preferences:generateDebugLintModel
+> Task :core:preferences:prepareLintJarForPublish
+> Task :core:media-index:generateDebugLintModel
+> Task :core:media-index:prepareLintJarForPublish
+> Task :core:player:processDebugJavaRes
+> Task :core:player:createFullJarDebug
+> Task :core:player:extractProguardFiles
+> Task :core:security:processDebugJavaRes
+> Task :core:security:createFullJarDebug
+> Task :core:security:extractProguardFiles
+> Task :core:security:generateDebugLintModel
+> Task :core:security:prepareLintJarForPublish
+> Task :core:player:generateDebugLintModel
+> Task :core:player:prepareLintJarForPublish
+> Task :core:ui:processDebugJavaRes
+> Task :core:ui:createFullJarDebug
+> Task :core:ui:extractProguardFiles
+> Task :core:ui:generateDebugLintModel
+> Task :core:ui:prepareLintJarForPublish
+> Task :feature:updater:extractProguardFiles
+> Task :feature:updater:prepareLintJarForPublish
+> Task :feature:updater:mergeDebugJniLibFolders
+> Task :feature:updater:mergeDebugNativeLibs NO-SOURCE
+> Task :feature:updater:stripDebugDebugSymbols NO-SOURCE
+> Task :feature:updater:copyDebugJniLibsProjectAndLocalJars
+> Task :feature:updater:extractDeepLinksForAarDebug
+> Task :feature:updater:mergeDebugShaders
+> Task :feature:updater:compileDebugShaders NO-SOURCE
+> Task :feature:updater:generateDebugAssets UP-TO-DATE
+> Task :feature:updater:packageDebugAssets
+> Task :feature:updater:prepareDebugArtProfile
+> Task :core:media-index:mergeDebugJniLibFolders
+> Task :core:media-index:mergeDebugNativeLibs NO-SOURCE
+> Task :core:media-index:stripDebugDebugSymbols NO-SOURCE
+> Task :core:media-index:copyDebugJniLibsProjectAndLocalJars
+> Task :core:media-index:extractDebugAnnotations
+> Task :core:media-index:extractDeepLinksForAarDebug
+> Task :core:media-index:mergeDebugGeneratedProguardFiles
+> Task :core:media-index:mergeDebugConsumerProguardFiles
+> Task :core:media-index:mergeDebugShaders
+> Task :core:media-index:compileDebugShaders NO-SOURCE
+> Task :core:media-index:generateDebugAssets UP-TO-DATE
+> Task :core:media-index:packageDebugAssets
+> Task :core:media-index:prepareDebugArtProfile
+> Task :core:media-index:mergeDebugJavaResource
+> Task :core:media-index:syncDebugLibJars
+> Task :core:media-index:bundleDebugLocalLintAar
+> Task :core:player:mergeDebugJniLibFolders
+> Task :core:player:mergeDebugNativeLibs NO-SOURCE
+> Task :core:player:stripDebugDebugSymbols NO-SOURCE
+> Task :core:player:copyDebugJniLibsProjectAndLocalJars
+> Task :core:player:extractDebugAnnotations
+> Task :core:player:extractDeepLinksForAarDebug
+> Task :core:player:mergeDebugGeneratedProguardFiles
+> Task :core:player:mergeDebugConsumerProguardFiles
+> Task :core:player:mergeDebugShaders
+> Task :core:player:compileDebugShaders NO-SOURCE
+> Task :core:player:generateDebugAssets UP-TO-DATE
+> Task :core:player:packageDebugAssets
+> Task :core:player:prepareDebugArtProfile
+> Task :core:player:mergeDebugJavaResource
+> Task :core:player:syncDebugLibJars
+> Task :core:player:bundleDebugLocalLintAar
+> Task :core:security:mergeDebugJniLibFolders
+> Task :core:security:mergeDebugNativeLibs NO-SOURCE
+> Task :core:security:stripDebugDebugSymbols NO-SOURCE
+> Task :core:security:copyDebugJniLibsProjectAndLocalJars
+> Task :core:security:extractDebugAnnotations
+> Task :core:security:extractDeepLinksForAarDebug
+> Task :core:security:mergeDebugGeneratedProguardFiles
+> Task :core:security:mergeDebugConsumerProguardFiles
+> Task :core:security:mergeDebugShaders
+> Task :core:security:compileDebugShaders NO-SOURCE
+> Task :core:security:generateDebugAssets UP-TO-DATE
+> Task :core:security:packageDebugAssets
+> Task :core:security:prepareDebugArtProfile
+> Task :core:security:mergeDebugJavaResource
+> Task :core:security:syncDebugLibJars
+> Task :core:security:bundleDebugLocalLintAar
+> Task :core:ui:mergeDebugJniLibFolders
+> Task :core:ui:mergeDebugNativeLibs NO-SOURCE
+> Task :core:ui:stripDebugDebugSymbols NO-SOURCE
+> Task :core:ui:copyDebugJniLibsProjectAndLocalJars
+> Task :core:ui:extractDebugAnnotations
+> Task :core:ui:extractDeepLinksForAarDebug
+> Task :core:ui:mergeDebugGeneratedProguardFiles
+> Task :core:ui:mergeDebugConsumerProguardFiles
+> Task :core:ui:mergeDebugShaders
+> Task :core:ui:compileDebugShaders NO-SOURCE
+> Task :core:ui:generateDebugAssets UP-TO-DATE
+> Task :core:ui:packageDebugAssets
+> Task :core:ui:prepareDebugArtProfile
+> Task :core:ui:mergeDebugJavaResource
+> Task :core:ui:syncDebugLibJars
+> Task :core:ui:bundleDebugLocalLintAar
+> Task :core:preferences:mergeDebugJniLibFolders
+> Task :core:preferences:mergeDebugNativeLibs NO-SOURCE
+> Task :core:preferences:stripDebugDebugSymbols NO-SOURCE
+> Task :core:preferences:copyDebugJniLibsProjectAndLocalJars
+> Task :core:preferences:extractDebugAnnotations
+> Task :core:preferences:extractDeepLinksForAarDebug
+> Task :core:preferences:mergeDebugGeneratedProguardFiles
+> Task :core:preferences:mergeDebugConsumerProguardFiles
+> Task :core:preferences:mergeDebugShaders
+> Task :core:preferences:compileDebugShaders NO-SOURCE
+> Task :core:preferences:generateDebugAssets UP-TO-DATE
+> Task :core:preferences:packageDebugAssets
+> Task :core:preferences:prepareDebugArtProfile
+> Task :core:preferences:mergeDebugJavaResource
+> Task :core:preferences:syncDebugLibJars
+> Task :core:preferences:bundleDebugLocalLintAar
+> Task :core:database:mergeDebugJniLibFolders
+> Task :core:database:mergeDebugNativeLibs NO-SOURCE
+> Task :core:database:stripDebugDebugSymbols NO-SOURCE
+> Task :core:database:copyDebugJniLibsProjectAndLocalJars
+> Task :core:database:extractDebugAnnotations
+> Task :core:database:extractDeepLinksForAarDebug
+> Task :core:database:mergeDebugGeneratedProguardFiles
+> Task :core:database:mergeDebugConsumerProguardFiles
+> Task :core:database:mergeDebugShaders
+> Task :core:database:compileDebugShaders NO-SOURCE
+> Task :core:database:generateDebugAssets UP-TO-DATE
+> Task :core:database:packageDebugAssets
+> Task :core:database:prepareDebugArtProfile
+> Task :core:database:mergeDebugJavaResource
+> Task :core:database:syncDebugLibJars
+> Task :core:database:bundleDebugLocalLintAar
+> Task :feature:updater:compileDebugKotlin
+> Task :nextlib-media3ext:configureCMakeDebug[arm64-v8a]
+> Task :feature:updater:compileDebugJavaWithJavac
+> Task :feature:updater:transformDebugClassesWithAsm
+> Task :feature:updater:bundleLibCompileToJarDebug
+> Task :feature:updater:bundleLibRuntimeToJarDebug
+> Task :feature:updater:processDebugJavaRes
+> Task :feature:updater:createFullJarDebug
+> Task :feature:updater:generateDebugLintModel
+> Task :feature:updater:extractDebugAnnotations
+> Task :feature:updater:mergeDebugGeneratedProguardFiles
+> Task :feature:updater:mergeDebugConsumerProguardFiles
+> Task :feature:updater:mergeDebugJavaResource
+> Task :feature:updater:syncDebugLibJars
+> Task :feature:updater:bundleDebugLocalLintAar
+> Task :nextlib-media3ext:buildCMakeDebug[arm64-v8a]
+> Task :nextlib-media3ext:configureCMakeDebug[armeabi-v7a]
+> Task :nextlib-media3ext:buildCMakeDebug[armeabi-v7a]
+> Task :nextlib-media3ext:mergeDebugJniLibFolders
+> Task :nextlib-media3ext:mergeDebugNativeLibs
+> Task :nextlib-media3ext:stripDebugDebugSymbols
+> Task :nextlib-media3ext:copyDebugJniLibsProjectAndLocalJars
+> Task :nextlib-media3ext:extractDebugAnnotations
+> Task :nextlib-media3ext:extractDeepLinksForAarDebug
+> Task :nextlib-media3ext:mergeDebugGeneratedProguardFiles
+> Task :nextlib-media3ext:mergeDebugConsumerProguardFiles
+> Task :nextlib-media3ext:mergeDebugShaders
+> Task :nextlib-media3ext:compileDebugShaders NO-SOURCE
+> Task :nextlib-media3ext:generateDebugAssets UP-TO-DATE
+> Task :nextlib-media3ext:packageDebugAssets
+> Task :nextlib-media3ext:prepareDebugArtProfile
+> Task :nextlib-media3ext:mergeDebugJavaResource
+> Task :nextlib-media3ext:syncDebugLibJars
+> Task :nextlib-media3ext:bundleDebugLocalLintAar
+> Task :app:kspDirectSmoothKotlin
+> Task :nextlib-media3ext:lintVitalAnalyzeDebug
+> Task :nextlib-media3ext:writeDebugLintModelMetadata
+> Task :core:database:lintVitalAnalyzeDebug
+> Task :core:database:writeDebugLintModelMetadata
+> Task :core:preferences:writeDebugLintModelMetadata
+> Task :core:media-index:lintVitalAnalyzeDebug
+> Task :core:media-index:writeDebugLintModelMetadata
+> Task :core:security:writeDebugLintModelMetadata
+> Task :app:compileDirectSmoothKotlin
+> Task :core:player:lintVitalAnalyzeDebug
+> Task :app:compileDirectSmoothJavaWithJavac
+> Task :core:player:writeDebugLintModelMetadata
+> Task :app:hiltAggregateDepsDirectSmooth
+> Task :core:preferences:lintVitalAnalyzeDebug
+> Task :app:hiltJavaCompileDirectSmooth
+> Task :app:generateDirectSmoothLintVitalReportModel
+> Task :core:security:lintVitalAnalyzeDebug
+> Task :core:ui:writeDebugLintModelMetadata
+> Task :core:ui:lintVitalAnalyzeDebug
+> Task :feature:updater:writeDebugLintModelMetadata
+> Task :nextlib-media3ext:generateDebugLintVitalModel
+> Task :core:database:generateDebugLintVitalModel
+> Task :core:media-index:generateDebugLintVitalModel
+> Task :core:player:generateDebugLintVitalModel
+> Task :core:preferences:generateDebugLintVitalModel
+> Task :core:security:generateDebugLintVitalModel
+> Task :core:ui:generateDebugLintVitalModel
+> Task :feature:updater:generateDebugLintVitalModel
+> Task :app:mergeDirectSmoothJniLibFolders
+> Task :nextlib-media3ext:copyDebugJniLibsProjectOnly
+> Task :core:database:copyDebugJniLibsProjectOnly
+> Task :core:media-index:copyDebugJniLibsProjectOnly
+> Task :core:player:copyDebugJniLibsProjectOnly
+> Task :core:preferences:copyDebugJniLibsProjectOnly
+> Task :core:security:copyDebugJniLibsProjectOnly
+> Task :core:ui:copyDebugJniLibsProjectOnly
+> Task :feature:updater:lintVitalAnalyzeDebug
+> Task :feature:updater:copyDebugJniLibsProjectOnly
+> Task :app:mergeDirectSmoothNativeLibs
+
+> Task :app:stripDirectSmoothDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libavcodec.so, libavutil.so, libdatastore_shared_counter.so, libmedia3ext.so, libswresample.so, libswscale.so.
+
+> Task :app:extractDirectSmoothNativeSymbolTables
+> Task :app:mergeDirectSmoothNativeDebugMetadata NO-SOURCE
+> Task :feature:updater:bundleLibRuntimeToDirDebug
+> Task :core:media-index:bundleLibRuntimeToDirDebug
+> Task :core:player:bundleLibRuntimeToDirDebug
+> Task :core:security:bundleLibRuntimeToDirDebug
+> Task :core:ui:bundleLibRuntimeToDirDebug
+> Task :core:preferences:bundleLibRuntimeToDirDebug
+> Task :core:database:bundleLibRuntimeToDirDebug
+> Task :nextlib-media3ext:bundleLibRuntimeToDirDebug
+> Task :app:checkDirectSmoothDuplicateClasses
+> Task :app:transformDirectSmoothClassesWithAsm
+> Task :app:dexBuilderDirectSmooth
+> Task :app:mergeDirectSmoothStartupProfile
+> Task :app:desugarDirectSmoothFileDependencies
+> Task :app:lintVitalAnalyzeDirectSmooth
+> Task :app:lintVitalReportDirectSmooth
+> Task :app:lintVitalDirectSmooth
+> Task :app:mergeExtDexDirectSmooth
+> Task :app:mergeDirectSmoothArtProfile
+> Task :app:mergeDirectSmoothGlobalSynthetics
+> Task :app:mergeDirectSmoothShaders
+> Task :app:compileDirectSmoothShaders NO-SOURCE
+> Task :app:generateDirectSmoothAssets UP-TO-DATE
+> Task :app:mergeDexDirectSmooth
+> Task :app:mergeDirectSmoothAssets
+> Task :app:compressDirectSmoothAssets
+> Task :app:extractDirectSmoothVersionControlInfo
+> Task :app:processDirectSmoothJavaRes
+> Task :app:mergeDirectSmoothJavaResource
+> Task :app:compileDirectSmoothArtProfile
+> Task :app:collectDirectSmoothDependencies
+> Task :app:sdkDirectSmoothDependencyData
+> Task :app:validateSigningDirectSmooth
+> Task :app:writeDirectSmoothAppMetadata
+> Task :app:optimizeDirectSmoothResources
+> Task :app:writeDirectSmoothSigningConfigVersions
+> Task :app:preDirectFastBuild UP-TO-DATE
+> Task :app:generateDirectFastBuildConfig
+> Task :nextlib-media3ext:preReleaseBuild
+> Task :nextlib-media3ext:writeReleaseAarMetadata
+> Task :core:database:preReleaseBuild UP-TO-DATE
+> Task :core:database:writeReleaseAarMetadata
+> Task :core:media-index:preReleaseBuild UP-TO-DATE
+> Task :core:media-index:writeReleaseAarMetadata
+> Task :core:player:preReleaseBuild UP-TO-DATE
+> Task :core:player:writeReleaseAarMetadata
+> Task :core:preferences:preReleaseBuild UP-TO-DATE
+> Task :core:preferences:writeReleaseAarMetadata
+> Task :core:security:preReleaseBuild UP-TO-DATE
+> Task :core:security:writeReleaseAarMetadata
+> Task :core:ui:preReleaseBuild UP-TO-DATE
+> Task :core:ui:writeReleaseAarMetadata
+> Task :feature:updater:preReleaseBuild UP-TO-DATE
+> Task :feature:updater:writeReleaseAarMetadata
+> Task :app:checkDirectFastAarMetadata
+> Task :app:generateDirectFastResValues
+> Task :nextlib-media3ext:generateReleaseResValues
+> Task :nextlib-media3ext:generateReleaseResources
+> Task :nextlib-media3ext:packageReleaseResources
+> Task :core:database:generateReleaseResValues
+> Task :core:database:generateReleaseResources
+> Task :core:database:packageReleaseResources
+> Task :core:media-index:generateReleaseResValues
+> Task :core:media-index:generateReleaseResources
+> Task :core:media-index:packageReleaseResources
+> Task :core:player:generateReleaseResValues
+> Task :core:player:generateReleaseResources
+> Task :core:player:packageReleaseResources
+> Task :core:preferences:generateReleaseResValues
+> Task :core:preferences:generateReleaseResources
+> Task :core:preferences:packageReleaseResources
+> Task :core:security:generateReleaseResValues
+> Task :core:security:generateReleaseResources
+> Task :core:security:packageReleaseResources
+> Task :core:ui:generateReleaseResValues
+> Task :core:ui:generateReleaseResources
+> Task :core:ui:packageReleaseResources
+> Task :feature:updater:generateReleaseResValues
+> Task :feature:updater:generateReleaseResources
+> Task :feature:updater:packageReleaseResources
+> Task :app:mapDirectFastSourceSetPaths
+> Task :app:generateDirectFastResources
+> Task :app:packageDirectSmooth
+> Task :app:createDirectSmoothApkListingFileRedirect
+> Task :app:assembleDirectSmooth
+> Task :app:packageDirectFastResources
+> Task :app:mergeDirectFastResources
+> Task :app:createDirectFastCompatibleScreenManifests
+> Task :app:extractDeepLinksDirectFast
+> Task :nextlib-media3ext:extractDeepLinksRelease
+> Task :app:parseDirectFastLocalResources
+> Task :nextlib-media3ext:processReleaseManifest
+> Task :core:database:extractDeepLinksRelease
+> Task :core:media-index:extractDeepLinksRelease
+> Task :core:database:processReleaseManifest
+> Task :core:player:extractDeepLinksRelease
+> Task :core:media-index:processReleaseManifest
+> Task :core:preferences:extractDeepLinksRelease
+> Task :core:player:processReleaseManifest
+> Task :core:preferences:processReleaseManifest
+> Task :core:security:extractDeepLinksRelease
+> Task :core:ui:extractDeepLinksRelease
+> Task :core:security:processReleaseManifest
+> Task :core:ui:processReleaseManifest
+> Task :feature:updater:extractDeepLinksRelease
+> Task :feature:updater:processReleaseManifest
+> Task :nextlib-media3ext:compileReleaseLibraryResources
+> Task :app:processDirectFastMainManifest
+> Task :app:processDirectFastManifest
+> Task :app:processDirectFastManifestForPackage
+> Task :nextlib-media3ext:parseReleaseLocalResources
+> Task :core:database:compileReleaseLibraryResources
+> Task :core:database:parseReleaseLocalResources
+> Task :nextlib-media3ext:generateReleaseRFile
+> Task :core:media-index:compileReleaseLibraryResources
+> Task :core:media-index:parseReleaseLocalResources
+> Task :core:database:generateReleaseRFile
+> Task :core:player:compileReleaseLibraryResources
+> Task :core:media-index:generateReleaseRFile
+> Task :core:player:parseReleaseLocalResources
+> Task :core:preferences:compileReleaseLibraryResources
+> Task :core:player:generateReleaseRFile
+> Task :core:preferences:parseReleaseLocalResources
+> Task :core:security:compileReleaseLibraryResources
+> Task :core:preferences:generateReleaseRFile
+> Task :core:security:parseReleaseLocalResources
+> Task :core:ui:compileReleaseLibraryResources
+> Task :core:security:generateReleaseRFile
+> Task :feature:updater:compileReleaseLibraryResources
+> Task :core:ui:parseReleaseLocalResources
+> Task :feature:updater:parseReleaseLocalResources
+> Task :core:ui:generateReleaseRFile
+> Task :feature:updater:generateReleaseRFile
+> Task :app:processDirectFastResources
+> Task :core:database:javaPreCompileRelease
+> Task :core:preferences:kspReleaseKotlin
+> Task :core:preferences:compileReleaseKotlin
+> Task :core:preferences:javaPreCompileRelease
+> Task :core:preferences:compileReleaseJavaWithJavac
+> Task :core:preferences:transformReleaseClassesWithAsm
+> Task :core:preferences:bundleLibCompileToJarRelease
+> Task :core:media-index:javaPreCompileRelease
+> Task :core:preferences:bundleLibRuntimeToJarRelease
+> Task :core:database:kspReleaseKotlin
+> Task :nextlib-media3ext:compileReleaseKotlin
+> Task :nextlib-media3ext:javaPreCompileRelease
+
+> Task :nextlib-media3ext:compileReleaseJavaWithJavac
+warning: unknown enum constant MigrationStatus.STRICT
+  reason: class file for kotlin.annotations.jvm.MigrationStatus not found
+Note: /home/runner/work/HD-Player/HD-Player/nextlib-media3ext/src/main/java/io/github/anilbeesetti/nextlib/media3ext/ffdecoder/FfmpegAudioRenderer.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+
+> Task :nextlib-media3ext:bundleLibCompileToJarRelease
+> Task :nextlib-media3ext:bundleLibRuntimeToJarRelease
+> Task :core:security:javaPreCompileRelease
+> Task :core:player:javaPreCompileRelease
+> Task :core:database:compileReleaseKotlin
+> Task :core:database:compileReleaseJavaWithJavac
+> Task :core:database:transformReleaseClassesWithAsm
+> Task :core:database:bundleLibCompileToJarRelease
+> Task :core:database:bundleLibRuntimeToJarRelease
+> Task :core:media-index:kspReleaseKotlin
+> Task :core:ui:compileReleaseKotlin
+> Task :core:media-index:compileReleaseKotlin
+> Task :core:media-index:compileReleaseJavaWithJavac
+> Task :core:media-index:transformReleaseClassesWithAsm
+> Task :core:media-index:bundleLibCompileToJarRelease
+> Task :core:ui:javaPreCompileRelease
+> Task :core:ui:compileReleaseJavaWithJavac NO-SOURCE
+> Task :core:ui:bundleLibCompileToJarRelease
+> Task :core:ui:bundleLibRuntimeToJarRelease
+> Task :core:security:kspReleaseKotlin
+> Task :feature:updater:kspReleaseKotlin
+> Task :core:security:compileReleaseKotlin
+> Task :core:security:compileReleaseJavaWithJavac
+> Task :core:security:transformReleaseClassesWithAsm
+> Task :core:security:bundleLibCompileToJarRelease
+> Task :core:player:kspReleaseKotlin
+> Task :feature:updater:compileReleaseKotlin
+> Task :core:security:bundleLibRuntimeToJarRelease
+> Task :feature:updater:javaPreCompileRelease
+> Task :feature:updater:compileReleaseJavaWithJavac
+> Task :feature:updater:transformReleaseClassesWithAsm
+> Task :feature:updater:bundleLibCompileToJarRelease
+> Task :app:javaPreCompileDirectFast
+> Task :feature:updater:bundleLibRuntimeToJarRelease
+> Task :core:media-index:bundleLibRuntimeToJarRelease
+> Task :nextlib-media3ext:processReleaseJavaRes
+> Task :nextlib-media3ext:createFullJarRelease
+> Task :nextlib-media3ext:generateReleaseLintModel
+> Task :core:database:processReleaseJavaRes
+> Task :core:database:createFullJarRelease
+> Task :core:database:generateReleaseLintModel
+> Task :core:media-index:processReleaseJavaRes
+> Task :core:media-index:createFullJarRelease
+> Task :core:preferences:processReleaseJavaRes
+> Task :core:preferences:createFullJarRelease
+> Task :core:preferences:generateReleaseLintModel
+> Task :core:media-index:generateReleaseLintModel
+> Task :core:security:processReleaseJavaRes
+> Task :core:security:createFullJarRelease
+> Task :core:security:generateReleaseLintModel
+> Task :core:ui:processReleaseJavaRes
+> Task :core:ui:createFullJarRelease
+> Task :core:ui:generateReleaseLintModel
+> Task :feature:updater:processReleaseJavaRes
+> Task :feature:updater:createFullJarRelease
+> Task :feature:updater:generateReleaseLintModel
+> Task :feature:updater:mergeReleaseJniLibFolders
+> Task :feature:updater:mergeReleaseNativeLibs NO-SOURCE
+> Task :feature:updater:stripReleaseDebugSymbols NO-SOURCE
+> Task :feature:updater:copyReleaseJniLibsProjectAndLocalJars
+> Task :feature:updater:extractDeepLinksForAarRelease
+> Task :feature:updater:extractReleaseAnnotations
+> Task :feature:updater:mergeReleaseGeneratedProguardFiles
+> Task :feature:updater:mergeReleaseConsumerProguardFiles
+> Task :feature:updater:mergeReleaseShaders
+> Task :feature:updater:compileReleaseShaders NO-SOURCE
+> Task :feature:updater:generateReleaseAssets UP-TO-DATE
+> Task :feature:updater:packageReleaseAssets
+> Task :feature:updater:prepareReleaseArtProfile
+> Task :feature:updater:mergeReleaseJavaResource
+> Task :feature:updater:syncReleaseLibJars
+> Task :feature:updater:bundleReleaseLocalLintAar
+> Task :core:media-index:mergeReleaseJniLibFolders
+> Task :core:media-index:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:media-index:stripReleaseDebugSymbols NO-SOURCE
+> Task :core:media-index:copyReleaseJniLibsProjectAndLocalJars
+> Task :core:media-index:extractDeepLinksForAarRelease
+> Task :core:media-index:extractReleaseAnnotations
+> Task :core:media-index:mergeReleaseGeneratedProguardFiles
+> Task :core:media-index:mergeReleaseConsumerProguardFiles
+> Task :core:media-index:mergeReleaseShaders
+> Task :core:media-index:compileReleaseShaders NO-SOURCE
+> Task :core:media-index:generateReleaseAssets UP-TO-DATE
+> Task :core:media-index:packageReleaseAssets
+> Task :core:media-index:prepareReleaseArtProfile
+> Task :core:media-index:mergeReleaseJavaResource
+> Task :core:media-index:syncReleaseLibJars
+> Task :core:media-index:bundleReleaseLocalLintAar
+> Task :core:player:mergeReleaseJniLibFolders
+> Task :core:player:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:player:stripReleaseDebugSymbols NO-SOURCE
+> Task :core:player:copyReleaseJniLibsProjectAndLocalJars
+> Task :core:player:extractDeepLinksForAarRelease
+> Task :core:player:mergeReleaseShaders
+> Task :core:player:compileReleaseShaders NO-SOURCE
+> Task :core:player:generateReleaseAssets UP-TO-DATE
+> Task :core:player:packageReleaseAssets
+> Task :core:player:prepareReleaseArtProfile
+> Task :core:security:mergeReleaseJniLibFolders
+> Task :core:security:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:security:stripReleaseDebugSymbols NO-SOURCE
+> Task :core:security:copyReleaseJniLibsProjectAndLocalJars
+> Task :core:security:extractDeepLinksForAarRelease
+> Task :core:security:extractReleaseAnnotations
+> Task :core:security:mergeReleaseGeneratedProguardFiles
+> Task :core:security:mergeReleaseConsumerProguardFiles
+> Task :core:security:mergeReleaseShaders
+> Task :core:security:compileReleaseShaders NO-SOURCE
+> Task :core:security:generateReleaseAssets UP-TO-DATE
+> Task :core:security:packageReleaseAssets
+> Task :core:security:prepareReleaseArtProfile
+> Task :core:security:mergeReleaseJavaResource
+> Task :core:security:syncReleaseLibJars
+> Task :core:security:bundleReleaseLocalLintAar
+> Task :core:ui:mergeReleaseJniLibFolders
+> Task :core:ui:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:ui:stripReleaseDebugSymbols NO-SOURCE
+> Task :core:ui:copyReleaseJniLibsProjectAndLocalJars
+> Task :core:ui:extractDeepLinksForAarRelease
+> Task :core:ui:extractReleaseAnnotations
+> Task :core:ui:mergeReleaseGeneratedProguardFiles
+> Task :core:ui:mergeReleaseConsumerProguardFiles
+> Task :core:ui:mergeReleaseShaders
+> Task :core:ui:compileReleaseShaders NO-SOURCE
+> Task :core:ui:generateReleaseAssets UP-TO-DATE
+> Task :core:ui:packageReleaseAssets
+> Task :core:ui:prepareReleaseArtProfile
+> Task :core:ui:mergeReleaseJavaResource
+> Task :core:ui:syncReleaseLibJars
+> Task :core:ui:bundleReleaseLocalLintAar
+> Task :core:preferences:mergeReleaseJniLibFolders
+> Task :core:preferences:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:preferences:stripReleaseDebugSymbols NO-SOURCE
+> Task :core:preferences:copyReleaseJniLibsProjectAndLocalJars
+> Task :core:preferences:extractDeepLinksForAarRelease
+> Task :core:preferences:extractReleaseAnnotations
+> Task :core:preferences:mergeReleaseGeneratedProguardFiles
+> Task :core:preferences:mergeReleaseConsumerProguardFiles
+> Task :core:preferences:mergeReleaseShaders
+> Task :core:preferences:compileReleaseShaders NO-SOURCE
+> Task :core:preferences:generateReleaseAssets UP-TO-DATE
+> Task :core:preferences:packageReleaseAssets
+> Task :core:preferences:prepareReleaseArtProfile
+> Task :core:preferences:mergeReleaseJavaResource
+
+> Task :core:player:compileReleaseKotlin
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlaybackService.kt:76:99 'constructor(): AviExtractor' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:10:8 'class Virtualizer : AudioEffect' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:159:30 'class Virtualizer : AudioEffect' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:269:19 'val strengthSupported: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/HD-Player/HD-Player/core/player/src/main/kotlin/com/hdplayer/core/player/PlayerHelpers.kt:269:40 'fun setStrength(p0: Short): Unit' is deprecated. Deprecated in Java.
+
+> Task :core:preferences:syncReleaseLibJars
+> Task :core:player:compileReleaseJavaWithJavac
+> Task :core:player:processReleaseJavaRes
+> Task :core:player:transformReleaseClassesWithAsm
+> Task :core:player:generateReleaseLintModel
+> Task :core:player:bundleLibCompileToJarRelease
+> Task :core:player:bundleLibRuntimeToJarRelease
+> Task :core:player:createFullJarRelease
+> Task :core:player:extractReleaseAnnotations
+> Task :core:player:mergeReleaseGeneratedProguardFiles
+> Task :core:player:mergeReleaseConsumerProguardFiles
+> Task :core:player:mergeReleaseJavaResource
+> Task :core:player:syncReleaseLibJars
+> Task :core:player:bundleReleaseLocalLintAar
+> Task :core:preferences:bundleReleaseLocalLintAar
+> Task :core:database:mergeReleaseJniLibFolders
+> Task :core:database:mergeReleaseNativeLibs NO-SOURCE
+> Task :core:database:stripReleaseDebugSymbols NO-SOURCE
+> Task :core:database:copyReleaseJniLibsProjectAndLocalJars
+> Task :core:database:extractDeepLinksForAarRelease
+> Task :core:database:extractReleaseAnnotations
+> Task :core:database:mergeReleaseGeneratedProguardFiles
+> Task :core:database:mergeReleaseConsumerProguardFiles
+> Task :core:database:mergeReleaseShaders
+> Task :core:database:compileReleaseShaders NO-SOURCE
+> Task :core:database:generateReleaseAssets UP-TO-DATE
+> Task :core:database:packageReleaseAssets
+> Task :core:database:prepareReleaseArtProfile
+> Task :core:database:mergeReleaseJavaResource
+> Task :core:database:syncReleaseLibJars
+> Task :core:database:bundleReleaseLocalLintAar
+> Task :nextlib-media3ext:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :nextlib-media3ext:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :nextlib-media3ext:configureCMakeRelWithDebInfo[armeabi-v7a]
+> Task :nextlib-media3ext:buildCMakeRelWithDebInfo[armeabi-v7a]
+> Task :nextlib-media3ext:mergeReleaseJniLibFolders
+> Task :nextlib-media3ext:mergeReleaseNativeLibs
+> Task :nextlib-media3ext:stripReleaseDebugSymbols
+> Task :nextlib-media3ext:copyReleaseJniLibsProjectAndLocalJars
+> Task :nextlib-media3ext:extractDeepLinksForAarRelease
+> Task :nextlib-media3ext:extractReleaseAnnotations
+> Task :nextlib-media3ext:mergeReleaseGeneratedProguardFiles
+> Task :nextlib-media3ext:mergeReleaseConsumerProguardFiles
+> Task :nextlib-media3ext:mergeReleaseShaders
+> Task :nextlib-media3ext:compileReleaseShaders NO-SOURCE
+> Task :nextlib-media3ext:generateReleaseAssets UP-TO-DATE
+> Task :nextlib-media3ext:packageReleaseAssets
+> Task :nextlib-media3ext:prepareReleaseArtProfile
+> Task :nextlib-media3ext:mergeReleaseJavaResource
+> Task :nextlib-media3ext:syncReleaseLibJars
+> Task :nextlib-media3ext:bundleReleaseLocalLintAar
+> Task :app:kspDirectFastKotlin
+> Task :nextlib-media3ext:lintVitalAnalyzeRelease
+> Task :nextlib-media3ext:writeReleaseLintModelMetadata
+> Task :core:database:lintVitalAnalyzeRelease
+> Task :core:database:writeReleaseLintModelMetadata
+> Task :core:preferences:writeReleaseLintModelMetadata
+> Task :core:media-index:lintVitalAnalyzeRelease
+> Task :core:media-index:writeReleaseLintModelMetadata
+> Task :core:security:writeReleaseLintModelMetadata
+> Task :core:player:lintVitalAnalyzeRelease
+> Task :core:player:writeReleaseLintModelMetadata
+> Task :core:preferences:lintVitalAnalyzeRelease
+> Task :core:security:lintVitalAnalyzeRelease
+> Task :core:ui:lintVitalAnalyzeRelease
+> Task :core:ui:writeReleaseLintModelMetadata
+> Task :feature:updater:lintVitalAnalyzeRelease
+> Task :feature:updater:writeReleaseLintModelMetadata
+> Task :nextlib-media3ext:generateReleaseLintVitalModel
+> Task :core:database:generateReleaseLintVitalModel
+> Task :core:media-index:generateReleaseLintVitalModel
+> Task :core:player:generateReleaseLintVitalModel
+> Task :core:preferences:generateReleaseLintVitalModel
+> Task :core:security:generateReleaseLintVitalModel
+> Task :core:ui:generateReleaseLintVitalModel
+> Task :feature:updater:generateReleaseLintVitalModel
+> Task :app:mergeDirectFastJniLibFolders
+> Task :nextlib-media3ext:copyReleaseJniLibsProjectOnly
+> Task :core:database:copyReleaseJniLibsProjectOnly
+> Task :core:media-index:copyReleaseJniLibsProjectOnly
+> Task :core:player:copyReleaseJniLibsProjectOnly
+> Task :core:preferences:copyReleaseJniLibsProjectOnly
+> Task :core:security:copyReleaseJniLibsProjectOnly
+> Task :core:ui:copyReleaseJniLibsProjectOnly
+> Task :feature:updater:copyReleaseJniLibsProjectOnly
+> Task :app:mergeDirectFastNativeLibs
+
+> Task :app:stripDirectFastDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libavcodec.so, libavutil.so, libdatastore_shared_counter.so, libmedia3ext.so, libswresample.so, libswscale.so.
+
+> Task :app:extractDirectFastNativeSymbolTables
+> Task :app:mergeDirectFastNativeDebugMetadata NO-SOURCE
+> Task :feature:updater:exportReleaseConsumerProguardFiles
+> Task :core:media-index:exportReleaseConsumerProguardFiles
+> Task :core:player:exportReleaseConsumerProguardFiles
+> Task :core:security:exportReleaseConsumerProguardFiles
+> Task :app:compileDirectFastKotlin
+> Task :core:ui:exportReleaseConsumerProguardFiles
+> Task :app:compileDirectFastJavaWithJavac
+> Task :core:preferences:exportReleaseConsumerProguardFiles
+> Task :app:hiltAggregateDepsDirectFast
+> Task :core:database:exportReleaseConsumerProguardFiles
+> Task :nextlib-media3ext:exportReleaseConsumerProguardFiles
+> Task :app:hiltJavaCompileDirectFast
+> Task :app:generateDirectFastLintVitalReportModel
+> Task :app:checkDirectFastDuplicateClasses
+> Task :app:mergeDirectFastArtProfile
+> Task :app:transformDirectFastClassesWithAsm
+> Task :app:expandDirectFastArtProfileWildcards
+> Task :app:mergeDirectFastGeneratedProguardFiles
+> Task :app:processDirectFastJavaRes
+> Task :app:mergeDirectFastJavaResource
+> Task :app:mergeDirectFastStartupProfile
+> Task :app:lintVitalAnalyzeDirectFast
+> Task :app:lintVitalReportDirectFast
+> Task :app:lintVitalDirectFast
+> Task :app:mergeDirectFastShaders
+> Task :app:compileDirectFastShaders NO-SOURCE
+> Task :app:generateDirectFastAssets UP-TO-DATE
+> Task :app:mergeDirectFastAssets
+> Task :app:compressDirectFastAssets
+> Task :app:extractDirectFastVersionControlInfo
+> Task :app:optimizeDirectFastResources
+> Task :app:collectDirectFastDependencies
+> Task :app:sdkDirectFastDependencyData
+> Task :app:validateSigningDirectFast
+> Task :app:writeDirectFastAppMetadata
+> Task :app:writeDirectFastSigningConfigVersions
+> Task :app:minifyDirectFastWithR8
+> Task :app:compileDirectFastArtProfile
+> Task :app:packageDirectFast
+> Task :app:createDirectFastApkListingFileRedirect
+> Task :app:assembleDirectFast
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798261243085.json
+
+BUILD SUCCESSFUL in 5m 30s
+703 actionable tasks: 703 executed
