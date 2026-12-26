@@ -1,5 +1,6 @@
 package com.hdplayer.core.player
 
+import androidx.media3.exoplayer.DefaultLoadControl
 import kotlinx.coroutines.flow.first
 import com.hdplayer.core.preferences.PreferencesRepository
 import androidx.media3.exoplayer.video.VideoRendererEventListener
@@ -121,7 +122,24 @@ class PlaybackService : MediaSessionService() {
             }
         )
 
+        // If the preferred decoder fails to start (codec limit / unsupported profile), fall back to the next one
+        // (e.g. FFmpeg) instead of failing playback.
+        renderersFactory.setEnableDecoderFallback(true)
+
+        // Low-latency buffering tuned for local files: start after ~0.4 s of media, keep 15 s of back buffer so
+        // short backward seeks (-10 s button) are instant, and cap the forward buffer to stay light on memory.
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 15_000,
+                /* maxBufferMs = */ 40_000,
+                /* bufferForPlaybackMs = */ 400,
+                /* bufferForPlaybackAfterRebufferMs = */ 2_000,
+            )
+            .setBackBuffer(/* backBufferDurationMs = */ 15_000, /* retainBackBufferFromKeyframe = */ true)
+            .build()
+
         val exo = ExoPlayer.Builder(this, renderersFactory)
+            .setLoadControl(loadControl)
             .setMediaSourceFactory(DefaultMediaSourceFactory(routingFactory, extractorsFactory))
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -134,6 +152,8 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         exo.setSeekParameters(SeekParameters.CLOSEST_SYNC)
+        // Prepare the next playlist item in advance (first ~5 s) so 'next' and auto-advance start instantly.
+        exo.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(5_000_000L))
         PlaybackDiagnostics.attachTo(exo)
 
         exo.addListener(object : Player.Listener {
