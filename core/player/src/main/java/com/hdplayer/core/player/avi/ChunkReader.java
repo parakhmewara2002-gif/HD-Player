@@ -26,6 +26,8 @@ import androidx.media3.extractor.SeekMap;
 import androidx.media3.extractor.SeekPoint;
 import androidx.media3.extractor.TrackOutput;
 import com.hdplayer.core.player.PlaybackDiagnostics;
+import androidx.media3.common.util.ParsableByteArray;
+import java.io.EOFException;
 import java.io.IOException;
 import java.lang.annotation.Documented;
 import java.lang.annotation.Retention;
@@ -65,6 +67,51 @@ import java.util.Arrays;
 
   private int currentChunkSize;
   private int diagLogged;
+
+  // HD Player additions -------------------------------------------------------------------------
+  /** All chunks are sync samples (MJPEG video, audio). Many cameras never set the idx1 key flag. */
+  private boolean allKeyFrames;
+
+  /** 0 = none, 1 = mu-law, 2 = A-law. G.711 is converted to 16-bit PCM right here. */
+  private int g711Law;
+
+  private int convertedChunkBytes;
+  private final byte[] g711Scratch = new byte[4096];
+  private final byte[] pcmScratch = new byte[8192];
+
+  private static final short[] MULAW_TABLE = new short[256];
+  private static final short[] ALAW_TABLE = new short[256];
+
+  static {
+    for (int i = 0; i < 256; i++) {
+      // ITU-T G.711 mu-law
+      int u = ~i & 0xFF;
+      int t = ((u & 0x0F) << 3) + 0x84;
+      t <<= (u & 0x70) >> 4;
+      MULAW_TABLE[i] = (short) ((u & 0x80) != 0 ? (0x84 - t) : (t - 0x84));
+      // ITU-T G.711 A-law
+      int a = i ^ 0x55;
+      int at = (a & 0x0F) << 4;
+      int seg = (a & 0x70) >> 4;
+      if (seg == 0) {
+        at += 8;
+      } else if (seg == 1) {
+        at += 0x108;
+      } else {
+        at += 0x108;
+        at <<= seg - 1;
+      }
+      ALAW_TABLE[i] = (short) ((a & 0x80) != 0 ? at : -at);
+    }
+  }
+
+  public void setAllKeyFrames(boolean allKeyFrames) {
+    this.allKeyFrames = allKeyFrames;
+  }
+
+  public void setG711Law(int g711Law) {
+    this.g711Law = g711Law;
+  }
   private int bytesRemainingInCurrentChunk;
 
   /** Number of chunks as calculated by the index */
@@ -101,7 +148,7 @@ import java.util.Arrays;
     if (firstIndexChunkOffset == C.INDEX_UNSET) {
       firstIndexChunkOffset = offset;
     }
-    if (isKeyFrame) {
+    if (isKeyFrame || allKeyFrames) {
       if (indexSize == keyFrameIndices.length) {
         keyFrameOffsets = Arrays.copyOf(keyFrameOffsets, keyFrameOffsets.length * 3 / 2);
         keyFrameIndices = Arrays.copyOf(keyFrameIndices, keyFrameIndices.length * 3 / 2);
@@ -135,7 +182,7 @@ import java.util.Arrays;
   }
 
   public boolean isCurrentFrameAKeyFrame() {
-    return Arrays.binarySearch(keyFrameIndices, currentChunkIndex) >= 0;
+    return allKeyFrames || Arrays.binarySearch(keyFrameIndices, currentChunkIndex) >= 0;
   }
 
   public boolean isVideo() {
@@ -150,6 +197,7 @@ import java.util.Arrays;
   public void onChunkStart(int size) {
     currentChunkSize = size;
     bytesRemainingInCurrentChunk = size;
+    convertedChunkBytes = 0;
   }
 
   /**
@@ -157,8 +205,27 @@ import java.util.Arrays;
    * parsed.
    */
   public boolean onChunkData(ExtractorInput input) throws IOException {
-    bytesRemainingInCurrentChunk -=
-        trackOutput.sampleData(input, bytesRemainingInCurrentChunk, false);
+    if (g711Law != 0) {
+      int toRead = Math.min(bytesRemainingInCurrentChunk, g711Scratch.length);
+      if (toRead > 0) {
+        int read = input.read(g711Scratch, 0, toRead);
+        if (read == C.RESULT_END_OF_INPUT) {
+          throw new EOFException();
+        }
+        short[] table = g711Law == 1 ? MULAW_TABLE : ALAW_TABLE;
+        for (int i = 0; i < read; i++) {
+          short v = table[g711Scratch[i] & 0xFF];
+          pcmScratch[2 * i] = (byte) (v & 0xFF);
+          pcmScratch[2 * i + 1] = (byte) ((v >> 8) & 0xFF);
+        }
+        trackOutput.sampleData(new ParsableByteArray(pcmScratch, 2 * read), 2 * read);
+        convertedChunkBytes += 2 * read;
+        bytesRemainingInCurrentChunk -= read;
+      }
+    } else {
+      bytesRemainingInCurrentChunk -=
+          trackOutput.sampleData(input, bytesRemainingInCurrentChunk, false);
+    }
     boolean done = bytesRemainingInCurrentChunk == 0;
     if (done) {
       if (currentChunkSize > 0) {
@@ -183,7 +250,7 @@ import java.util.Arrays;
         trackOutput.sampleMetadata(
             getCurrentChunkTimestampUs(),
             (isCurrentFrameAKeyFrame() ? C.BUFFER_FLAG_KEY_FRAME : 0),
-            currentChunkSize,
+            g711Law != 0 ? convertedChunkBytes : currentChunkSize,
             0,
             null);
       }

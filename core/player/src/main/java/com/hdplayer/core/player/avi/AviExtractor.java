@@ -516,12 +516,31 @@ public final class AviExtractor implements Extractor {
       builder.setLabel(streamName.name);
     }
     int trackType = MimeTypes.getTrackType(streamFormat.sampleMimeType);
+    // HD Player: G.711 audio is converted to 16-bit PCM in the extractor (no decoder needed).
+    int g711Law = 0;
+    if (MimeTypes.AUDIO_MLAW.equals(streamFormat.sampleMimeType)) {
+      g711Law = 1;
+    } else if (MimeTypes.AUDIO_ALAW.equals(streamFormat.sampleMimeType)) {
+      g711Law = 2;
+    }
+    if (g711Law != 0) {
+      builder
+          .setSampleMimeType(MimeTypes.AUDIO_RAW)
+          .setPcmEncoding(C.ENCODING_PCM_16BIT)
+          .setMaxInputSize(Format.NO_VALUE);
+    }
     if (trackType == C.TRACK_TYPE_AUDIO || trackType == C.TRACK_TYPE_VIDEO) {
       TrackOutput trackOutput = extractorOutput.track(streamId, trackType);
       trackOutput.format(builder.build());
       ChunkReader chunkReader =
           new ChunkReader(
               streamId, trackType, durationUs, aviStreamHeaderChunk.length, trackOutput);
+      // Audio frames and MJPEG frames are all intra-coded, but many files don't flag them in idx1,
+      // which made every seek snap back to 0:00.
+      chunkReader.setAllKeyFrames(
+          trackType == C.TRACK_TYPE_AUDIO
+              || MimeTypes.VIDEO_MJPEG.equals(streamFormat.sampleMimeType));
+      chunkReader.setG711Law(g711Law);
       this.durationUs = max(this.durationUs, durationUs);
       return chunkReader;
     } else {
