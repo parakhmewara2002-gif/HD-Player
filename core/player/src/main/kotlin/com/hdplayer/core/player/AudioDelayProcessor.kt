@@ -81,6 +81,7 @@ class AudioDelayProcessor : BaseAudioProcessor() {
         }
         val remaining = inputBuffer.remaining()
         if (remaining == 0) return
+        logPeak(inputBuffer)
         val out = replaceOutputBuffer(remaining)
         if (configuredDelayMs <= 0) {
             out.put(inputBuffer)
@@ -92,6 +93,25 @@ class AudioDelayProcessor : BaseAudioProcessor() {
             out.put(outBytes)
         }
         out.flip()
+    }
+
+    // Diagnostics: report the PCM peak level of the first few buffers (proves whether decoded audio is silent).
+    private var peakLogs = 0
+    private var buffersSeen = 0
+
+    private fun logPeak(buf: ByteBuffer) {
+        buffersSeen++
+        if (peakLogs >= 6 || buffersSeen % 25 != 1) return
+        val dup = buf.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        var peak = 0
+        while (dup.remaining() >= 2) {
+            val v = kotlin.math.abs(dup.short.toInt())
+            if (v > peak) peak = v
+        }
+        peakLogs++
+        PlaybackDiagnostics.record(
+            "audio pcm peak=$peak/32767 bytes=${buf.remaining()} fmt=${inputAudioFormat.sampleRate}Hz/${inputAudioFormat.channelCount}ch"
+        )
     }
 
     override fun onFlush() {
