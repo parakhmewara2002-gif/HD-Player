@@ -25,6 +25,7 @@ import androidx.media3.extractor.ExtractorInput;
 import androidx.media3.extractor.SeekMap;
 import androidx.media3.extractor.SeekPoint;
 import androidx.media3.extractor.TrackOutput;
+import com.hdplayer.core.player.PlaybackDiagnostics;
 import java.io.IOException;
 import java.lang.annotation.Documented;
 import java.lang.annotation.Retention;
@@ -63,6 +64,7 @@ import java.util.Arrays;
   private final int streamHeaderChunkCount;
 
   private int currentChunkSize;
+  private int diagLogged;
   private int bytesRemainingInCurrentChunk;
 
   /** Number of chunks as calculated by the index */
@@ -160,6 +162,24 @@ import java.util.Arrays;
     boolean done = bytesRemainingInCurrentChunk == 0;
     if (done) {
       if (currentChunkSize > 0) {
+        if (diagLogged < 3) {
+          diagLogged++;
+          PlaybackDiagnostics.INSTANCE.record(
+              "avi "
+                  + (isAudio() ? "audio" : "video")
+                  + " chunk#"
+                  + currentChunkIndex
+                  + " ts="
+                  + getCurrentChunkTimestampUs()
+                  + "us size="
+                  + currentChunkSize
+                  + " idxChunks="
+                  + indexChunkCount
+                  + " hdrLen="
+                  + streamHeaderChunkCount
+                  + " durUs="
+                  + durationUs);
+        }
         trackOutput.sampleMetadata(
             getCurrentChunkTimestampUs(),
             (isCurrentFrameAKeyFrame() ? C.BUFFER_FLAG_KEY_FRAME : 0),
