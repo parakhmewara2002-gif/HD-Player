@@ -26,8 +26,12 @@ interface VideoCacheDao {
     @Query("UPDATE video_cache SET is_favorite = :favorite WHERE content_uri = :uri")
     suspend fun setFavorite(uri: String, favorite: Boolean)
 
-    @Query("DELETE FROM video_cache WHERE content_uri NOT IN (:activeUris)")
-    suspend fun deleteMissing(activeUris: List<String>)
+    @Query("SELECT content_uri FROM video_cache")
+    suspend fun getAllUris(): List<String>
+
+    /** Callers must pass chunks below SQLite's bind-parameter limit (999 on old devices). */
+    @Query("DELETE FROM video_cache WHERE content_uri IN (:uris)")
+    suspend fun deleteByUris(uris: List<String>)
 
     @Query("DELETE FROM video_cache")
     suspend fun clearAll()
@@ -179,8 +183,11 @@ interface AudioCacheDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(tracks: List<AudioCacheEntity>)
 
-    @Query("DELETE FROM audio_cache WHERE content_uri NOT IN (:activeUris)")
-    suspend fun deleteMissing(activeUris: List<String>)
+    @Query("SELECT content_uri FROM audio_cache")
+    suspend fun getAllUris(): List<String>
+
+    @Query("DELETE FROM audio_cache WHERE content_uri IN (:uris)")
+    suspend fun deleteByUris(uris: List<String>)
 
     @Query("DELETE FROM audio_cache")
     suspend fun clearAll()

@@ -6,6 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -47,6 +52,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** SharedPreferences file mapping hidden bucket ids to folder names. */
+const val HIDDEN_FOLDER_NAMES = "hdplayer_hidden_folder_names"
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -136,7 +144,10 @@ class MainViewModel @Inject constructor(
         .combine(_searchQuery) { list, _ -> list.map { with(MediaIndexRepository) { it.toDomain() } } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val _missingUris = MutableStateFlow<Set<String>>(emptySet())
+
     val history: StateFlow<List<PlaybackHistoryEntity>> = historyDao.observeAll()
+        .combine(_missingUris) { list, missing -> list.filterNot { it.contentUri in missing } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val playlists: StateFlow<List<PlaylistEntity>> = playlistDao.observePlaylists()
@@ -159,22 +170,61 @@ class MainViewModel @Inject constructor(
     fun clearBanner() { _statusBanner.value = null }
     fun notifyUser(message: String) { _statusBanner.value = message }
 
-    fun refreshLibrary() {
+    private val refreshMutex = Mutex()
+
+    init {
+        // Refresh when files change outside the app. collectLatest + delay debounces bursts.
         viewModelScope.launch {
-            _isRefreshing.value = true
-            try {
-                val p = preferences.preferences.first()
-                mediaIndex.refreshIndex(
-                    safFolders = p.safFolders,
-                    excludedFolders = p.excludedFolders,
-                    minDurationMs = p.minVideoDurationMs,
-                    showHiddenNomedia = p.showHiddenNomedia,
-                )
-                mediaIndex.purgeExpiredFallbackTrash()
-                _trashedApi30.value = mediaIndex.queryTrashedVideosApi30()
-            } finally {
-                _isRefreshing.value = false
+            mediaIndex.observeMediaStoreChanges().drop(1).collectLatest {
+                delay(800)
+                refreshIfReady()
             }
+        }
+    }
+
+    /** Background refresh without the loading indicator; no-op before onboarding. */
+    fun refreshIfReady() {
+        viewModelScope.launch {
+            if (preferences.preferences.first().onboardingCompleted) {
+                refreshLibrary(silent = true)
+                refreshAudioLibrary(silent = true)
+            }
+        }
+    }
+
+    fun refreshLibrary(silent: Boolean = false) {
+        viewModelScope.launch {
+            refreshMutex.withLock {
+                if (!silent) _isRefreshing.value = true
+                try {
+                    val p = preferences.preferences.first()
+                    mediaIndex.refreshIndex(
+                        safFolders = p.safFolders,
+                        excludedFolders = p.excludedFolders,
+                        minDurationMs = p.minVideoDurationMs,
+                        showHiddenNomedia = p.showHiddenNomedia,
+                    )
+                    _missingUris.value = mediaIndex.findMissing(historyDao.observeAll().first().map { it.contentUri })
+                    mediaIndex.purgeExpiredFallbackTrash()
+                    _trashedApi30.value = mediaIndex.queryTrashedVideosApi30()
+                } finally {
+                    if (!silent) _isRefreshing.value = false
+                }
+            }
+        }
+    }
+
+    /** Permanently deletes the videos of a user-picked (SAF) folder. */
+    fun deleteSafFolderVideos(bucketId: String) {
+        viewModelScope.launch {
+            val uris = rawVideos.value.filter { it.bucketId == bucketId }.map { it.contentUri }
+            val deleted = mediaIndex.deleteSafDocuments(uris)
+            _statusBanner.value = if (deleted == uris.size) {
+                "Deleted $deleted videos."
+            } else {
+                "Deleted $deleted of ${uris.size}. For the rest, add the folder again or use a file manager."
+            }
+            refreshLibrary()
         }
     }
 
@@ -285,12 +335,14 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun hideFolder(bucketId: String) {
+    fun hideFolder(bucketId: String, folderName: String) {
+        appContext.getSharedPreferences(HIDDEN_FOLDER_NAMES, Context.MODE_PRIVATE)
+            .edit().putString(bucketId, folderName).apply()
         viewModelScope.launch {
             val current = preferences.preferences.first().excludedFolders
             preferences.setExcludedFolders(current + bucketId)
             refreshLibrary()
-            _statusBanner.value = "Folder hidden from scan list."
+            _statusBanner.value = "Removed from list. Restore it in Settings > Hidden folders."
         }
     }
 
@@ -452,13 +504,13 @@ class MainViewModel @Inject constructor(
     fun setGraphicsMode(mode: String) { viewModelScope.launch { preferences.setGraphicsMode(mode) } }
     fun setDecoderMode(mode: String) { viewModelScope.launch { preferences.setDecoderMode(mode) } }
 
-    fun refreshAudioLibrary() {
+    fun refreshAudioLibrary(silent: Boolean = false) {
         viewModelScope.launch {
-            _isAudioRefreshing.value = true
+            if (!silent) _isAudioRefreshing.value = true
             try {
                 extendedMedia.refreshAudioLibrary()
             } finally {
-                _isAudioRefreshing.value = false
+                if (!silent) _isAudioRefreshing.value = false
             }
         }
     }

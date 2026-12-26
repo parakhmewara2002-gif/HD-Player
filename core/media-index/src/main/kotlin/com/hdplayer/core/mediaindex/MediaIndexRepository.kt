@@ -5,12 +5,17 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.database.ContentObserver
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import androidx.documentfile.provider.DocumentFile
 import com.hdplayer.core.database.TrashFallbackDao
 import com.hdplayer.core.database.TrashFallbackEntryEntity
@@ -54,6 +59,14 @@ data class FolderSummary(
 
 enum class SortField { NAME, DATE, SIZE, DURATION, RESOLUTION }
 
+/** True only when the file definitely does not exist; permission errors count as "still there". */
+internal fun isFileGone(path: String): Boolean = try {
+    Os.stat(path)
+    false
+} catch (e: ErrnoException) {
+    e.errno == OsConstants.ENOENT
+}
+
 @Singleton
 class MediaIndexRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -82,6 +95,7 @@ class MediaIndexRepository @Inject constructor(
         val collected = LinkedHashMap<String, VideoCacheEntity>()
         val existingFavorites = runCatching { videoCacheDao.getFavoriteUris().toHashSet() }.getOrDefault(emptySet())
         var mediaStoreQuerySucceeded = false
+        val stalePaths = mutableListOf<String>()
 
         runCatching {
             val projection = arrayOf(
@@ -95,6 +109,7 @@ class MediaIndexRepository @Inject constructor(
                 MediaStore.Video.Media.HEIGHT,
                 MediaStore.Video.Media.MIME_TYPE,
                 MediaStore.Video.Media.DATE_MODIFIED,
+                MediaStore.Video.Media.DATA,
             )
             val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -113,9 +128,16 @@ class MediaIndexRepository @Inject constructor(
                 val hCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.HEIGHT)
                 val mimeCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.MIME_TYPE)
                 val modCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)
+                val dataCol = c.getColumnIndex(MediaStore.Video.Media.DATA)
 
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
+                    // A file manager can delete a file while MediaStore still holds its row.
+                    val path = if (dataCol >= 0) c.getString(dataCol) else null
+                    if (path != null && isFileGone(path)) {
+                        stalePaths += path
+                        continue
+                    }
                     val bucketId = c.getString(bucketCol) ?: "unknown"
                     if (bucketId in excludedFolders) continue
                     val duration = c.getLong(durCol).coerceAtLeast(0L)
@@ -155,13 +177,63 @@ class MediaIndexRepository @Inject constructor(
 
         if (collected.isNotEmpty()) {
             videoCacheDao.upsertAll(collected.values.toList())
-            if (mediaStoreQuerySucceeded) {
-                videoCacheDao.deleteMissing(collected.keys.toList())
-            }
-        } else if (mediaStoreQuerySucceeded && safFolders.isEmpty()) {
-            videoCacheDao.clearAll()
         }
+        if (mediaStoreQuerySucceeded) {
+            val stale = videoCacheDao.getAllUris().filterNot { it in collected }
+            stale.chunked(500).forEach { videoCacheDao.deleteByUris(it) }
+        }
+        rescanStalePaths(stalePaths)
         collected.values.map { it.toDomain() }
+    }
+
+    private val rescannedPaths = HashSet<String>()
+
+    /** Asks the system to drop stale MediaStore rows. Each path once, to avoid an observer loop. */
+    private fun rescanStalePaths(paths: List<String>) {
+        val fresh = synchronized(rescannedPaths) { paths.filter { rescannedPaths.add(it) } }
+        if (fresh.isNotEmpty()) {
+            MediaScannerConnection.scanFile(context, fresh.toTypedArray(), null, null)
+        }
+    }
+
+    /** MediaStore URIs from [uris] whose video is no longer available (deleted or trashed). */
+    suspend fun findMissing(uris: List<String>): Set<String> = withContext(Dispatchers.IO) {
+        uris.filter { it.startsWith("content://media/") }.filterTo(HashSet()) { uri ->
+            runCatching {
+                resolver.query(Uri.parse(uri), arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c ->
+                    !c.moveToFirst() || c.getString(0)?.let { isFileGone(it) } == true
+                } ?: false
+            }.getOrDefault(false)
+        }
+    }
+
+    /** Every video MediaStore knows in a folder, including ones the library filters out. */
+    suspend fun folderVideoUris(bucketId: String): List<Uri> = withContext(Dispatchers.IO) {
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        } else {
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        }
+        val out = mutableListOf<Uri>()
+        runCatching {
+            resolver.query(
+                collection,
+                arrayOf(MediaStore.Video.Media._ID),
+                "${MediaStore.Video.Media.BUCKET_ID} = ?",
+                arrayOf(bucketId),
+                null,
+            )?.use { c ->
+                while (c.moveToNext()) out += ContentUris.withAppendedId(collection, c.getLong(0))
+            }
+        }
+        out
+    }
+
+    /** Permanently deletes SAF documents. Returns how many were removed. */
+    suspend fun deleteSafDocuments(uris: List<String>): Int = withContext(Dispatchers.IO) {
+        uris.count { uri ->
+            runCatching { DocumentsContract.deleteDocument(resolver, Uri.parse(uri)) }.getOrDefault(false)
+        }
     }
 
     private suspend fun scanSafDirectory(

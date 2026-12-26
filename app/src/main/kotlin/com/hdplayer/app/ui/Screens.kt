@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.rounded.DeleteForever
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
 import com.hdplayer.core.ui.components.rememberEntrance
@@ -179,6 +180,10 @@ fun OnboardingScreen(
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
+            // Write access enables "Delete permanently"; some providers refuse it.
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
             onAddSafFolder(uri)
             onGrantCompleted()
         }
@@ -295,6 +300,7 @@ fun FoldersTabContent(
     onOpenFolder: (FolderSummary) -> Unit,
     onPlayFolder: (FolderSummary) -> Unit = onOpenFolder,
     onHideFolder: (FolderSummary) -> Unit = {},
+    onDeleteFolder: (FolderSummary) -> Unit = {},
     onAddSafFolder: (Uri) -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -306,6 +312,10 @@ fun FoldersTabContent(
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
+            // Write access enables "Delete permanently"; some providers refuse it.
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
             onAddSafFolder(uri)
         }
     }
@@ -315,6 +325,7 @@ fun FoldersTabContent(
     var sortMenuOpen by remember { mutableStateOf(false) }
     var sheetFolder by remember { mutableStateOf<FolderSummary?>(null) }
     var propsFolder by remember { mutableStateOf<FolderSummary?>(null) }
+    var deleteFolder by remember { mutableStateOf<FolderSummary?>(null) }
 
     val sortedFolders = remember(folders, folderSort) {
         when (folderSort) {
@@ -332,11 +343,28 @@ fun FoldersTabContent(
                 HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
                 VideoSheetRow(Icons.Rounded.PlayArrow, "Play all (${f.videoCount})") { sheetFolder = null; onPlayFolder(f) }
                 VideoSheetRow(Icons.Rounded.FolderOpen, "Open folder") { sheetFolder = null; onOpenFolder(f) }
-                VideoSheetRow(Icons.Rounded.VisibilityOff, "Hide from scan list") { sheetFolder = null; onHideFolder(f) }
+                VideoSheetRow(Icons.Rounded.VisibilityOff, "Remove from list (keep files)") { sheetFolder = null; onHideFolder(f) }
+                VideoSheetRow(Icons.Rounded.DeleteForever, "Delete permanently") { sheetFolder = null; deleteFolder = f }
                 VideoSheetRow(Icons.Rounded.Info, "Properties") { sheetFolder = null; propsFolder = f }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }
+    }
+
+    deleteFolder?.let { f ->
+        HdAlertDialog(
+            onDismissRequest = { deleteFolder = null },
+            title = { Text("Delete permanently?") },
+            text = {
+                Text("All videos in \"${f.folderName}\" (${f.videoCount} listed) will be deleted from this device. This cannot be undone. Other file types stay.")
+            },
+            confirmButton = {
+                TextButton(onClick = { deleteFolder = null; onDeleteFolder(f) }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleteFolder = null }) { Text("Cancel") } },
+        )
     }
 
     propsFolder?.let { f ->

@@ -1,5 +1,8 @@
 package com.hdplayer.app
 
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
 import com.hdplayer.core.ui.components.pagerDepth
@@ -441,6 +444,25 @@ private fun HdPlayerNavRoot(
         vm.notifyUser("On Android 7–10, delete original files via your file manager/SAF.")
     }
 
+    fun requestDeleteFolder(bucketId: String) {
+        if (bucketId.startsWith("saf:")) {
+            vm.deleteSafFolderVideos(bucketId)
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            vm.notifyUser("On Android 7–10, delete original files via your file manager.")
+            return
+        }
+        pagerScope.launch {
+            val uris = vm.mediaIndex.folderVideoUris(bucketId)
+            runCatching {
+                vm.mediaIndex.buildDeleteRequest(uris)?.let {
+                    intentSenderLauncher.launch(IntentSenderRequest.Builder(it.intentSender).build())
+                }
+            }.onFailure { vm.notifyUser("Could not delete this folder. It may have too many files.") }
+        }
+    }
+
     fun requestRenameVideo(video: VideoItem, newName: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val pi = vm.mediaIndex.buildWriteRequest(listOf(Uri.parse(video.contentUri)))
@@ -575,6 +597,15 @@ private fun HdPlayerNavRoot(
             vm.refreshLibrary()
             vm.refreshAudioLibrary()
         }
+    }
+    // Re-check the library when the app comes back, e.g. after deleting files elsewhere.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) vm.refreshIfReady()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(initialWidgetAction, history) {
         if (initialWidgetAction == WIDGET_ACTION_RESUME && history.isNotEmpty()) {
@@ -893,7 +924,8 @@ private fun HdPlayerNavRoot(
                                         launchPlayerQueue(scoped.map { QueueEntry(it.contentUri, it.displayName) }, 0)
                                     }
                                 },
-                                onHideFolder = { f -> vm.hideFolder(f.bucketId) },
+                                onHideFolder = { f -> vm.hideFolder(f.bucketId, f.folderName) },
+                                onDeleteFolder = { f -> requestDeleteFolder(f.bucketId) },
                                 onAddSafFolder = { vm.addSafFolder(it) },
                                 onRefresh = { vm.refreshLibrary() },
                             )

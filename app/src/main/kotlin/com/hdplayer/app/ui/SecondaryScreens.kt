@@ -840,6 +840,7 @@ fun SettingsScreen(
     }
 
     if (showHiddenDialog) {
+        val hiddenNames = LocalContext.current.getSharedPreferences(com.hdplayer.app.HIDDEN_FOLDER_NAMES, 0)
         HdAlertDialog(
             onDismissRequest = { showHiddenDialog = false },
             title = { Text("Hidden folders (${prefs.excludedFolders.size})") },
@@ -849,13 +850,14 @@ fun SettingsScreen(
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         prefs.excludedFolders.forEach { bucketId ->
+                            val folderName = hiddenNames.getString(bucketId, null) ?: bucketId
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(bucketId, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { onUnhideFolder(bucketId) }) { Text("Unhide") }
+                                Text(folderName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { onUnhideFolder(bucketId) }) { Text("Restore") }
                             }
                         }
                     }

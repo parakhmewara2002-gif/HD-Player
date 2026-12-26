@@ -23,3 +23,11 @@ Status words: Implemented = code written; Tested = a test ran and passed. Nothin
 ## Build
 Run the existing **Debug Build** GitHub Actions workflow (`.github/workflows/debug-build.yml`), or locally:
 `gradle :core:ui:testDebugUnitTest :app:assembleDirectSmooth`
+
+## Library fixes (2026-12-26)
+
+Status for all three: **Implemented**, not yet built or device-tested.
+
+- Folder menu: "Remove from list (keep files)" and "Delete permanently". Permanent delete needs Android 11+ for device folders; user-picked (SAF) folders need write access.
+- Files deleted outside the app are dropped on MediaStore change and on app resume.
+- Deleted files are hidden from history.

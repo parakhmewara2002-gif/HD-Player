@@ -95,7 +95,7 @@ class ExtendedMediaRepository @Inject constructor(
                 MediaStore.Audio.Media.MIME_TYPE,
                 MediaStore.Audio.Media.DATE_MODIFIED,
                 folderColName,
-            )
+            ).let { if (MediaStore.Audio.Media.DATA in it) it else it + MediaStore.Audio.Media.DATA }
             val sel = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
             resolver.query(collection, projection, sel, null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
                 val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
@@ -108,8 +108,11 @@ class ExtendedMediaRepository @Inject constructor(
                 val mimeCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
                 val modCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
                 val folderCol = c.getColumnIndex(folderColName)
+                val dataCol = c.getColumnIndex(MediaStore.Audio.Media.DATA)
 
                 while (c.moveToNext()) {
+                    val path = if (dataCol >= 0) c.getString(dataCol) else null
+                    if (path != null && isFileGone(path)) continue
                     val id = c.getLong(idCol)
                     val uri = ContentUris.withAppendedId(collection, id).toString()
                     val rawFolder = if (folderCol >= 0) c.getString(folderCol).orEmpty() else ""
@@ -138,11 +141,11 @@ class ExtendedMediaRepository @Inject constructor(
         _audioFolders.value = folderLookup
         if (collected.isNotEmpty()) {
             audioCacheDao.upsertAll(collected)
-            if (audioQuerySucceeded) {
-                audioCacheDao.deleteMissing(collected.map { it.contentUri })
-            }
-        } else if (audioQuerySucceeded) {
-            audioCacheDao.clearAll()
+        }
+        if (audioQuerySucceeded) {
+            val active = collected.mapTo(HashSet()) { it.contentUri }
+            audioCacheDao.getAllUris().filterNot { it in active }
+                .chunked(500).forEach { audioCacheDao.deleteByUris(it) }
         }
         collected.map { it.toDomain() }
     }
