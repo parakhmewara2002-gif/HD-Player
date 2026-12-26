@@ -1,5 +1,8 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.snap
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -396,21 +399,31 @@ fun SleekBottomTabBar(
             .border(0.8.dp, dividerColor, barShape),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
+                val slot = maxWidth / items.size
+                val pillX by animateDpAsState(
+                    targetValue = slot * selectedIndex,
+                    animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.68f, stiffness = 380f),
+                    label = "tabPill",
+                )
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(pillX.roundToPx(), 0) }
+                        .width(slot)
+                        .fillMaxHeight()
+                        .padding(vertical = 6.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(accentColor.copy(alpha = 0.18f)),
+                )
+                Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 items.forEachIndexed { idx, item ->
                     val active = idx == selectedIndex
                     val iconScaleState = animateFloatAsState(
                         targetValue = if (active) 1.07f else 1.0f,
                         animationSpec = if (reduceMotion) tween(0) else HdMotion.criticalSpring(),
                         label = "tabScale$idx",
-                    )
-                    val pillAlphaState = animateFloatAsState(
-                        targetValue = if (active) 0.16f else 0f,
-                        animationSpec = HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs),
-                        label = "tabPill$idx",
                     )
                     val tint by animateColorAsState(
                         targetValue = if (active) accentColor else unselectedColor,
@@ -423,7 +436,6 @@ fun SleekBottomTabBar(
                             .fillMaxHeight()
                             .padding(vertical = 6.dp)
                             .clip(RoundedCornerShape(26.dp))
-                            .drawBehind { drawRect(accentColor.copy(alpha = pillAlphaState.value)) }
                             .pressScale(0.92f)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -467,6 +479,7 @@ fun SleekBottomTabBar(
                         )
                     }
                 }
+            }
             }
         }
     }

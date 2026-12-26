@@ -1,5 +1,6 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.pagerDepth
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import com.hdplayer.core.ui.components.HdNavBar
 import androidx.compose.ui.text.font.FontWeight
@@ -860,6 +861,7 @@ private fun HdPlayerNavRoot(
                     beyondViewportPageCount = 4,
                     modifier = Modifier.padding(padding).fillMaxSize(),
                 ) { tabIdx ->
+                    Box(Modifier.fillMaxSize().pagerDepth(pagerState, tabIdx)) {
                     when (tabIdx) {
                         0 -> {
                             val recentAddedCount = remember(videos) {
@@ -955,6 +957,7 @@ private fun HdPlayerNavRoot(
                             onRemove = { vm.removeHistoryEntry(it) },
                             onClearAll = { vm.clearHistory() },
                         )
+                    }
                     }
                 }
             }

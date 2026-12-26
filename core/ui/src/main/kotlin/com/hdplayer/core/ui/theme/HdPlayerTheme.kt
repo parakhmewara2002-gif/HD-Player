@@ -1,5 +1,7 @@
 package com.hdplayer.core.ui.theme
 
+import com.hdplayer.core.ui.components.IosIndication
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -250,7 +252,9 @@ fun HdPlayerTheme(
             colorScheme = colorScheme,
             typography = HdTypography,
             shapes = HdShapes,
-            content = content,
-        )
+        ) {
+            // Inside MaterialTheme, which would otherwise install its own ripple indication.
+            CompositionLocalProvider(LocalIndication provides IosIndication, content = content)
+        }
     }
 }

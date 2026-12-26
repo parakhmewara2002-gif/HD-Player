@@ -1,5 +1,7 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.rememberEntrance
+import com.hdplayer.core.ui.components.iosEntrance
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import com.hdplayer.core.ui.components.HdNavBar
 import androidx.compose.material.icons.filled.Close
@@ -307,6 +309,7 @@ fun FoldersTabContent(
         }
     }
 
+    val entrance = rememberEntrance(folders.isNotEmpty())
     var folderSort by remember { mutableStateOf(1) } // 0=Date, 1=Name, 2=Count, 3=Size
     var sortMenuOpen by remember { mutableStateOf(false) }
     var sheetFolder by remember { mutableStateOf<FolderSummary?>(null) }
@@ -525,13 +528,14 @@ fun FoldersTabContent(
         }
 
         // Compact single-line folder rows with inline muted count (SD badge for SAF/removable buckets)
-        items(sortedFolders, key = { it.bucketId }, contentType = { "folder" }) { folder ->
+        itemsIndexed(sortedFolders, key = { _, f -> f.bucketId }, contentType = { _, _ -> "folder" }) { index, folder ->
             val isNew = remember(folder.latestModifiedSec) { isRecentMedia(folder.latestModifiedSec) }
             val isSafOrSd = folder.bucketId.startsWith("saf:")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
+                    .iosEntrance(entrance, index + 1)
                     .padding(horizontal = 8.dp)
                     .clip(
                         if (folder.bucketId == sortedFolders.last().bucketId) {
@@ -668,6 +672,7 @@ fun VideosTabContent(
     onMoveToTrash: (VideoItem) -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val entrance = rememberEntrance(videos.isNotEmpty())
     var propertiesVideo by remember { mutableStateOf<VideoItem?>(null) }
     var playlistPickerVideo by remember { mutableStateOf<VideoItem?>(null) }
     var sheetVideo by remember { mutableStateOf<VideoItem?>(null) }
@@ -860,7 +865,7 @@ fun VideosTabContent(
                             onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
                             onLongClick = { toggleSelect(video.contentUri) },
                             onMoreClick = { sheetVideo = video },
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.animateItem().iosEntrance(entrance, videos.indexOf(video)),
                         )
                     }
                 }
@@ -879,7 +884,7 @@ fun VideosTabContent(
                             onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
                             onLongClick = { toggleSelect(video.contentUri) },
                             onMoreClick = { sheetVideo = video },
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.animateItem().iosEntrance(entrance, videos.indexOf(video)),
                         )
                     }
                 }
@@ -898,7 +903,7 @@ fun VideosTabContent(
                             onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
                             onLongClick = { toggleSelect(video.contentUri) },
                             onMoreClick = { sheetVideo = video },
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.animateItem().iosEntrance(entrance, videos.indexOf(video)),
                         )
                     }
                 }

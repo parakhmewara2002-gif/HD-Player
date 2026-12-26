@@ -1,5 +1,7 @@
 package com.hdplayer.app
 
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import com.hdplayer.core.ui.components.PlayerSidePanel
 import com.hdplayer.core.ui.components.PlayerPanelAction
@@ -2409,8 +2411,8 @@ private fun PlayerScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedVisibility(
                 visible = controlsVisible && !inPipMode && !touchLocked,
-                enter = if (reduceMotion) fadeIn(HdMotion.fadeTween(true)) else fadeIn(HdMotion.criticalSpring()) + scaleIn(initialScale = 0.96f, animationSpec = HdMotion.tactileSpring(Spring.StiffnessMediumLow)),
-                exit = HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs).let { fadeOut(it) + scaleOut(targetScale = 0.97f, animationSpec = it) },
+                enter = if (reduceMotion) fadeIn(HdMotion.fadeTween(true)) else fadeIn(HdMotion.criticalSpring()) + slideInVertically(spring(dampingRatio = 0.78f, stiffness = 380f)) { -it / 2 },
+                exit = fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)) + slideOutVertically(HdMotion.navTween(reduceMotion, HdMotion.ShortMs)) { -it / 2 },
                 modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
             ) {
                     // Decluttered Top Bar + 5 focused primary actions (secondary tools live in Tools sheet).
@@ -2565,8 +2567,8 @@ private fun PlayerScreen(
             // Bottom zone: floating pills + frosted glass deck (RenderEffect blur on API 31+, scrim fallback).
             AnimatedVisibility(
                 visible = controlsVisible && !inPipMode && !touchLocked,
-                enter = if (reduceMotion) fadeIn(HdMotion.fadeTween(true)) else fadeIn(HdMotion.criticalSpring()) + scaleIn(initialScale = 0.96f, animationSpec = HdMotion.tactileSpring(Spring.StiffnessMediumLow)),
-                exit = HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs).let { fadeOut(it) + scaleOut(targetScale = 0.97f, animationSpec = it) },
+                enter = if (reduceMotion) fadeIn(HdMotion.fadeTween(true)) else fadeIn(HdMotion.criticalSpring()) + slideInVertically(spring(dampingRatio = 0.78f, stiffness = 380f)) { it / 2 },
+                exit = fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)) + slideOutVertically(HdMotion.navTween(reduceMotion, HdMotion.ShortMs)) { it / 2 },
                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
             ) {
                     Column(
