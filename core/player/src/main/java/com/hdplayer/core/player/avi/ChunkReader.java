@@ -206,7 +206,14 @@ import java.util.Arrays;
   }
 
   private long getChunkTimestampUs(int chunkIndex) {
-    return durationUs * chunkIndex / streamHeaderChunkCount;
+    int chunkCount = streamHeaderChunkCount;
+    // HD Player fix: for audio streams with a non-zero dwSampleSize (PCM, mu-law, A-law, ...) the header
+    // dwLength counts samples, not chunks. Using it spreads every audio chunk over the first few
+    // milliseconds, so the renderer drops all audio as "late". Prefer the real chunk count from idx1.
+    if (isAudio() && indexChunkCount > 0 && indexChunkCount < streamHeaderChunkCount) {
+      chunkCount = indexChunkCount;
+    }
+    return durationUs * chunkIndex / Math.max(chunkCount, 1);
   }
 
   private SeekPoint getSeekPoint(int keyFrameIndex) {

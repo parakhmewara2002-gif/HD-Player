@@ -90,6 +90,27 @@ object PlaybackDiagnostics {
                 record("audio decoder: $decoderName")
             }
 
+            override fun onAudioInputFormatChanged(
+                eventTime: AnalyticsListener.EventTime,
+                format: androidx.media3.common.Format,
+                decoderReuseEvaluation: DecoderReuseEvaluation?,
+            ) {
+                record("audio format: ${format.sampleMimeType ?: "?"} ${format.sampleRate}Hz ${format.channelCount}ch")
+            }
+
+            override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
+                record("audio sink error: ${audioSinkError.javaClass.simpleName} ${audioSinkError.message}")
+            }
+
+            override fun onAudioUnderrun(
+                eventTime: AnalyticsListener.EventTime,
+                bufferSize: Int,
+                bufferSizeMs: Long,
+                elapsedSinceLastFeedMs: Long,
+            ) {
+                record("audio underrun: buffer=${bufferSizeMs}ms lastFeed=${elapsedSinceLastFeedMs}ms")
+            }
+
             override fun onDroppedVideoFrames(
                 eventTime: AnalyticsListener.EventTime,
                 droppedFrames: Int,
