@@ -630,7 +630,8 @@ private fun HdPlayerNavRoot(
         }
     }
 
-    // iOS-style opaque full-width push/pop with -30% parallax and NO fade ghosting (predictive-back ready!).
+    // iOS-style opaque full-width push/pop with -30% parallax and NO fade ghosting.
+    // Predictive back is off in the manifest so every back press or swipe plays the full pop.
     NavHost(
         navController = nav,
         startDestination = startDest,
@@ -642,10 +643,10 @@ private fun HdPlayerNavRoot(
             slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { (-it * 0.30f).toInt() }
         },
         popEnterTransition = {
-            slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.ExitMs)) { (-it * 0.30f).toInt() }
+            slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { (-it * 0.30f).toInt() }
         },
         popExitTransition = {
-            slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.ExitMs)) { it }
+            slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { it }
         },
     ) {
         composable("onboarding") {

@@ -31,3 +31,7 @@ Status for all three: **Implemented**, not yet built or device-tested.
 - Folder menu: "Remove from list (keep files)" and "Delete permanently". Permanent delete needs Android 11+ for device folders; user-picked (SAF) folders need write access.
 - Files deleted outside the app are dropped on MediaStore change and on app resume.
 - Deleted files are hidden from history.
+
+## Back animation (2026-12-26)
+
+**Implemented**, not yet device-tested. Predictive back disabled so gesture and button back both play the full 340 ms pop slide.
