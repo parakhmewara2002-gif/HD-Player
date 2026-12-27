@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.withBarInset
 import androidx.compose.material.icons.rounded.DeleteForever
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
@@ -401,7 +402,7 @@ fun FoldersTabContent(
 
     PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = HdSpacing.xs, vertical = HdSpacing.xs),
+        contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.xs, vertical = HdSpacing.xs)),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         // Quick-action pill strip inspired by user screenshot (History, Trash, All Videos, Vault, Tools — zero ads!)
@@ -881,7 +882,7 @@ fun VideosTabContent(
             "GRID" -> {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 152.dp),
-                    contentPadding = PaddingValues(HdSpacing.md),
+                    contentPadding = withBarInset(PaddingValues(HdSpacing.md)),
                     verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
                     horizontalArrangement = Arrangement.spacedBy(HdSpacing.sm),
                 ) {
@@ -901,7 +902,7 @@ fun VideosTabContent(
             }
             "FULL_TITLE" -> {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = HdSpacing.md, vertical = HdSpacing.xs),
+                    contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.md, vertical = HdSpacing.xs)),
                     verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
                 ) {
                     items(videos, key = { it.contentUri }, contentType = { "full_video" }) { video ->
@@ -920,7 +921,7 @@ fun VideosTabContent(
             }
             else -> {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = 4.dp),
+                    contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = 4.dp)),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(videos, key = { it.contentUri }, contentType = { "list_video" }) { video ->
@@ -1270,7 +1271,7 @@ fun PlaylistsTabContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+            contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item {
@@ -1491,7 +1492,7 @@ fun HistoryTabContent(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+        contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item {

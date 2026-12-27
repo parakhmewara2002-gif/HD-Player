@@ -383,6 +383,7 @@ fun SleekBottomTabBar(
     unselectedColor: Color,
     dividerColor: Color = MaterialTheme.colorScheme.outlineVariant,
     hapticsEnabled: Boolean = true,
+    glassSource: GlassSourceState? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val reduceMotion = LocalReduceMotion.current
@@ -394,9 +395,23 @@ fun SleekBottomTabBar(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 8.dp)
-            .clip(barShape)
-            .background(containerColor.copy(alpha = minOf(containerColor.alpha, graphics.glassAlpha)))
-            .border(0.8.dp, dividerColor, barShape),
+            .then(
+                if (glassSource != null) {
+                    Modifier
+                        .clip(barShape)
+                        .liquidGlass(
+                            source = glassSource,
+                            cornerRadius = 32.dp,
+                            tint = containerColor.copy(alpha = 0.30f),
+                            blurRadius = 14.dp,
+                        )
+                } else {
+                    Modifier
+                        .clip(barShape)
+                        .background(containerColor.copy(alpha = minOf(containerColor.alpha, graphics.glassAlpha)))
+                        .border(0.8.dp, dividerColor, barShape)
+                },
+            ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             BoxWithConstraints(

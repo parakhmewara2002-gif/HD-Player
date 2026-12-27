@@ -11,3 +11,4 @@ It includes or builds upon:
 
 The complete corresponding source code is available in this repository.
 - **AndroidX Media3 AVI extractor** (Apache-2.0) - forked in `core/player/src/main/java/com/hdplayer/core/player/avi/` with extra audio/video format tags
+- **Liquid Glass** visual concept (blurred backdrop, edge refraction, specular rim) inspired by zakisheriff/Liquid-Glass (MIT) - https://github.com/zakisheriff/Liquid-Glass ; implemented independently for Android in `core/ui/src/main/kotlin/com/hdplayer/core/ui/components/LiquidGlass.kt`

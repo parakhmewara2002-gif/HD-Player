@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.withBarInset
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
@@ -253,7 +254,7 @@ fun MusicTabContent(
 
         if (subTab == 4) {
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+                contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
@@ -306,7 +307,7 @@ fun MusicTabContent(
         val currentGroup = activeGroup
         if (currentGroup != null) {
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+                contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
@@ -347,7 +348,7 @@ fun MusicTabContent(
                     else -> Icons.Rounded.Album
                 }
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+                    contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(grouped, key = { it.key }) { (groupName, groupTracks) ->
@@ -373,7 +374,7 @@ fun MusicTabContent(
             }
             else -> {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
+                    contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {

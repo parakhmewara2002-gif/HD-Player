@@ -1,5 +1,8 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.rememberGlassSource
+import com.hdplayer.core.ui.components.glassSource
+import com.hdplayer.core.ui.components.GlassInsets
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.Lifecycle
@@ -673,6 +676,7 @@ private fun HdPlayerNavRoot(
                 }
             }
 
+            val glassSource = rememberGlassSource()
             Scaffold(
                 containerColor = scaffoldContainer,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -885,14 +889,17 @@ private fun HdPlayerNavRoot(
                             accentColor = MaterialTheme.colorScheme.primary,
                             unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             hapticsEnabled = prefs.hapticFeedback,
+                            glassSource = glassSource,
                         )
                     }
                 },
             ) { padding ->
+                // Lists scroll behind the glass bar; each tab reserves this much space at its end.
+                SideEffect { GlassInsets.bottom = padding.calculateBottomPadding() }
                 HorizontalPager(
                     state = pagerState,
                     beyondViewportPageCount = 4,
-                    modifier = Modifier.padding(padding).fillMaxSize(),
+                    modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().glassSource(glassSource),
                 ) { tabIdx ->
                     Box(Modifier.fillMaxSize().pagerDepth(pagerState, tabIdx).rubberBand()) {
                     when (tabIdx) {
