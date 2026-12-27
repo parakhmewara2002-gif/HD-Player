@@ -79,10 +79,10 @@ object GlassInsets {
 @Composable
 fun withBarInset(base: PaddingValues): PaddingValues {
     val ld = LocalLayoutDirection.current
-    return PaddingValues(
-        start = base.calculateStartPadding(ld),
+    return PaddingValues.Absolute(
+        left = base.calculateLeftPadding(ld),
         top = base.calculateTopPadding(),
-        end = base.calculateEndPadding(ld),
+        right = base.calculateRightPadding(ld),
         bottom = base.calculateBottomPadding() + GlassInsets.bottom,
     )
 }
