@@ -32,11 +32,10 @@ fun HdBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer.copy(
-        alpha = LocalGraphicsProfile.current.glassAlpha.coerceAtLeast(0.90f),
-    ),
+    containerColor: Color = glassContainerColor(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val blurOn = rememberCrossWindowBlurEnabled()
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -44,7 +43,7 @@ fun HdBottomSheet(
         sheetMaxWidth = 720.dp,
         shape = HdSheetShape,
         containerColor = containerColor,
-        scrimColor = Color.Black.copy(alpha = 0.48f),
+        scrimColor = Color.Black.copy(alpha = if (blurOn) 0.16f else 0.48f),
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -55,6 +54,9 @@ fun HdBottomSheet(
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
             )
         },
-        content = content,
+        content = {
+            GlassWindowEffect()
+            content()
+        },
     )
 }

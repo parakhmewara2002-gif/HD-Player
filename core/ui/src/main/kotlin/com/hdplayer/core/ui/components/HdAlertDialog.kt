@@ -1,5 +1,16 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +47,20 @@ fun HdAlertDialog(
     text: (@Composable () -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismissRequest) {
+        GlassWindowEffect(blurRadius = 24.dp, dim = 0.18f)
+        val pop = remember { MutableTransitionState(false).apply { targetState = true } }
+        AnimatedVisibility(
+            visibleState = pop,
+            enter = scaleIn(spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow), initialScale = 0.86f) + fadeIn(tween(160)),
+        ) {
         Surface(
             modifier = modifier.widthIn(max = 320.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(24.dp),
+            color = glassContainerColor(),
+            border = BorderStroke(
+                1.dp,
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.35f))),
+            ),
         ) {
             Column {
                 Column(
@@ -68,6 +89,7 @@ fun HdAlertDialog(
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { confirmButton() }
                 }
             }
+        }
         }
     }
 }
