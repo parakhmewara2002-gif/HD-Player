@@ -72,6 +72,7 @@ data class PlayerPreferences(
     val updateSkippedVersionCode: Long = 0L,
     val onboardingCompleted: Boolean = false,
     val decoderMode: String = "AUTO",
+    val glassControls: Boolean = true,
     val customBgPath: String = "",
     val customBgDim: Float = 0.72f,
     val repeatMode: Int = 0,
@@ -136,6 +137,7 @@ class PreferencesRepository @Inject constructor(
         val UPDATE_SKIPPED_VER = longPreferencesKey("update_skipped_version_code")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_completed")
         val DECODER_MODE = stringPreferencesKey("decoder_mode")
+        val GLASS_CONTROLS = booleanPreferencesKey("glass_controls")
         val CUSTOM_BG_PATH = stringPreferencesKey("custom_bg_path")
         val CUSTOM_BG_DIM = floatPreferencesKey("custom_bg_dim")
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
@@ -197,6 +199,7 @@ class PreferencesRepository @Inject constructor(
             updateSkippedVersionCode = p[Keys.UPDATE_SKIPPED_VER] ?: 0L,
             onboardingCompleted = p[Keys.ONBOARDING_DONE] ?: false,
             decoderMode = p[Keys.DECODER_MODE] ?: "AUTO",
+            glassControls = p[Keys.GLASS_CONTROLS] ?: true,
             customBgPath = p[Keys.CUSTOM_BG_PATH] ?: "",
             customBgDim = p[Keys.CUSTOM_BG_DIM] ?: 0.72f,
             repeatMode = p[Keys.REPEAT_MODE] ?: 0,
@@ -310,6 +313,7 @@ class PreferencesRepository @Inject constructor(
     suspend fun setUpdateSkippedVersion(code: Long) { dataStore.edit { it[Keys.UPDATE_SKIPPED_VER] = code } }
     suspend fun setOnboardingCompleted(done: Boolean) { dataStore.edit { it[Keys.ONBOARDING_DONE] = done } }
     suspend fun setDecoderMode(mode: String) { dataStore.edit { it[Keys.DECODER_MODE] = mode } }
+    suspend fun setGlassControls(enabled: Boolean) { dataStore.edit { it[Keys.GLASS_CONTROLS] = enabled } }
     suspend fun setCustomBackground(path: String, dim: Float) {
         dataStore.edit {
             it[Keys.CUSTOM_BG_PATH] = path

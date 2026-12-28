@@ -1256,6 +1256,7 @@ private fun HdPlayerNavRoot(
                 onAutoplayChanged = { vm.setAutoplayNext(it) },
                 onMatchFrameRateChanged = { vm.setMatchFrameRate(it) },
                 onHapticChanged = { vm.setHapticFeedback(it) },
+                onGlassControlsChanged = { vm.setGlassControls(it) },
                 onPauseHistoryChanged = { vm.setPauseHistory(it) },
                 onResumeModeChanged = { vm.setResumeMode(it) },
                 onRememberRatioChanged = { vm.setRememberRatio(it) },

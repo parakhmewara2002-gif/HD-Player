@@ -503,6 +503,7 @@ class MainViewModel @Inject constructor(
     fun setTheme(mode: String) { viewModelScope.launch { preferences.setThemeMode(mode) } }
     fun setGraphicsMode(mode: String) { viewModelScope.launch { preferences.setGraphicsMode(mode) } }
     fun setDecoderMode(mode: String) { viewModelScope.launch { preferences.setDecoderMode(mode) } }
+    fun setGlassControls(enabled: Boolean) { viewModelScope.launch { preferences.setGlassControls(enabled) } }
 
     fun refreshAudioLibrary(silent: Boolean = false) {
         viewModelScope.launch {

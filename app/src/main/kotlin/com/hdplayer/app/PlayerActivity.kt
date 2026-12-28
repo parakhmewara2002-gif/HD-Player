@@ -1,5 +1,9 @@
 package com.hdplayer.app
 
+import androidx.compose.runtime.SideEffect
+import com.hdplayer.core.ui.components.rememberGlassSource
+import com.hdplayer.core.ui.components.glassSource
+import com.hdplayer.core.ui.components.PlayerGlass
 import com.hdplayer.core.ui.components.HdAlertDialog
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
@@ -951,7 +955,12 @@ private fun PlayerScreen(
     val queueItems = PlaybackQueue.items
     val hasQueue = queueItems.size > 1
     val seekStepMs = prefs.doubleTapSeekSec.coerceIn(5, 30) * 1000L
-    val useTextureSurface = filterMode != VisualFilterMode.OFF
+    val glassControlsOn = prefs.glassControls
+    val videoGlass = rememberGlassSource()
+    // Glass controls blur the live video, which is only possible when it renders on a TextureView.
+    val useTextureSurface = filterMode != VisualFilterMode.OFF || glassControlsOn
+    SideEffect { PlayerGlass.source = if (glassControlsOn) videoGlass else null }
+    DisposableEffect(Unit) { onDispose { PlayerGlass.source = null } }
 
     // Cache Paint once per filterMode so AndroidView.update never allocates per recomposition.
     val cachedFilterPaint = remember(filterMode) {
@@ -2224,6 +2233,7 @@ private fun PlayerScreen(
                     },
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(if (glassControlsOn) Modifier.glassSource(videoGlass) else Modifier)
                         .graphicsLayer {
                             val s = animatedZoomState.value
                             scaleX = if (mirrorVideo) -s else s

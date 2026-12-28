@@ -71,6 +71,11 @@ fun Modifier.glassSource(state: GlassSourceState): Modifier = this
         drawLayer(state.layer)
     }
 
+/** The video's glass source while the player is on screen (null = glass controls off). */
+object PlayerGlass {
+    var source by mutableStateOf<GlassSourceState?>(null)
+}
+
 /** Extra space lists on the home screen reserve so their last items can scroll out from under the glass bar. */
 object GlassInsets {
     var bottom by mutableStateOf(0.dp)

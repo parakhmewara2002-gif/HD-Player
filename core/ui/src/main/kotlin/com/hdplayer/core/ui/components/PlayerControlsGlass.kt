@@ -1,5 +1,12 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import android.view.WindowManager
+import android.view.Gravity
+import android.graphics.drawable.GradientDrawable
 import com.hdplayer.core.ui.theme.LocalGraphicsProfile
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
@@ -66,24 +73,47 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun PlayerGlassDeck(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(28.dp),
+    shape: Shape = RoundedCornerShape(0.dp),
+    glassSource: GlassSourceState? = PlayerGlass.source,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // The video lives on its own SurfaceView layer, so a Compose blur cannot see it.
-    // A soft bottom scrim (like pro players) reads clean on every frame and keeps the video visible.
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Color(0xFF1C1C1E).copy(alpha = LocalGraphicsProfile.current.glassAlpha.coerceAtMost(0.90f) - 0.12f))
-            .border(0.8.dp, Color.White.copy(alpha = 0.18f), shape),
-    ) {
-        Column(
-            modifier = Modifier
+    if (glassSource != null) {
+        // Floating liquid-glass deck: the video behind it is blurred and refracted at the edges.
+        Box(
+            modifier = modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
-            content = content,
-        )
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .liquidGlass(
+                    source = glassSource,
+                    cornerRadius = 28.dp,
+                    tint = Color(0x33000000),
+                    blurRadius = 18.dp,
+                    refraction = 0.9f,
+                ),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                content = content,
+            )
+        }
+    } else {
+        // The video lives on its own SurfaceView layer, so a Compose blur cannot see it: soft scrim instead.
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.82f))
+                    )
+                ),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp),
+                content = content,
+            )
+        }
     }
 }
 
@@ -215,6 +245,7 @@ fun PlayerToolCircle(
     modifier: Modifier = Modifier,
     showLabel: Boolean = true,
     centerText: String? = null,
+    glass: GlassSourceState? = PlayerGlass.source,
     onClick: () -> Unit,
 ) {
     Column(
@@ -229,7 +260,19 @@ fun PlayerToolCircle(
             modifier = Modifier
                 .size(54.dp)
                 .clip(CircleShape)
-                .background(if (active) accentColor.copy(alpha = 0.30f) else Color(0xCC1C1C1C))
+                .then(
+                    if (glass != null) {
+                        Modifier.liquidGlass(
+                            source = glass,
+                            cornerRadius = 27.dp,
+                            tint = if (active) accentColor.copy(alpha = 0.34f) else Color(0x33000000),
+                            blurRadius = 10.dp,
+                            refraction = 0.8f,
+                        )
+                    } else {
+                        Modifier.background(if (active) accentColor.copy(alpha = 0.30f) else Color(0xCC1C1C1C))
+                    },
+                )
                 .then(if (active) Modifier.border(1.2.dp, accentColor, CircleShape) else Modifier),
         ) {
             if (centerText != null) {
@@ -285,64 +328,54 @@ fun PlayerPanelAction(
 }
 
 /**
- * Right-hand panel that slides in over the video (transparent gradient, tap outside to close).
- * Hosted in its own window so it can cover the whole screen and hide the system bars.
+ * Right-hand panel over the video. The dialog window is sized to the panel and the system compositor blurs
+ * whatever is behind it (Android 12+), including the video surface; older devices get a frosted solid panel.
  */
 @Composable
 fun PlayerSidePanel(
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val config = LocalConfiguration.current
+    val density = LocalDensity.current
+    val panelWidth = maxOf(340.dp, (config.screenWidthDp * 0.52f).dp)
+    val blurOn = rememberCrossWindowBlurEnabled()
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         val view = LocalView.current
         SideEffect {
-            (view.parent as? DialogWindowProvider)?.window?.let { w ->
-                WindowCompat.setDecorFitsSystemWindows(w, false)
-                w.setDimAmount(0f)
-                val c = WindowInsetsControllerCompat(w, view)
-                c.hide(WindowInsetsCompat.Type.systemBars())
-                c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+            val w = ((view as? DialogWindowProvider) ?: (view.parent as? DialogWindowProvider))?.window ?: return@SideEffect
+            WindowCompat.setDecorFitsSystemWindows(w, false)
+            w.setLayout(with(density) { panelWidth.roundToPx() }, WindowManager.LayoutParams.MATCH_PARENT)
+            w.setGravity(Gravity.END or Gravity.CENTER_VERTICAL)
+            w.setDimAmount(0f)
+            val r = with(density) { 28.dp.toPx() }
+            w.setBackgroundDrawable(
+                GradientDrawable().apply {
+                    setColor(if (blurOn) 0x8C0E1220.toInt() else 0xE80E1220.toInt())
+                    cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+                },
+            )
+            if (Build.VERSION.SDK_INT >= 31) w.setBackgroundBlurRadius(with(density) { 36.dp.roundToPx() })
+            val c = WindowInsetsControllerCompat(w, view)
+            c.hide(WindowInsetsCompat.Type.systemBars())
+            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
-        val noRipple = remember { MutableInteractionSource() }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(interactionSource = noRipple, indication = null, onClick = onDismissRequest),
+        AnimatedVisibility(
+            visibleState = visibleState,
+            enter = slideInHorizontally(animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it / 2 } + fadeIn(tween(200)),
         ) {
-            AnimatedVisibility(
-                visibleState = visibleState,
-                enter = slideInHorizontally(animationSpec = tween(260)) { it / 3 } + fadeIn(tween(220)),
-                modifier = Modifier.align(Alignment.CenterEnd),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.56f)
-                        .widthIn(min = 340.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                0f to Color.Transparent,
-                                0.30f to Color(0xB3000000),
-                                1f to Color(0xF2000000),
-                            )
-                        )
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                        .displayCutoutPadding(),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = 44.dp, end = 22.dp, top = 14.dp, bottom = 14.dp),
-                        content = content,
-                    )
-                }
-            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .displayCutoutPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 28.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+                content = content,
+            )
         }
     }
 }
