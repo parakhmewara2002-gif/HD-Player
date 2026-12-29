@@ -1,5 +1,8 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.frostedBackdrop
+import com.hdplayer.core.ui.components.glassMenuColor
+import com.hdplayer.core.ui.components.rememberCrossWindowBlurEnabled
 import com.hdplayer.core.ui.components.withBarInset
 import androidx.compose.material.icons.rounded.DeleteForever
 import com.hdplayer.core.ui.components.HdAlertDialog
@@ -515,7 +518,11 @@ fun FoldersTabContent(
                     DropdownMenu(
                         expanded = sortMenuOpen,
                         onDismissRequest = { sortMenuOpen = false },
-                        containerColor = com.hdplayer.core.ui.components.glassContainerColor(),
+                        modifier = Modifier.frostedBackdrop(
+                            !rememberCrossWindowBlurEnabled(),
+                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.66f),
+                        ),
+                        containerColor = glassMenuColor(),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
                     ) {
                         com.hdplayer.core.ui.components.GlassWindowEffect(blurRadius = 18.dp, dim = 0f)

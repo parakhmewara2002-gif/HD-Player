@@ -275,7 +275,7 @@ fun SmoothSeekBar(
 
             // 1. Base translucent rounded track
             drawRoundRect(
-                color = Color.White.copy(alpha = 0.24f),
+                color = PlayerGlass.content.copy(alpha = 0.24f),
                 topLeft = Offset(startX, midY - trackH / 2f),
                 size = Size(usableW, trackH),
                 cornerRadius = corner,
@@ -284,7 +284,7 @@ fun SmoothSeekBar(
             // 2. Buffered range segment
             if (bufferedFrac > 0f) {
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.38f),
+                    color = PlayerGlass.content.copy(alpha = 0.38f),
                     topLeft = Offset(startX, midY - trackH / 2f),
                     size = Size(usableW * bufferedFrac, trackH),
                     cornerRadius = corner,

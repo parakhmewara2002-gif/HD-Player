@@ -955,7 +955,11 @@ private fun PlayerScreen(
     val queueItems = PlaybackQueue.items
     val hasQueue = queueItems.size > 1
     val seekStepMs = prefs.doubleTapSeekSec.coerceIn(5, 30) * 1000L
-    val videoGlass = rememberGlassSource().apply { fallback = Color(0xCC1C1C1C) }
+    val appearance = AppearanceMode.from(prefs.themeMode)
+    val lightControls = prefs.glassControls && (appearance == AppearanceMode.LIGHT ||
+        (appearance == AppearanceMode.SYSTEM && !androidx.compose.foundation.isSystemInDarkTheme()))
+    SideEffect { PlayerGlass.light = lightControls }
+    val videoGlass = rememberGlassSource().apply { fallback = if (lightControls) Color(0xE6F2F2F7) else Color(0xCC1C1C1C) }
     // Glass controls blur snapshots of the video, so they work with any decoder and surface type.
     val glassControlsOn = prefs.glassControls
     val useTextureSurface = filterMode != VisualFilterMode.OFF
@@ -2568,10 +2572,10 @@ private fun PlayerScreen(
                                     .padding(top = 7.dp)
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xCC1C1C1C))
+                                    .background(if (PlayerGlass.light) Color(0xD9FFFFFF) else Color(0xCC1C1C1C))
                                     .clickable { tapHaptic(); toolsExpanded = !toolsExpanded },
                             ) {
-                                Icon(Icons.Rounded.ChevronRight, "More tools", tint = Color.White, modifier = Modifier.size(22.dp).rotate(chevronRotation))
+                                Icon(Icons.Rounded.ChevronRight, "More tools", tint = PlayerGlass.content, modifier = Modifier.size(22.dp).rotate(chevronRotation))
                             }
                         }
                     }
@@ -2589,7 +2593,7 @@ private fun PlayerScreen(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .displayCutoutPadding()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (autoResumedFromMs != null) {
@@ -2640,8 +2644,6 @@ private fun PlayerScreen(
                                 },
                             )
 
-                            Spacer(Modifier.height(4.dp))
-
                             // Wide screens: Lock | transport | Fit+Rotate share ONE row. Narrow: utility row sits below.
                             val wideDeck = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
                             Box(modifier = Modifier.fillMaxWidth()) {
@@ -2660,6 +2662,7 @@ private fun PlayerScreen(
                                 }
                                 PlayerTransportButton(
                                     icon = Icons.Rounded.Replay10,
+                                    spinDegrees = -50f,
                                     contentDescription = "Back ${prefs.doubleTapSeekSec}s",
                                     onClick = {
                                         tapHaptic()
@@ -2681,6 +2684,7 @@ private fun PlayerScreen(
                                 )
                                 PlayerTransportButton(
                                     icon = Icons.Rounded.Forward10,
+                                    spinDegrees = 50f,
                                     contentDescription = "Forward ${prefs.doubleTapSeekSec}s",
                                     onClick = {
                                         tapHaptic()
@@ -2729,16 +2733,16 @@ private fun PlayerScreen(
                                         onLongClick = { tapHaptic(); showRatioDialog = true },
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            Icon(Icons.Rounded.AspectRatio, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                            Text(ratioMode.label, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                            Icon(Icons.Rounded.AspectRatio, contentDescription = null, tint = PlayerGlass.content, modifier = Modifier.size(16.dp))
+                                            Text(ratioMode.label, color = PlayerGlass.content, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                                         }
                                     }
                                     PlayerGlassChip(
                                         onClick = { tapHaptic(); manualOrientationLocked = true; onToggleOrientation() },
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            Icon(Icons.Rounded.ScreenRotation, contentDescription = "Rotate", tint = Color.White, modifier = Modifier.size(17.dp))
-                                            Text("Rotate", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                            Icon(Icons.Rounded.ScreenRotation, contentDescription = "Rotate", tint = PlayerGlass.content, modifier = Modifier.size(17.dp))
+                                            Text("Rotate", color = PlayerGlass.content, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                         }
                                     }
                                 }
@@ -2859,7 +2863,14 @@ private fun PlayerTimelineBar(
 
     val shownPos = if (dragActive) dragTargetMs else livePosMs
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = Formatters.formatDuration(shownPos),
+            color = PlayerGlass.content.copy(alpha = 0.92f),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(end = 8.dp),
+        )
         SmoothSeekBar(
             positionMs = livePosMs,
             durationMs = liveDurMs,
@@ -2874,32 +2885,21 @@ private fun PlayerTimelineBar(
             onSeekDrag = onSeekDrag,
             onSeekCommit = onSeekCommit,
             formatTime = Formatters::formatDuration,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.weight(1f),
             previewFrame = previewProvider,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = Formatters.formatDuration(shownPos),
-                color = Color.White.copy(alpha = 0.92f),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = if (showRemaining) "-${Formatters.formatDuration((liveDurMs - shownPos).coerceAtLeast(0L))}"
-                else Formatters.formatDuration(liveDurMs),
-                color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onToggleRemaining)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+        Text(
+            text = if (showRemaining) "-${Formatters.formatDuration((liveDurMs - shownPos).coerceAtLeast(0L))}"
+            else Formatters.formatDuration(liveDurMs),
+            color = PlayerGlass.content.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(onClick = onToggleRemaining)
+                .padding(horizontal = 2.dp, vertical = 8.dp),
+        )
     }
 }
 

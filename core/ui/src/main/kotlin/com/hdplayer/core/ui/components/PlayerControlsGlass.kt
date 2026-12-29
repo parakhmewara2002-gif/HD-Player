@@ -1,5 +1,9 @@
 package com.hdplayer.core.ui.components
 
+import kotlinx.coroutines.launch
+import com.hdplayer.core.ui.theme.LocalReduceMotion
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,18 +87,18 @@ fun PlayerGlassDeck(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(28.dp))
                 .liquidGlass(
                     source = glassSource,
                     cornerRadius = 28.dp,
-                    tint = Color.White.copy(alpha = 0.20f),
+                    tint = Color.White.copy(alpha = if (PlayerGlass.light) 0.66f else 0.20f),
                     blurRadius = 18.dp,
                     refraction = 0.9f,
                 ),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
                 content = content,
             )
         }
@@ -171,21 +175,33 @@ fun PlayerTransportButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = true,
+    spinDegrees: Float = 0f,
 ) {
+    val spin = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val reduceMotion = LocalReduceMotion.current
     Box(
         modifier = modifier
             .size(48.dp)
             .pressScale(0.89f)
             .clip(CircleShape)
-            .background(if (filled) Color.White.copy(alpha = 0.12f) else Color.Transparent)
-            .clickable(onClick = onClick),
+            .background(if (filled) PlayerGlass.fill(0.12f) else Color.Transparent)
+            .clickable {
+                if (spinDegrees != 0f && !reduceMotion) {
+                    scope.launch {
+                        spin.animateTo(spinDegrees, tween(110))
+                        spin.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 300f))
+                    }
+                }
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = Color.White,
-            modifier = Modifier.size(24.dp),
+            tint = PlayerGlass.content,
+            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = spin.value },
         )
     }
 }
@@ -200,14 +216,14 @@ fun PlayerHeroPlayButton(
 ) {
     Box(
         modifier = modifier
-            .size(64.dp)
+            .size(56.dp)
             .pressScale(0.89f)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.22f))
+            .background(PlayerGlass.fill(0.22f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedPlayPauseIcon(isPlaying = isPlaying, tint = Color.White, size = 34.dp)
+        AnimatedPlayPauseIcon(isPlaying = isPlaying, tint = PlayerGlass.content, size = 34.dp)
     }
 }
 
@@ -225,7 +241,7 @@ fun PlayerGlassChip(
             .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
             .pressScale(0.91f)
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.13f))
+            .background(PlayerGlass.fill(0.13f))
             .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -266,7 +282,7 @@ fun PlayerToolCircle(
                         Modifier.liquidGlass(
                             source = glass,
                             cornerRadius = 27.dp,
-                            tint = if (active) accentColor.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.20f),
+                            tint = if (active) accentColor.copy(alpha = 0.34f) else Color.White.copy(alpha = if (PlayerGlass.light) 0.66f else 0.20f),
                             blurRadius = 10.dp,
                             refraction = 0.8f,
                         )
@@ -277,9 +293,9 @@ fun PlayerToolCircle(
                 .then(if (active) Modifier.border(1.2.dp, accentColor, CircleShape) else Modifier),
         ) {
             if (centerText != null) {
-                Text(centerText, color = if (active) accentColor else Color.White, fontSize = 18.sp, textAlign = TextAlign.Center)
+                Text(centerText, color = if (active) accentColor else PlayerGlass.content, fontSize = 18.sp, textAlign = TextAlign.Center)
             } else {
-                Icon(icon, contentDescription = label, tint = if (active) accentColor else Color.White, modifier = Modifier.size(26.dp))
+                Icon(icon, contentDescription = label, tint = if (active) accentColor else PlayerGlass.content, modifier = Modifier.size(26.dp))
             }
         }
         if (showLabel) {
@@ -355,7 +371,7 @@ fun PlayerSidePanel(
             val r = with(density) { 28.dp.toPx() }
             w.setBackgroundDrawable(
                 GradientDrawable().apply {
-                    setColor(if (blurOn) 0x40FFFFFF else 0xE80E1220.toInt())
+                    setColor(if (blurOn) 0x40FFFFFF else if (Build.VERSION.SDK_INT >= 26) 0x00000000 else 0xE80E1220.toInt())
                     cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
                 },
             )
@@ -372,6 +388,8 @@ fun PlayerSidePanel(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .clip(RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
+                    .frostedBackdrop(!blurOn, Color.Black.copy(alpha = 0.45f))
                     .displayCutoutPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 28.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
