@@ -1,5 +1,7 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -36,27 +38,37 @@ fun HdBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val blurOn = rememberCrossWindowBlurEnabled()
+    val frost = !blurOn && android.os.Build.VERSION.SDK_INT >= 26
+    val frostTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.66f)
+    val handle: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .padding(top = 10.dp, bottom = 8.dp)
+                .width(38.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(HdRadius.pill))
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
+        )
+    }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = sheetState,
         sheetMaxWidth = 720.dp,
         shape = HdSheetShape,
-        containerColor = containerColor,
-        scrimColor = Color.Black.copy(alpha = if (blurOn) 0.16f else 0.48f),
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 10.dp, bottom = 8.dp)
-                    .width(38.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(HdRadius.pill))
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
-            )
-        },
+        containerColor = if (frost) Color.Transparent else containerColor,
+        scrimColor = Color.Black.copy(alpha = if (blurOn) 0.16f else 0.32f),
+        dragHandle = if (frost) null else handle,
         content = {
             GlassWindowEffect()
-            content()
+            if (frost) {
+                Column(Modifier.fillMaxWidth().clip(HdSheetShape).frostedBackdrop(true, frostTint)) {
+                    Box(Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)) { handle() }
+                    content()
+                }
+            } else {
+                content()
+            }
         },
     )
 }

@@ -83,7 +83,7 @@ fun PlayerGlassDeck(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(28.dp))
                 .liquidGlass(
                     source = glassSource,
@@ -94,7 +94,7 @@ fun PlayerGlassDeck(
                 ),
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
                 content = content,
             )
         }
@@ -200,7 +200,7 @@ fun PlayerHeroPlayButton(
 ) {
     Box(
         modifier = modifier
-            .size(64.dp)
+            .size(56.dp)
             .pressScale(0.89f)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.22f))
@@ -355,7 +355,7 @@ fun PlayerSidePanel(
             val r = with(density) { 28.dp.toPx() }
             w.setBackgroundDrawable(
                 GradientDrawable().apply {
-                    setColor(if (blurOn) 0x40FFFFFF else 0xE80E1220.toInt())
+                    setColor(if (blurOn) 0x40FFFFFF else if (Build.VERSION.SDK_INT >= 26) 0x00000000 else 0xE80E1220.toInt())
                     cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
                 },
             )
@@ -372,6 +372,8 @@ fun PlayerSidePanel(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .clip(RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
+                    .frostedBackdrop(!blurOn, Color.Black.copy(alpha = 0.45f))
                     .displayCutoutPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 28.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),

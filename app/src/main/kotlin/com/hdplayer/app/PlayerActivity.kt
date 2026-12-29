@@ -2589,7 +2589,7 @@ private fun PlayerScreen(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .displayCutoutPadding()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (autoResumedFromMs != null) {
@@ -2639,8 +2639,6 @@ private fun PlayerScreen(
                                     dragActive = false
                                 },
                             )
-
-                            Spacer(Modifier.height(4.dp))
 
                             // Wide screens: Lock | transport | Fit+Rotate share ONE row. Narrow: utility row sits below.
                             val wideDeck = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
@@ -2859,7 +2857,14 @@ private fun PlayerTimelineBar(
 
     val shownPos = if (dragActive) dragTargetMs else livePosMs
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = Formatters.formatDuration(shownPos),
+            color = Color.White.copy(alpha = 0.92f),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(end = 8.dp),
+        )
         SmoothSeekBar(
             positionMs = livePosMs,
             durationMs = liveDurMs,
@@ -2874,32 +2879,21 @@ private fun PlayerTimelineBar(
             onSeekDrag = onSeekDrag,
             onSeekCommit = onSeekCommit,
             formatTime = Formatters::formatDuration,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.weight(1f),
             previewFrame = previewProvider,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = Formatters.formatDuration(shownPos),
-                color = Color.White.copy(alpha = 0.92f),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = if (showRemaining) "-${Formatters.formatDuration((liveDurMs - shownPos).coerceAtLeast(0L))}"
-                else Formatters.formatDuration(liveDurMs),
-                color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onToggleRemaining)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+        Text(
+            text = if (showRemaining) "-${Formatters.formatDuration((liveDurMs - shownPos).coerceAtLeast(0L))}"
+            else Formatters.formatDuration(liveDurMs),
+            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(onClick = onToggleRemaining)
+                .padding(horizontal = 2.dp, vertical = 8.dp),
+        )
     }
 }
 

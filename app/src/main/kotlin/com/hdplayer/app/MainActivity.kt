@@ -1,5 +1,8 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.frostedBackdrop
+import com.hdplayer.core.ui.components.glassMenuColor
+import com.hdplayer.core.ui.components.rememberCrossWindowBlurEnabled
 import com.hdplayer.core.ui.components.ContentBackdropSampler
 import com.hdplayer.core.ui.components.glassContainerColor
 import com.hdplayer.core.ui.components.GlassWindowEffect
@@ -680,7 +683,7 @@ private fun HdPlayerNavRoot(
             }
 
             val glassSource = rememberGlassSource()
-            ContentBackdropSampler(glassSource)
+            ContentBackdropSampler(glassSource, MaterialTheme.colorScheme.background)
             Scaffold(
                 containerColor = scaffoldContainer,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -738,7 +741,11 @@ private fun HdPlayerNavRoot(
                                         DropdownMenu(
                                             expanded = menuOpen,
                                             onDismissRequest = { menuOpen = false },
-                                            containerColor = glassContainerColor(),
+                                            modifier = Modifier.frostedBackdrop(
+                                                !rememberCrossWindowBlurEnabled(),
+                                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.66f),
+                                            ),
+                                            containerColor = glassMenuColor(),
                                             shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
                                         ) {
                                             GlassWindowEffect(blurRadius = 18.dp, dim = 0f)

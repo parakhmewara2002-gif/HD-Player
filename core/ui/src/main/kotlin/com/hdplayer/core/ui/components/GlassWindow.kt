@@ -75,6 +75,11 @@ fun glassContainerColor(): Color {
     }
 }
 
+/** Menu container: transparent when we paint our own frosted backdrop inside it. */
+@Composable
+fun glassMenuColor(): Color =
+    if (!rememberCrossWindowBlurEnabled() && Build.VERSION.SDK_INT >= 26) Color.Transparent else glassContainerColor()
+
 /** Call from inside a Dialog / ModalBottomSheet / Popup content: blurs everything behind that window. */
 @Composable
 fun GlassWindowEffect(blurRadius: Dp = 26.dp, dim: Float = 0.20f) {

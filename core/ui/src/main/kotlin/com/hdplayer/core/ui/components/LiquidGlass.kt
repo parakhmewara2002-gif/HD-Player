@@ -1,7 +1,11 @@
 package com.hdplayer.core.ui.components
 
 import android.graphics.RenderEffect as AndroidRenderEffect
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
+import android.graphics.Paint
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -13,6 +17,10 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.Dispatchers
@@ -163,22 +171,24 @@ fun VideoBackdropSampler(view: View?, state: GlassSourceState, active: Boolean) 
 
 /** Feeds [state] with blurred snapshots of the content marked with [glassSource] (lists behind the tab bar). */
 @Composable
-fun ContentBackdropSampler(state: GlassSourceState) {
-    val small = rememberGraphicsLayer()
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    LaunchedEffect(state, small, density, layoutDirection) {
+fun ContentBackdropSampler(state: GlassSourceState, background: Color) {
+    LaunchedEffect(state, background) {
         var last: Bitmap? = null
         while (true) {
             val size = state.size
             if (size.width >= DOWNSCALE && size.height >= DOWNSCALE) {
                 runCatching {
-                    small.record(density, layoutDirection, IntSize(size.width / DOWNSCALE, size.height / DOWNSCALE)) {
-                        scale(1f / DOWNSCALE, pivot = Offset.Zero) { drawLayer(state.layer) }
+                    val full = state.layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+                    withContext(Dispatchers.Default) {
+                        val out = Bitmap.createBitmap(size.width / DOWNSCALE, size.height / DOWNSCALE, Bitmap.Config.ARGB_8888)
+                        val canvas = android.graphics.Canvas(out)
+                        canvas.drawColor(background.toArgb())
+                        canvas.drawBitmap(full, null, android.graphics.Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG))
+                        full.recycle()
+                        out.blurInPlace()
+                        out
                     }
-                    small.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
                 }.getOrNull()?.let { bmp ->
-                    withContext(Dispatchers.Default) { bmp.blurInPlace() }
                     state.backdropOffset = IntOffset(state.origin.x.roundToInt(), state.origin.y.roundToInt())
                     state.backdropSize = size
                     // Unchanged content: keep the old image so the bar is not redrawn.
@@ -188,28 +198,90 @@ fun ContentBackdropSampler(state: GlassSourceState) {
                     }
                 }
             }
-            delay(80L)
+            delay(150L)
         }
     }
 }
 
+private fun Context.findActivity(): Activity? =
+    generateSequence(this) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+
+/**
+ * Frosted backdrop for surfaces living in their own window (menus, sheets, side panel, dialogs) on phones where
+ * the system's cross-window blur is off: copies the activity window (plus the video, if any) and blurs it.
+ */
 @Composable
-fun rememberGlassSource(): GlassSourceState {
-    val layer = rememberGraphicsLayer()
-    return remember(layer) { GlassSourceState(layer) }
-}
+fun Modifier.frostedBackdrop(enabled: Boolean, tint: Color): Modifier {
+    if (!enabled || Build.VERSION.SDK_INT < 26) return this
+    val window = LocalContext.current.findActivity()?.window ?: return this
+    val view = LocalView.current
+    var image by remember { mutableStateOf<ImageBitmap?>(null) }
+    var imageRect by remember { mutableStateOf(android.graphics.Rect()) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
 
-/** Marks the content that should show through (blurred/refracted) behind glass surfaces. */
-fun Modifier.glassSource(state: GlassSourceState): Modifier = this
-    .onGloballyPositioned { state.origin = it.positionInWindow() }
-    .drawWithContent {
-        val size = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt())
-        state.size = size
-        state.layer.record(this, layoutDirection, size) {
-            this@drawWithContent.drawContent()
+    LaunchedEffect(window) {
+        val handler = Handler(Looper.getMainLooper())
+        while (true) {
+            val decor = window.decorView
+            val w = decor.width
+            val h = decor.height
+            if (w >= DOWNSCALE && h >= DOWNSCALE) {
+                val shot = Bitmap.createBitmap(w / DOWNSCALE, h / DOWNSCALE, Bitmap.Config.ARGB_8888)
+                val ok = suspendCancellableCoroutine { cont ->
+                    runCatching {
+                        PixelCopy.request(window, shot, { r -> cont.resume(r == PixelCopy.SUCCESS) }, handler)
+                    }.onFailure { cont.resume(false) }
+                }
+                if (ok) {
+                    val loc = IntArray(2)
+                    decor.getLocationOnScreen(loc)
+                    val video = PlayerGlass.source
+                    val frame = video?.backdrop
+                    val out = Bitmap.createBitmap(shot.width, shot.height, Bitmap.Config.ARGB_8888)
+                    val canvas = android.graphics.Canvas(out)
+                    canvas.drawColor(android.graphics.Color.BLACK)
+                    // The window copy has a transparent hole where a SurfaceView sits: put the video frame there.
+                    if (video != null && frame != null) {
+                        val left = video.backdropOffset.x / DOWNSCALE
+                        val top = video.backdropOffset.y / DOWNSCALE
+                        val dst = android.graphics.Rect(
+                            left, top,
+                            left + video.backdropSize.width / DOWNSCALE,
+                            top + video.backdropSize.height / DOWNSCALE,
+                        )
+                        canvas.drawBitmap(frame.asAndroidBitmap(), null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+                    }
+                    canvas.drawBitmap(shot, 0f, 0f, null)
+                    withContext(Dispatchers.Default) { out.blurInPlace() }
+                    imageRect = android.graphics.Rect(loc[0], loc[1], loc[0] + w, loc[1] + h)
+                    image = out.asImageBitmap()
+                }
+            }
+            delay(200L)
         }
-        drawLayer(state.layer)
     }
+
+    return this
+        .onGloballyPositioned {
+            val loc = IntArray(2)
+            view.getLocationOnScreen(loc)
+            origin = it.positionInWindow() + Offset(loc[0].toFloat(), loc[1].toFloat())
+        }
+        .drawWithContent {
+            image?.let { img ->
+                clipRect {
+                    drawImage(
+                        image = img,
+                        dstOffset = IntOffset(imageRect.left - origin.x.roundToInt(), imageRect.top - origin.y.roundToInt()),
+                        dstSize = IntSize(imageRect.width(), imageRect.height()),
+                        filterQuality = FilterQuality.Low,
+                    )
+                    drawRect(tint)
+                }
+            }
+            drawContent()
+        }
+}
 
 /** The video's glass source while the player is on screen (null = glass controls off). */
 object PlayerGlass {
