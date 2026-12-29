@@ -1,5 +1,6 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.ContentBackdropSampler
 import com.hdplayer.core.ui.components.glassContainerColor
 import com.hdplayer.core.ui.components.GlassWindowEffect
 import com.hdplayer.core.ui.components.rememberGlassSource
@@ -679,6 +680,7 @@ private fun HdPlayerNavRoot(
             }
 
             val glassSource = rememberGlassSource()
+            ContentBackdropSampler(glassSource)
             Scaffold(
                 containerColor = scaffoldContainer,
                 snackbarHost = { SnackbarHost(snackbarHostState) },

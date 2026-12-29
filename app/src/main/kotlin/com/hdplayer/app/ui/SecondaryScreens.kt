@@ -1128,7 +1128,7 @@ fun PlaybackSettingsScreen(
                 SettingsToggleRow("Pause watch history", "Do not save resume positions", prefs.pauseHistory, onPauseHistoryChanged)
                 SettingsDivider()
                 SettingsToggleRow("Haptic feedback", "Subtle pulse on long-press speed", prefs.hapticFeedback, onHapticChanged)
-                SettingsToggleRow("Glass player controls", "Blurred liquid-glass controls over the video (plays on a TextureView)", prefs.glassControls, onGlassControlsChanged)
+                SettingsToggleRow("Glass player controls", "Blurred liquid-glass controls over the video", prefs.glassControls, onGlassControlsChanged)
             }
 
             SectionHeader("Gestures")

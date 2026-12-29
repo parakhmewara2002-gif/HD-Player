@@ -1,6 +1,25 @@
 package com.hdplayer.core.ui.components
 
 import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.SurfaceView
+import android.view.TextureView
+import android.view.View
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
@@ -52,6 +71,126 @@ import kotlin.math.roundToInt
 /** Holds the recorded content that glass surfaces look through. */
 class GlassSourceState internal constructor(internal val layer: GraphicsLayer) {
     internal var origin by mutableStateOf(Offset.Zero)
+    internal var size = IntSize.Zero
+
+    /** Pre-blurred snapshot of what is behind the glass, and where it sits in the window. */
+    internal var backdrop by mutableStateOf<ImageBitmap?>(null)
+    internal var backdropOffset by mutableStateOf(IntOffset.Zero)
+    internal var backdropSize by mutableStateOf(IntSize.Zero)
+
+    /** Fill used until the first snapshot arrives (null = tinted fallback). */
+    var fallback: Color? = null
+}
+
+private const val DOWNSCALE = 8
+
+/** Three box-blur passes over a small ARGB bitmap, in place. Cheap enough to run per snapshot. */
+private fun Bitmap.blurInPlace(radius: Int = 3) {
+    val w = width
+    val h = height
+    var src = IntArray(w * h)
+    var dst = IntArray(w * h)
+    getPixels(src, 0, w, 0, 0, w, h)
+    fun pass(lines: Int, len: Int, lineStep: Int, step: Int) {
+        for (l in 0 until lines) {
+            val base = l * lineStep
+            var r = 0
+            var g = 0
+            var b = 0
+            for (i in -radius..radius) {
+                val c = src[base + i.coerceIn(0, len - 1) * step]
+                r += (c shr 16) and 0xFF
+                g += (c shr 8) and 0xFF
+                b += c and 0xFF
+            }
+            val n = radius * 2 + 1
+            for (i in 0 until len) {
+                dst[base + i * step] = (0xFF shl 24) or ((r / n) shl 16) or ((g / n) shl 8) or (b / n)
+                val add = src[base + (i + radius + 1).coerceAtMost(len - 1) * step]
+                val drop = src[base + (i - radius).coerceAtLeast(0) * step]
+                r += ((add shr 16) and 0xFF) - ((drop shr 16) and 0xFF)
+                g += ((add shr 8) and 0xFF) - ((drop shr 8) and 0xFF)
+                b += (add and 0xFF) - (drop and 0xFF)
+            }
+        }
+        val t = src
+        src = dst
+        dst = t
+    }
+    repeat(3) {
+        pass(h, w, w, 1)
+        pass(w, h, 1, w)
+    }
+    setPixels(src, 0, w, 0, 0, w, h)
+}
+
+/**
+ * Feeds [state] with blurred snapshots of the video view. Works with SurfaceView (PixelCopy) and TextureView,
+ * so it covers hardware and FFmpeg decoding on every supported Android version.
+ */
+@Composable
+fun VideoBackdropSampler(view: View?, state: GlassSourceState, active: Boolean) {
+    LaunchedEffect(view, state, active) {
+        if (view == null || !active) return@LaunchedEffect
+        val handler = Handler(Looper.getMainLooper())
+        while (true) {
+            val w = view.width
+            val h = view.height
+            if (w > 0 && h > 0) {
+                val bmp = Bitmap.createBitmap(max(w / DOWNSCALE, 1), max(h / DOWNSCALE, 1), Bitmap.Config.ARGB_8888)
+                val ok = when {
+                    view is TextureView -> view.isAvailable && runCatching { view.getBitmap(bmp) }.isSuccess
+                    view is SurfaceView && view.holder.surface.isValid -> suspendCancellableCoroutine { cont ->
+                        runCatching {
+                            PixelCopy.request(view, bmp, { result -> cont.resume(result == PixelCopy.SUCCESS) }, handler)
+                        }.onFailure { cont.resume(false) }
+                    }
+                    else -> false
+                }
+                if (ok) {
+                    withContext(Dispatchers.Default) { bmp.blurInPlace() }
+                    val loc = IntArray(2)
+                    view.getLocationInWindow(loc)
+                    state.backdropOffset = IntOffset(loc[0], loc[1])
+                    state.backdropSize = IntSize(w, h)
+                    state.backdrop = bmp.asImageBitmap()
+                }
+            }
+            delay(80L)
+        }
+    }
+}
+
+/** Feeds [state] with blurred snapshots of the content marked with [glassSource] (lists behind the tab bar). */
+@Composable
+fun ContentBackdropSampler(state: GlassSourceState) {
+    val small = rememberGraphicsLayer()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    LaunchedEffect(state, small, density, layoutDirection) {
+        var last: Bitmap? = null
+        while (true) {
+            val size = state.size
+            if (size.width >= DOWNSCALE && size.height >= DOWNSCALE) {
+                runCatching {
+                    small.record(density, layoutDirection, IntSize(size.width / DOWNSCALE, size.height / DOWNSCALE)) {
+                        scale(1f / DOWNSCALE, pivot = Offset.Zero) { drawLayer(state.layer) }
+                    }
+                    small.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
+                }.getOrNull()?.let { bmp ->
+                    withContext(Dispatchers.Default) { bmp.blurInPlace() }
+                    state.backdropOffset = IntOffset(state.origin.x.roundToInt(), state.origin.y.roundToInt())
+                    state.backdropSize = size
+                    // Unchanged content: keep the old image so the bar is not redrawn.
+                    if (last?.sameAs(bmp) != true) {
+                        last = bmp
+                        state.backdrop = bmp.asImageBitmap()
+                    }
+                }
+            }
+            delay(80L)
+        }
+    }
 }
 
 @Composable
@@ -65,6 +204,7 @@ fun Modifier.glassSource(state: GlassSourceState): Modifier = this
     .onGloballyPositioned { state.origin = it.positionInWindow() }
     .drawWithContent {
         val size = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt())
+        state.size = size
         state.layer.record(this, layoutDirection, size) {
             this@drawWithContent.drawContent()
         }
@@ -127,9 +267,22 @@ fun Modifier.liquidGlass(
             val h = size.height
             val r = min(radiusPx, min(w, h) / 2f)
             val path = Path().apply { addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(r, r))) }
-            val canBlur = source != null && Build.VERSION.SDK_INT >= 31
+            val snapshot = source?.backdrop
+            val fallback = if (snapshot == null) source?.fallback else null
+            val canBlur = source != null && (snapshot != null || (source.fallback == null && Build.VERSION.SDK_INT >= 31))
 
-            if (canBlur && source != null) {
+            if (snapshot != null && source != null) {
+                val rel = source.backdropOffset
+                clipPath(path) {
+                    drawRect(Color.Black) // letterbox / transparent areas
+                    drawImage(
+                        image = snapshot,
+                        dstOffset = IntOffset(rel.x - origin.x.roundToInt(), rel.y - origin.y.roundToInt()),
+                        dstSize = source.backdropSize,
+                        filterQuality = FilterQuality.Low,
+                    )
+                }
+            } else if (canBlur && source != null) {
                 val pad = (blurPx * 2f).roundToInt().coerceAtLeast(2)
                 val layerSize = IntSize(w.roundToInt() + 2 * pad, h.roundToInt() + 2 * pad)
                 val rel = origin - source.origin
@@ -162,7 +315,11 @@ fun Modifier.liquidGlass(
             }
 
             // tint (stronger when we could not blur the backdrop, so text stays legible)
-            drawPath(path, color = if (canBlur) tint else tint.copy(alpha = max(tint.alpha, 0.82f)))
+            when {
+                fallback != null -> drawPath(path, color = fallback)
+                canBlur -> drawPath(path, color = tint)
+                else -> drawPath(path, color = tint.copy(alpha = max(tint.alpha, 0.82f)))
+            }
 
             drawContent()
 

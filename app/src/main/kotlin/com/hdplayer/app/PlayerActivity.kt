@@ -2,7 +2,7 @@ package com.hdplayer.app
 
 import androidx.compose.runtime.SideEffect
 import com.hdplayer.core.ui.components.rememberGlassSource
-import com.hdplayer.core.ui.components.glassSource
+import com.hdplayer.core.ui.components.VideoBackdropSampler
 import com.hdplayer.core.ui.components.PlayerGlass
 import com.hdplayer.core.ui.components.HdAlertDialog
 import androidx.compose.animation.slideOutVertically
@@ -955,12 +955,12 @@ private fun PlayerScreen(
     val queueItems = PlaybackQueue.items
     val hasQueue = queueItems.size > 1
     val seekStepMs = prefs.doubleTapSeekSec.coerceIn(5, 30) * 1000L
-    val videoGlass = rememberGlassSource()
-    val videoDecoder by PlaybackDiagnostics.videoDecoder.collectAsState()
-    // Glass controls blur the live video, which needs a TextureView. FFmpeg (software) frames are written as raw
-    // YV12 and come out with wrong colours on a TextureView, so only hardware-decoded video gets glass controls.
-    val glassControlsOn = prefs.glassControls && videoDecoder.isNotEmpty() && !videoDecoder.startsWith("ffmpeg", ignoreCase = true)
-    val useTextureSurface = filterMode != VisualFilterMode.OFF || glassControlsOn
+    val videoGlass = rememberGlassSource().apply { fallback = Color(0xCC1C1C1C) }
+    // Glass controls blur snapshots of the video, so they work with any decoder and surface type.
+    val glassControlsOn = prefs.glassControls
+    val useTextureSurface = filterMode != VisualFilterMode.OFF
+    var videoView by remember { mutableStateOf<View?>(null) }
+    VideoBackdropSampler(videoView, videoGlass, glassControlsOn && controlsVisible && !inPipMode && !touchLocked)
     SideEffect { PlayerGlass.source = if (glassControlsOn) videoGlass else null }
     DisposableEffect(Unit) { onDispose { PlayerGlass.source = null } }
 
@@ -2221,6 +2221,7 @@ private fun PlayerScreen(
                             }
                         }
                         val sv = pv.videoSurfaceView
+                        if (videoView !== sv) videoView = sv
                         val extractedSurface = (sv as? android.view.SurfaceView)?.holder?.surface
                         if (extractedSurface !== activeVideoSurface) activeVideoSurface = extractedSurface
                         if (sv != null && useTextureSurface && cachedFilterPaint != null) {
@@ -2231,11 +2232,11 @@ private fun PlayerScreen(
                     },
                     onRelease = { pv ->
                         activeVideoSurface = null
+                        videoView = null
                         if (pv.player === player) pv.player = null
                     },
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (glassControlsOn) Modifier.glassSource(videoGlass) else Modifier)
                         .graphicsLayer {
                             val s = animatedZoomState.value
                             scaleX = if (mirrorVideo) -s else s
