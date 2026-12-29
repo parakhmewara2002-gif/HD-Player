@@ -1,6 +1,5 @@
 package com.hdplayer.app
 
-import com.hdplayer.core.ui.components.liquidBackdrop
 import com.hdplayer.core.ui.components.glassContainerColor
 import com.hdplayer.core.ui.components.GlassWindowEffect
 import com.hdplayer.core.ui.components.rememberGlassSource
@@ -593,7 +592,7 @@ private fun HdPlayerNavRoot(
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchVisible by remember { mutableStateOf(initialWidgetAction == WIDGET_ACTION_SEARCH) }
     var activeFolderBucket by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val scaffoldContainer = Color.Transparent
+    val scaffoldContainer = if (hasCustomBg) Color.Transparent else MaterialTheme.colorScheme.background
     val topBarColors = TopAppBarDefaults.topAppBarColors(
         containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surface,
     )
@@ -681,7 +680,6 @@ private fun HdPlayerNavRoot(
 
             val glassSource = rememberGlassSource()
             Scaffold(
-                modifier = if (hasCustomBg) Modifier else Modifier.liquidBackdrop(),
                 containerColor = scaffoldContainer,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {

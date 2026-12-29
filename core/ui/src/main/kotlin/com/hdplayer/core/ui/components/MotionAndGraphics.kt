@@ -1,5 +1,6 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.snap
@@ -402,7 +403,7 @@ fun SleekBottomTabBar(
                         .liquidGlass(
                             source = glassSource,
                             cornerRadius = 32.dp,
-                            tint = containerColor.copy(alpha = 0.30f),
+                            tint = Color.White.copy(alpha = if (containerColor.luminance() > 0.5f) 0.46f else 0.14f),
                             blurRadius = 14.dp,
                         )
                 } else {

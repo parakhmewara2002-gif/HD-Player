@@ -1,5 +1,6 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.core.spring
@@ -87,7 +88,7 @@ fun PlayerGlassDeck(
                 .liquidGlass(
                     source = glassSource,
                     cornerRadius = 28.dp,
-                    tint = Color(0x33000000),
+                    tint = Color.White.copy(alpha = 0.20f),
                     blurRadius = 18.dp,
                     refraction = 0.9f,
                 ),
@@ -265,7 +266,7 @@ fun PlayerToolCircle(
                         Modifier.liquidGlass(
                             source = glass,
                             cornerRadius = 27.dp,
-                            tint = if (active) accentColor.copy(alpha = 0.34f) else Color(0x33000000),
+                            tint = if (active) accentColor.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.20f),
                             blurRadius = 10.dp,
                             refraction = 0.8f,
                         )
@@ -283,7 +284,7 @@ fun PlayerToolCircle(
         }
         if (showLabel) {
             Spacer(Modifier.height(4.dp))
-            Text(label, color = Color.White, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+            Text(label, color = Color.White, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1.5f), 6f)), fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
         }
     }
 }
@@ -323,7 +324,7 @@ fun PlayerPanelAction(
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, color = tint, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
+        Text(label, color = tint, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1.5f), 6f)), fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
@@ -354,7 +355,7 @@ fun PlayerSidePanel(
             val r = with(density) { 28.dp.toPx() }
             w.setBackgroundDrawable(
                 GradientDrawable().apply {
-                    setColor(if (blurOn) 0x8C0E1220.toInt() else 0xE80E1220.toInt())
+                    setColor(if (blurOn) 0x40FFFFFF else 0xE80E1220.toInt())
                     cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
                 },
             )

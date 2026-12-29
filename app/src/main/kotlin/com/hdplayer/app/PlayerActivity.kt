@@ -955,9 +955,11 @@ private fun PlayerScreen(
     val queueItems = PlaybackQueue.items
     val hasQueue = queueItems.size > 1
     val seekStepMs = prefs.doubleTapSeekSec.coerceIn(5, 30) * 1000L
-    val glassControlsOn = prefs.glassControls
     val videoGlass = rememberGlassSource()
-    // Glass controls blur the live video, which is only possible when it renders on a TextureView.
+    val videoDecoder by PlaybackDiagnostics.videoDecoder.collectAsState()
+    // Glass controls blur the live video, which needs a TextureView. FFmpeg (software) frames are written as raw
+    // YV12 and come out with wrong colours on a TextureView, so only hardware-decoded video gets glass controls.
+    val glassControlsOn = prefs.glassControls && videoDecoder.isNotEmpty() && !videoDecoder.startsWith("ffmpeg", ignoreCase = true)
     val useTextureSurface = filterMode != VisualFilterMode.OFF || glassControlsOn
     SideEffect { PlayerGlass.source = if (glassControlsOn) videoGlass else null }
     DisposableEffect(Unit) { onDispose { PlayerGlass.source = null } }

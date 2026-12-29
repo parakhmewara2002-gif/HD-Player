@@ -39,7 +39,11 @@ object PlaybackDiagnostics {
         private set
     @Volatile var seekWorkaroundStatus: String = "CLOSEST_SYNC active"
 
+    /** Name of the active video decoder ('' until one is initialised); lets the UI pick a compatible surface. */
+    val videoDecoder = kotlinx.coroutines.flow.MutableStateFlow("")
+
     fun resetSession() {
+        videoDecoder.value = ""
         synchronized(lock) {
             sessionStartElapsedMs = monotonicMs()
             events.clear()
@@ -77,6 +81,7 @@ object PlaybackDiagnostics {
                 initializationDurationMs: Long,
             ) {
                 videoDecoderName = decoderName
+                videoDecoder.value = decoderName
                 record("video decoder: $decoderName")
             }
 
