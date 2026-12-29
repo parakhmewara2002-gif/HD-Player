@@ -1,6 +1,5 @@
 package com.hdplayer.app.ui
 
-import com.hdplayer.core.ui.components.hdWallpaper
 import com.hdplayer.core.ui.components.frostedBackdrop
 import com.hdplayer.core.ui.components.glassMenuColor
 import com.hdplayer.core.ui.components.rememberCrossWindowBlurEnabled
@@ -197,7 +196,7 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .hdWallpaper()
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = HdSpacing.xl, vertical = HdSpacing.xxl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -1,6 +1,5 @@
 package com.hdplayer.app.ui
 
-import com.hdplayer.core.ui.components.hdWallpaper
 import com.hdplayer.core.ui.components.withBarInset
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
@@ -533,7 +532,6 @@ fun AudioPlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .hdWallpaper()
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
                     listOf(

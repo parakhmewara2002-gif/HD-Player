@@ -1,6 +1,5 @@
 package com.hdplayer.app
 
-import com.hdplayer.core.ui.components.hdWallpaper
 import com.hdplayer.core.ui.components.frostedBackdrop
 import com.hdplayer.core.ui.components.glassMenuColor
 import com.hdplayer.core.ui.components.rememberCrossWindowBlurEnabled
@@ -250,7 +249,7 @@ class MainActivity : FragmentActivity() {
                 controller.isAppearanceLightNavigationBars = !effectiveDark
             }
             HdPlayerTheme(appearance = appearance, graphics = graphics) {
-                Box(modifier = Modifier.fillMaxSize().hdWallpaper()) {
+                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     val customBgFile = remember(prefs.customBgPath) {
                         val allowedDir = File(filesDir, "theme").canonicalFile
                         prefs.customBgPath.takeIf { it.isNotBlank() }?.let { File(it).canonicalFile }
@@ -645,7 +644,7 @@ private fun HdPlayerNavRoot(
     NavHost(
         navController = nav,
         startDestination = startDest,
-        modifier = Modifier,
+        modifier = if (hasCustomBg) Modifier else Modifier.background(MaterialTheme.colorScheme.background),
         enterTransition = {
             slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { it }
         },
@@ -684,7 +683,7 @@ private fun HdPlayerNavRoot(
             }
 
             val glassSource = rememberGlassSource()
-            ContentBackdropSampler(glassSource, MaterialTheme.colorScheme.background.copy(alpha = 1f))
+            ContentBackdropSampler(glassSource, MaterialTheme.colorScheme.background)
             Scaffold(
                 containerColor = scaffoldContainer,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
