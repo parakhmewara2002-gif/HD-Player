@@ -2,6 +2,8 @@ name: Debug Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [build-test]
 
 permissions:
   contents: write
