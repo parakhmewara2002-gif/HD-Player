@@ -130,10 +130,16 @@ fun Modifier.pressScale(pressedScale: Float = 0.945f): Modifier = composed {
         animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMedium),
         label = "pressScale",
     )
+    val fade by animateFloatAsState(
+        targetValue = if (pressed) 0.72f else 1f,
+        animationSpec = tween(if (pressed) 60 else 280),
+        label = "pressFade",
+    )
     this
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
+            alpha = fade
         }
         .pointerInput(Unit) {
             awaitEachGesture {
@@ -437,8 +443,8 @@ fun SleekBottomTabBar(
                 items.forEachIndexed { idx, item ->
                     val active = idx == selectedIndex
                     val iconScaleState = animateFloatAsState(
-                        targetValue = if (active) 1.07f else 1.0f,
-                        animationSpec = if (reduceMotion) tween(0) else HdMotion.criticalSpring(),
+                        targetValue = if (active) 1.16f else 1.0f,
+                        animationSpec = if (reduceMotion) tween(0) else spring(dampingRatio = 0.42f, stiffness = 420f),
                         label = "tabScale$idx",
                     )
                     val tint by animateColorAsState(

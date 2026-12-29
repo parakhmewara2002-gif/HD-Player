@@ -2661,6 +2661,7 @@ private fun PlayerScreen(
                                 }
                                 PlayerTransportButton(
                                     icon = Icons.Rounded.Replay10,
+                                    spinDegrees = -50f,
                                     contentDescription = "Back ${prefs.doubleTapSeekSec}s",
                                     onClick = {
                                         tapHaptic()
@@ -2682,6 +2683,7 @@ private fun PlayerScreen(
                                 )
                                 PlayerTransportButton(
                                     icon = Icons.Rounded.Forward10,
+                                    spinDegrees = 50f,
                                     contentDescription = "Forward ${prefs.doubleTapSeekSec}s",
                                     onClick = {
                                         tapHaptic()

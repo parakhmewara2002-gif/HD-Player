@@ -1,5 +1,9 @@
 package com.hdplayer.core.ui.components
 
+import kotlinx.coroutines.launch
+import com.hdplayer.core.ui.theme.LocalReduceMotion
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
@@ -171,21 +175,33 @@ fun PlayerTransportButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = true,
+    spinDegrees: Float = 0f,
 ) {
+    val spin = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val reduceMotion = LocalReduceMotion.current
     Box(
         modifier = modifier
             .size(48.dp)
             .pressScale(0.89f)
             .clip(CircleShape)
             .background(if (filled) Color.White.copy(alpha = 0.12f) else Color.Transparent)
-            .clickable(onClick = onClick),
+            .clickable {
+                if (spinDegrees != 0f && !reduceMotion) {
+                    scope.launch {
+                        spin.animateTo(spinDegrees, tween(110))
+                        spin.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 300f))
+                    }
+                }
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = Color.White,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = spin.value },
         )
     }
 }

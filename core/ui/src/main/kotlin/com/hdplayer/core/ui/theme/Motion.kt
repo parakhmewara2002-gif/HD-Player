@@ -40,7 +40,7 @@ object HdMotion {
     const val QuickMs = 150
     const val ShortMs = 200
     const val MediumMs = 280
-    const val PushMs = 340
+    const val PushMs = 420
     const val ExitMs = 240
     const val CrossfadeThumbMs = 150
 
@@ -52,9 +52,15 @@ object HdMotion {
     fun <T> tactileSpring(stiffness: Float = Spring.StiffnessMedium): SpringSpec<T> =
         spring(dampingRatio = 0.72f, stiffness = stiffness)
 
+    /** UIKit-like push curve: quick start, long soft landing. */
+    val iosPushEasing: Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+
     /** Velocity-matched push/pop tween using the shared iOS deceleration curve. */
     fun navTween(reduceMotion: Boolean, durationMs: Int = PushMs): TweenSpec<IntOffset> =
-        tween(durationMillis = if (reduceMotion) InstantMs else durationMs, easing = iosEasing)
+        tween(
+            durationMillis = if (reduceMotion) InstantMs else durationMs,
+            easing = if (durationMs == PushMs) iosPushEasing else iosEasing,
+        )
 
     fun fadeTween(reduceMotion: Boolean, durationMs: Int = ShortMs): TweenSpec<Float> =
         tween(durationMillis = if (reduceMotion) 60 else durationMs, easing = iosEasing)

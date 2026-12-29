@@ -649,10 +649,12 @@ private fun HdPlayerNavRoot(
             slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { it }
         },
         exitTransition = {
-            slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { (-it * 0.30f).toInt() }
+            slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { (-it * 0.30f).toInt() } +
+                fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.PushMs), targetAlpha = 0.78f)
         },
         popEnterTransition = {
-            slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { (-it * 0.30f).toInt() }
+            slideInHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { (-it * 0.30f).toInt() } +
+                fadeIn(HdMotion.fadeTween(reduceMotion, HdMotion.PushMs), initialAlpha = 0.78f)
         },
         popExitTransition = {
             slideOutHorizontally(HdMotion.navTween(reduceMotion, HdMotion.PushMs)) { it }
