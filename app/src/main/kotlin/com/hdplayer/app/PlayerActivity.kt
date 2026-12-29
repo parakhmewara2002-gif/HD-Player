@@ -3,6 +3,7 @@ package com.hdplayer.app
 import androidx.compose.runtime.SideEffect
 import com.hdplayer.core.ui.components.rememberGlassSource
 import com.hdplayer.core.ui.components.VideoBackdropSampler
+import com.hdplayer.core.ui.components.AmbientVideoFill
 import com.hdplayer.core.ui.components.PlayerGlass
 import com.hdplayer.core.ui.components.HdAlertDialog
 import androidx.compose.animation.slideOutVertically
@@ -955,12 +956,12 @@ private fun PlayerScreen(
     val queueItems = PlaybackQueue.items
     val hasQueue = queueItems.size > 1
     val seekStepMs = prefs.doubleTapSeekSec.coerceIn(5, 30) * 1000L
-    val videoGlass = rememberGlassSource().apply { fallback = Color(0xCC1C1C1C) }
+    val videoGlass = rememberGlassSource().apply { fallback = Color(0xCC1C1C1C); ambient = true }
     // Glass controls blur snapshots of the video, so they work with any decoder and surface type.
     val glassControlsOn = prefs.glassControls
     val useTextureSurface = filterMode != VisualFilterMode.OFF
     var videoView by remember { mutableStateOf<View?>(null) }
-    VideoBackdropSampler(videoView, videoGlass, glassControlsOn && controlsVisible && !inPipMode && !touchLocked)
+    VideoBackdropSampler(videoView, videoGlass, glassControlsOn && !inPipMode)
     SideEffect { PlayerGlass.source = if (glassControlsOn) videoGlass else null }
     DisposableEffect(Unit) { onDispose { PlayerGlass.source = null } }
 
@@ -2188,6 +2189,8 @@ private fun PlayerScreen(
                 )
             },
     ) {
+        if (glassControlsOn && !inPipMode) AmbientVideoFill(videoGlass, Modifier.fillMaxSize())
+
         // Video Surface (NEVER recomposed on timeline ticker!)
         if (player != null) {
             key(useTextureSurface) {

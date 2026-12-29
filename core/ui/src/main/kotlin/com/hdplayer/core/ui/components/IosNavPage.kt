@@ -22,7 +22,7 @@ fun IosNavPage(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .hdWallpaper(),
     ) {
         content()
         if (dimBehindFraction > 0.001f) {
