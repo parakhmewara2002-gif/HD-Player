@@ -283,6 +283,24 @@ fun Modifier.frostedBackdrop(enabled: Boolean, tint: Color): Modifier {
         }
 }
 
+@Composable
+fun rememberGlassSource(): GlassSourceState {
+    val layer = rememberGraphicsLayer()
+    return remember(layer) { GlassSourceState(layer) }
+}
+
+/** Marks the content that should show through (blurred/refracted) behind glass surfaces. */
+fun Modifier.glassSource(state: GlassSourceState): Modifier = this
+    .onGloballyPositioned { state.origin = it.positionInWindow() }
+    .drawWithContent {
+        val size = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt())
+        state.size = size
+        state.layer.record(this, layoutDirection, size) {
+            this@drawWithContent.drawContent()
+        }
+        drawLayer(state.layer)
+    }
+
 /** The video's glass source while the player is on screen (null = glass controls off). */
 object PlayerGlass {
     var source by mutableStateOf<GlassSourceState?>(null)
