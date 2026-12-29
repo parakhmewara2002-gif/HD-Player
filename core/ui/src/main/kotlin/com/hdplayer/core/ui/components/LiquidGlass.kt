@@ -6,10 +6,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.Paint
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -92,30 +88,6 @@ class GlassSourceState internal constructor(internal val layer: GraphicsLayer) {
 
     /** Fill used until the first snapshot arrives (null = tinted fallback). */
     var fallback: Color? = null
-
-    /** True for the video: areas outside the frame are filled with the stretched frame, not black. */
-    var ambient = false
-}
-
-private val Vibrancy = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.7f) })
-
-/** Full-window soft copy of the video, drawn behind the video so the side bars are never plain black. */
-@Composable
-fun AmbientVideoFill(state: GlassSourceState, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val img = state.backdrop ?: return@Canvas
-        val k = max(size.width / img.width, size.height / img.height)
-        val w = (img.width * k).roundToInt()
-        val h = (img.height * k).roundToInt()
-        drawImage(
-            image = img,
-            dstOffset = IntOffset((size.width.roundToInt() - w) / 2, (size.height.roundToInt() - h) / 2),
-            dstSize = IntSize(w, h),
-            colorFilter = Vibrancy,
-            filterQuality = FilterQuality.Low,
-        )
-        drawRect(Color.Black.copy(alpha = 0.45f))
-    }
 }
 
 private const val DOWNSCALE = 8
@@ -332,6 +304,14 @@ fun Modifier.glassSource(state: GlassSourceState): Modifier = this
 /** The video's glass source while the player is on screen (null = glass controls off). */
 object PlayerGlass {
     var source by mutableStateOf<GlassSourceState?>(null)
+
+    /** App is in light theme: controls use white glass with dark icons. */
+    var light by mutableStateOf(false)
+
+    val content: Color get() = if (light) Color(0xFF1C1C1E) else Color.White
+
+    /** Fill for buttons sitting on the glass. */
+    fun fill(darkAlpha: Float): Color = if (light) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = darkAlpha)
 }
 
 /** Extra space lists on the home screen reserve so their last items can scroll out from under the glass bar. */
@@ -391,45 +371,14 @@ fun Modifier.liquidGlass(
 
             if (snapshot != null && source != null) {
                 val rel = source.backdropOffset
-                val dst = IntOffset(rel.x - origin.x.roundToInt(), rel.y - origin.y.roundToInt())
                 clipPath(path) {
-                    val area = source.backdropSize
-                    if (source.ambient) {
-                        // Stretch the frame well past its edges so glass over the side bars still has colour.
-                        drawImage(
-                            image = snapshot,
-                            dstOffset = IntOffset(dst.x - area.width / 2, dst.y - area.height / 2),
-                            dstSize = IntSize(area.width * 2, area.height * 2),
-                            colorFilter = Vibrancy,
-                            filterQuality = FilterQuality.Low,
-                        )
-                    } else {
-                        drawRect(Color.Black)
-                    }
+                    drawRect(Color.Black) // letterbox / transparent areas
                     drawImage(
                         image = snapshot,
-                        dstOffset = dst,
-                        dstSize = area,
-                        colorFilter = Vibrancy,
+                        dstOffset = IntOffset(rel.x - origin.x.roundToInt(), rel.y - origin.y.roundToInt()),
+                        dstSize = source.backdropSize,
                         filterQuality = FilterQuality.Low,
                     )
-                    // Lens: a magnified copy in a ring along the edge, like light bending in thick glass.
-                    val edge = min(8.dp.toPx(), min(w, h) / 4f)
-                    val inner = Path().apply {
-                        addRoundRect(RoundRect(edge, edge, w - edge, h - edge, CornerRadius(max(r - edge, 0f))))
-                    }
-                    clipPath(inner, clipOp = ClipOp.Difference) {
-                        scale(1.14f, pivot = Offset(w / 2f, h / 2f)) {
-                            drawImage(
-                                image = snapshot,
-                                dstOffset = dst,
-                                dstSize = area,
-                                colorFilter = Vibrancy,
-                                filterQuality = FilterQuality.Low,
-                            )
-                        }
-                        drawRect(Color.White.copy(alpha = 0.10f))
-                    }
                 }
             } else if (canBlur && source != null) {
                 val pad = (blurPx * 2f).roundToInt().coerceAtLeast(2)

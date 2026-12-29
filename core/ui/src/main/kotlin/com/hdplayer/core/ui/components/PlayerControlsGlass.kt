@@ -92,7 +92,7 @@ fun PlayerGlassDeck(
                 .liquidGlass(
                     source = glassSource,
                     cornerRadius = 28.dp,
-                    tint = Color.White.copy(alpha = 0.20f),
+                    tint = Color.White.copy(alpha = if (PlayerGlass.light) 0.66f else 0.20f),
                     blurRadius = 18.dp,
                     refraction = 0.9f,
                 ),
@@ -185,7 +185,7 @@ fun PlayerTransportButton(
             .size(48.dp)
             .pressScale(0.89f)
             .clip(CircleShape)
-            .background(if (filled) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+            .background(if (filled) PlayerGlass.fill(0.12f) else Color.Transparent)
             .clickable {
                 if (spinDegrees != 0f && !reduceMotion) {
                     scope.launch {
@@ -200,7 +200,7 @@ fun PlayerTransportButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = Color.White,
+            tint = PlayerGlass.content,
             modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = spin.value },
         )
     }
@@ -219,11 +219,11 @@ fun PlayerHeroPlayButton(
             .size(56.dp)
             .pressScale(0.89f)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.22f))
+            .background(PlayerGlass.fill(0.22f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedPlayPauseIcon(isPlaying = isPlaying, tint = Color.White, size = 34.dp)
+        AnimatedPlayPauseIcon(isPlaying = isPlaying, tint = PlayerGlass.content, size = 34.dp)
     }
 }
 
@@ -241,7 +241,7 @@ fun PlayerGlassChip(
             .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
             .pressScale(0.91f)
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.13f))
+            .background(PlayerGlass.fill(0.13f))
             .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -282,7 +282,7 @@ fun PlayerToolCircle(
                         Modifier.liquidGlass(
                             source = glass,
                             cornerRadius = 27.dp,
-                            tint = if (active) accentColor.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.20f),
+                            tint = if (active) accentColor.copy(alpha = 0.34f) else Color.White.copy(alpha = if (PlayerGlass.light) 0.66f else 0.20f),
                             blurRadius = 10.dp,
                             refraction = 0.8f,
                         )
@@ -293,9 +293,9 @@ fun PlayerToolCircle(
                 .then(if (active) Modifier.border(1.2.dp, accentColor, CircleShape) else Modifier),
         ) {
             if (centerText != null) {
-                Text(centerText, color = if (active) accentColor else Color.White, fontSize = 18.sp, textAlign = TextAlign.Center)
+                Text(centerText, color = if (active) accentColor else PlayerGlass.content, fontSize = 18.sp, textAlign = TextAlign.Center)
             } else {
-                Icon(icon, contentDescription = label, tint = if (active) accentColor else Color.White, modifier = Modifier.size(26.dp))
+                Icon(icon, contentDescription = label, tint = if (active) accentColor else PlayerGlass.content, modifier = Modifier.size(26.dp))
             }
         }
         if (showLabel) {
