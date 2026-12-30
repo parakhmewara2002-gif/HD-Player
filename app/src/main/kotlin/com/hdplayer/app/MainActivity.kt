@@ -1,5 +1,7 @@
 package com.hdplayer.app
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import com.hdplayer.core.ui.components.frostedBackdrop
 import com.hdplayer.core.ui.components.glassMenuColor
 import com.hdplayer.core.ui.components.rememberCrossWindowBlurEnabled
@@ -693,36 +695,16 @@ private fun HdPlayerNavRoot(
                     Column {
                         if (inSelection) {
                             TopAppBar(
-                                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                                colors = topBarColors,
                                 navigationIcon = {
-                                    IconButton(onClick = { selectedVideoUris = emptySet() }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Clear selection")
-                                    }
+                                    TextButton(onClick = { selectedVideoUris = emptySet() }) { Text("Cancel") }
                                 },
-                                title = { Text("${selectedVideoUris.size} selected") },
+                                title = { Text("${selectedVideoUris.size} Selected", fontWeight = FontWeight.Bold) },
                                 actions = {
-                                    IconButton(onClick = {
+                                    TextButton(onClick = {
                                         selectedVideoUris = if (selectedVideoUris.size == videos.size) emptySet()
                                         else videos.map { it.contentUri }.toSet()
-                                    }) { Icon(Icons.Rounded.SelectAll, contentDescription = "Select all") }
-                                    IconButton(onClick = {
-                                        val chosen = videos.filter { it.contentUri in selectedVideoUris }
-                                        if (chosen.isNotEmpty()) {
-                                            launchPlayerQueue(chosen.map { QueueEntry(it.contentUri, it.displayName) }, 0)
-                                        }
-                                        selectedVideoUris = emptySet()
-                                    }) { Icon(Icons.Rounded.PlayArrow, contentDescription = "Play selected") }
-                                    IconButton(onClick = { showBatchPlaylistPicker = true }) {
-                                        Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = "Add to playlist")
-                                    }
-                                    IconButton(onClick = {
-                                        val chosen = videos.filter { it.contentUri in selectedVideoUris }
-                                        chosen.forEach { hideToVault(it) }
-                                        selectedVideoUris = emptySet()
-                                    }) { Icon(Icons.Rounded.Lock, contentDescription = "Move to Vault") }
-                                    IconButton(onClick = {
-                                        requestBatchTrash(videos.filter { it.contentUri in selectedVideoUris })
-                                    }) { Icon(Icons.Rounded.Delete, contentDescription = "Move to Trash") }
+                                    }) { Text("Select all") }
                                 },
                             )
                         } else {
@@ -896,20 +878,49 @@ private fun HdPlayerNavRoot(
                             onOpenAudio = { nav.navigate("audio_player") },
                             onOpenVideo = { uri, title -> launchSingleVideo(uri, title) },
                         )
-                        SleekBottomTabBar(
-                            items = listOf(
-                                SleekTabItem("Video", Icons.Rounded.VideoLibrary),
-                                SleekTabItem("Music", Icons.Rounded.MusicNote),
-                                SleekTabItem("Playlist", Icons.AutoMirrored.Rounded.PlaylistPlay),
-                            ),
-                            selectedIndex = when (selectedTab) { 0, 1, 4 -> 0; 2 -> 1; else -> 2 },
-                            onSelect = { idx -> selectTab(when (idx) { 0 -> 0; 1 -> 2; else -> 3 }) },
-                            containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceContainer,
-                            accentColor = MaterialTheme.colorScheme.primary,
-                            unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                            hapticsEnabled = prefs.hapticFeedback,
-                            glassSource = glassSource,
-                        )
+                        if (inSelection) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .padding(vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                            ) {
+                                SelectionAction(Icons.Rounded.PlayArrow, "Play") {
+                                    val chosen = videos.filter { it.contentUri in selectedVideoUris }
+                                    if (chosen.isNotEmpty()) {
+                                        launchPlayerQueue(chosen.map { QueueEntry(it.contentUri, it.displayName) }, 0)
+                                    }
+                                    selectedVideoUris = emptySet()
+                                }
+                                SelectionAction(Icons.AutoMirrored.Rounded.PlaylistPlay, "Playlist") { showBatchPlaylistPicker = true }
+                                SelectionAction(Icons.Rounded.Lock, "Vault") {
+                                    videos.filter { it.contentUri in selectedVideoUris }.forEach { hideToVault(it) }
+                                    selectedVideoUris = emptySet()
+                                }
+                                SelectionAction(Icons.Rounded.Delete, "Trash", MaterialTheme.colorScheme.error) {
+                                    requestBatchTrash(videos.filter { it.contentUri in selectedVideoUris })
+                                }
+                            }
+                        } else {
+                            SleekBottomTabBar(
+                                items = listOf(
+                                    SleekTabItem("Video", Icons.Rounded.VideoLibrary),
+                                    SleekTabItem("Music", Icons.Rounded.MusicNote),
+                                    SleekTabItem("Playlist", Icons.AutoMirrored.Rounded.PlaylistPlay),
+                                ),
+                                selectedIndex = when (selectedTab) { 0, 1, 4 -> 0; 2 -> 1; else -> 2 },
+                                onSelect = { idx -> selectTab(when (idx) { 0 -> 0; 1 -> 2; else -> 3 }) },
+                                containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceContainer,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                hapticsEnabled = prefs.hapticFeedback,
+                                glassSource = glassSource,
+                            )
+                        }
                     }
                 },
             ) { padding ->
@@ -1355,5 +1366,21 @@ private fun MiniBarHost(
                 title = null
             },
         )
+    }
+}
+
+@Composable
+private fun SelectionAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = tint)
     }
 }

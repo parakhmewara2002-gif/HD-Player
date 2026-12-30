@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.foundation.verticalScroll
 import com.hdplayer.core.ui.components.frostedBackdrop
 import com.hdplayer.core.ui.components.glassMenuColor
 import com.hdplayer.core.ui.components.rememberCrossWindowBlurEnabled
@@ -787,19 +788,40 @@ fun VideosTabContent(
     // XPlayer bottom_sheet_video.xml — real smooth ModalBottomSheet instead of tiny DropdownMenu!
     sheetVideo?.let { v ->
         HdBottomSheet(onDismissRequest = { sheetVideo = null }) {
-            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
-                Text(v.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 8.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                VideoSheetRow(Icons.Rounded.PlayArrow, "Play") { sheetVideo = null; onPlayVideo(v) }
-                VideoSheetRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { sheetVideo = null; onPlayNext(v) }
-                VideoSheetRow(Icons.Rounded.Add, "Add to queue") { sheetVideo = null; onAddToQueue(v) }
-                VideoSheetRow(if (v.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (v.isFavorite) "Remove favorite" else "Favorite") { sheetVideo = null; onToggleFavorite(v) }
-                VideoSheetRow(Icons.Rounded.Lock, "Lock in Private Vault") { sheetVideo = null; onHideToVault(v) }
-                VideoSheetRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Add to playlist") { sheetVideo = null; playlistPickerVideo = v }
-                VideoSheetRow(Icons.Rounded.Share, "Share") { sheetVideo = null; onShareVideo(v) }
-                VideoSheetRow(Icons.Rounded.Edit, "Rename") { sheetVideo = null; renameTargetVideo = v; renameDraft = v.displayName }
-                VideoSheetRow(Icons.Rounded.Delete, "Move to Trash", isDestructive = true) { sheetVideo = null; onMoveToTrash(v) }
-                VideoSheetRow(Icons.Rounded.Info, "Properties") { sheetVideo = null; propertiesVideo = v }
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
+                    ContainerSizedThumbnail(v.contentUri, null, Modifier.width(96.dp).height(56.dp).clip(RoundedCornerShape(10.dp)))
+                    Spacer(Modifier.width(12.dp))
+                    Text(v.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)).padding(horizontal = 8.dp),
+                ) {
+                    VideoSheetRow(Icons.Rounded.PlayArrow, "Play") { sheetVideo = null; onPlayVideo(v) }
+                    VideoSheetRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") { sheetVideo = null; onPlayNext(v) }
+                    VideoSheetRow(Icons.Rounded.Add, "Add to queue") { sheetVideo = null; onAddToQueue(v) }
+                    VideoSheetRow(if (v.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (v.isFavorite) "Remove favorite" else "Favorite") { sheetVideo = null; onToggleFavorite(v) }
+                }
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)).padding(horizontal = 8.dp),
+                ) {
+                    VideoSheetRow(Icons.Rounded.Lock, "Lock in Private Vault") { sheetVideo = null; onHideToVault(v) }
+                    VideoSheetRow(Icons.AutoMirrored.Rounded.PlaylistPlay, "Add to playlist") { sheetVideo = null; playlistPickerVideo = v }
+                    VideoSheetRow(Icons.Rounded.Share, "Share") { sheetVideo = null; onShareVideo(v) }
+                    VideoSheetRow(Icons.Rounded.Edit, "Rename") { sheetVideo = null; renameTargetVideo = v; renameDraft = v.displayName }
+                    VideoSheetRow(Icons.Rounded.Delete, "Move to Trash", isDestructive = true) { sheetVideo = null; onMoveToTrash(v) }
+                    VideoSheetRow(Icons.Rounded.Info, "Properties") { sheetVideo = null; propertiesVideo = v }
+                }
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { sheetVideo = null },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                ) { Text("Cancel") }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }

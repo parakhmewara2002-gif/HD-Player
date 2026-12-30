@@ -1,5 +1,9 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
@@ -293,25 +297,27 @@ fun EqualizerScreen(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = HdSpacing.md, horizontal = 4.dp)) {
                     snapshot.bands.forEach { band ->
-                        val freqLabel = if (band.centerFreqHz >= 1000) "${band.centerFreqHz / 1000} kHz" else "${band.centerFreqHz} Hz"
+                        val freqLabel = if (band.centerFreqHz >= 1000) "${band.centerFreqHz / 1000}k" else "${band.centerFreqHz}"
                         val db = band.levelMb / 100f
-                        Column {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(freqLabel, style = MaterialTheme.typography.labelLarge)
-                                Text(
-                                    "${if (db > 0f) "+" else ""}${"%.1f".format(db)} dB",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "${if (db > 0f) "+" else ""}${"%.1f".format(db)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                            )
+                            Box(modifier = Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                                Slider(
+                                    value = band.levelMb.toFloat(),
+                                    onValueChange = { onBandChanged(band.index, it.toInt().toShort()) },
+                                    valueRange = band.minMb.toFloat()..band.maxMb.toFloat(),
+                                    enabled = snapshot.enabled && snapshot.supported,
+                                    modifier = Modifier.verticalSlider().width(172.dp).height(36.dp),
                                 )
                             }
-                            Slider(
-                                value = band.levelMb.toFloat(),
-                                onValueChange = { onBandChanged(band.index, it.toInt().toShort()) },
-                                valueRange = band.minMb.toFloat()..band.maxMb.toFloat(),
-                                enabled = snapshot.enabled && snapshot.supported,
-                            )
+                            Text(freqLabel, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                         }
                     }
                 }
@@ -361,6 +367,24 @@ fun EqualizerScreen(
         }
     }
 }
+
+/** Turns a horizontal Slider vertical: rotates it and swaps the measured width and height. */
+private fun Modifier.verticalSlider(): Modifier = this
+    .graphicsLayer {
+        rotationZ = 270f
+        transformOrigin = TransformOrigin(0f, 0f)
+    }
+    .layout { measurable, constraints ->
+        val placeable = measurable.measure(
+            Constraints(
+                minWidth = constraints.minHeight,
+                maxWidth = constraints.maxHeight,
+                minHeight = constraints.minWidth,
+                maxHeight = constraints.maxWidth,
+            ),
+        )
+        layout(placeable.height, placeable.width) { placeable.place(-placeable.width, 0) }
+    }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
