@@ -408,43 +408,51 @@ fun FoldersTabContent(
         contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.xs, vertical = HdSpacing.xs)),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        // Quick-action pill strip inspired by user screenshot (History, Trash, All Videos, Vault, Tools — zero ads!)
+        // Large "Recent" card for the last watched video.
+        recentHistory.firstOrNull()?.let { latest ->
+            item(key = "recent_hero", contentType = "recent_hero") {
+                RecentHeroCard(latest, onResumeRecent)
+            }
+        }
+
+        // Grouped library rows.
+        item(key = "library_group", contentType = "library_group") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                HomeNavRow(Icons.Rounded.VideoLibrary, "All Videos", onOpenAllVideos)
+                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider, modifier = Modifier.padding(start = 52.dp))
+                HomeNavRow(Icons.Rounded.History, "History", onOpenHistory)
+            }
+        }
+
         item(key = "quick_pills", contentType = "quick_pills") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).springClickable(0.93f, onOpenHistory),
-                ) {
-                    Icon(
-                        Icons.Rounded.Schedule,
-                        contentDescription = "History",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).size(18.dp),
-                    )
-                }
                 QuickActionCapsule(Icons.Rounded.Delete, "Trash", Color(0xFFEF4444), onOpenTrash)
-                QuickActionCapsule(Icons.Rounded.VideoLibrary, "All Videos", MaterialTheme.colorScheme.primary, onOpenAllVideos)
                 QuickActionCapsule(Icons.Rounded.Lock, "Vault", Color(0xFF14B8A6), onOpenVault)
                 QuickActionCapsule(Icons.Rounded.Build, "Tools", Color(0xFF8B5CF6), onOpenTools)
             }
         }
 
         // Continue-watching strip right under the chips (big 16:9 thumbs, duration pill, flush progress bar).
-        if (recentHistory.isNotEmpty()) {
+        if (recentHistory.size > 1) {
             item(key = "recent_strip", contentType = "recent_strip") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(recentHistory, key = { it.contentUri }) { h ->
+                    items(recentHistory.drop(1), key = { it.contentUri }) { h ->
                         val pct = if (h.durationMs > 0L) (h.positionMs.toFloat() / h.durationMs).coerceIn(0f, 1f) else 0f
                         Box(
                             modifier = Modifier
@@ -505,12 +513,10 @@ fun FoldersTabContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    "${folders.size} ${if (folders.size == 1) "FOLDER" else "FOLDERS"}",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text("Folders", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(onClick = { safLauncher.launch(null) }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Add folder", tint = MaterialTheme.colorScheme.primary)
+                }
                 Box {
                     IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Rounded.SwapVert, contentDescription = "Sort folders", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -599,20 +605,15 @@ fun FoldersTabContent(
                     modifier = Modifier.size(48.dp),
                 )
                 Spacer(Modifier.width(12.dp))
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         folder.folderName,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    Spacer(Modifier.width(8.dp))
                     Text(
-                        "${folder.videoCount}",
+                        "${folder.videoCount} ${if (folder.videoCount == 1) "video" else "videos"}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -625,6 +626,12 @@ fun FoldersTabContent(
                         modifier = Modifier.size(20.dp),
                     )
                 }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(end = 6.dp).size(20.dp),
+                )
             }
         }
         item {
@@ -639,6 +646,59 @@ fun FoldersTabContent(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun HomeNavRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun RecentHeroCard(entry: PlaybackHistoryEntity, onResume: (PlaybackHistoryEntity) -> Unit) {
+    val pct = if (entry.durationMs > 0L) (entry.positionMs.toFloat() / entry.durationMs).coerceIn(0f, 1f) else 0f
+    val remaining = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .aspectRatio(16f / 9f)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .springClickable(0.97f) { onResume(entry) },
+    ) {
+        ContainerSizedThumbnail(entry.contentUri, entry.displayName, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color(0xE6000000))))
+        Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp)) {
+            Text("Recent", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))
+            Text(entry.displayName, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (entry.completed) "Finished" else "${Formatters.formatDuration(remaining)} left",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.75f),
+            )
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { if (entry.completed) 1f else pct },
+                modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                trackColor = Color.White.copy(alpha = 0.3f),
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+        }
     }
 }
 
@@ -1288,49 +1348,24 @@ fun PlaylistsTabContent(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().pressScale(0.97f).padding(horizontal = 4.dp, vertical = 4.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onOpenFavorites),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.errorContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Favorites", style = MaterialTheme.typography.titleMedium)
-                            Text("$favoritesCount ${if (favoritesCount == 1) "video" else "videos"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-                    }
-                }
-            }
-            if (playlists.isNotEmpty()) {
-                item {
-                    SectionHeader("Your playlists", modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
-                }
+                PlaylistCardRow(
+                    icon = Icons.Rounded.Favorite,
+                    tint = MaterialTheme.colorScheme.error,
+                    title = "Favorites",
+                    subtitle = "$favoritesCount ${if (favoritesCount == 1) "video" else "videos"}",
+                    onClick = onOpenFavorites,
+                )
             }
             items(playlists, key = { it.id }) { pl ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { onOpenPlaylist(pl) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(pl.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    IconButton(onClick = { pendingDelete = pl }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                    }
-                }
+                PlaylistCardRow(
+                    icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    tint = MaterialTheme.colorScheme.primary,
+                    title = pl.name,
+                    subtitle = "Playlist",
+                    onClick = { onOpenPlaylist(pl) },
+                    modifier = Modifier.animateItem(),
+                    onDelete = { pendingDelete = pl },
+                )
             }
         }
         FloatingActionButton(
@@ -1342,6 +1377,47 @@ fun PlaylistsTabContent(
         ) {
             Icon(Icons.Rounded.Add, contentDescription = "Create playlist")
         }
+    }
+}
+
+@Composable
+private fun PlaylistCardRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onDelete: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(0.97f)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (onDelete != null) {
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Rounded.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
     }
 }
 
@@ -1427,14 +1503,28 @@ fun PlaylistDetailScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item {
-                Button(
-                    onClick = { onPlayEntry(entries.first()) },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Play (${entries.size})")
+                Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
+                    ContainerSizedThumbnail(
+                        entries.first().contentUri,
+                        null,
+                        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(24.dp)),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${entries.size} ${if (entries.size == 1) "video" else "videos"}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { onPlayEntry(entries.first()) },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Play all")
+                    }
                 }
             }
             itemsIndexed(entries, key = { _, e -> e.contentUri }) { idx, entry ->
@@ -1504,13 +1594,15 @@ fun HistoryTabContent(
         }
     }
 
+    val groups = remember(shown) { shown.groupBy { historyDayLabel(it.lastPlayedAtMs) } }
+
     LazyColumn(
         contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1528,40 +1620,35 @@ fun HistoryTabContent(
                         label = { Text(lbl, style = MaterialTheme.typography.labelMedium) },
                     )
                 }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { confirmClear = true }) { Text("Clear") }
             }
         }
-        item {
-            SectionHeader(
-                title = "Continue watching (${shown.size})",
-                actionLabel = "Clear all",
-                onAction = { confirmClear = true },
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-        }
-        item {
-            Text(
-                "Stored locally on device · Manage in Settings → Playback",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-            )
-        }
-        items(shown.chunked(2), key = { it.first().contentUri }, contentType = { "history_row" }) { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                pair.forEach { entry ->
-                    HistoryCard(entry = entry, onResume = onResume, onRemove = onRemove, modifier = Modifier.weight(1f))
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+        groups.forEach { (label, entries) ->
+            item(key = "day_$label", contentType = "day") {
+                Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+            }
+            items(entries, key = { it.contentUri }, contentType = { "history_row" }) { entry ->
+                HistoryCard(entry = entry, onResume = onResume, onRemove = onRemove, modifier = Modifier.animateItem())
             }
         }
     }
 }
 
+private fun historyDayLabel(ms: Long): String {
+    val day = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0)
+        set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND, 0)
+    }
+    if (ms >= day.timeInMillis) return "Today"
+    day.add(java.util.Calendar.DAY_OF_YEAR, -1)
+    return if (ms >= day.timeInMillis) "Yesterday" else "Earlier"
+}
 
-/** Recently played card: big 16:9 thumbnail, duration pill, flush green progress bar, title and time left. */
+
+/** History card: wide thumbnail with time remaining and progress, then title and watched percentage. */
 @Composable
 private fun HistoryCard(
     entry: PlaybackHistoryEntity,
@@ -1571,61 +1658,49 @@ private fun HistoryCard(
 ) {
     val pct = if (entry.durationMs > 0L) (entry.positionMs.toFloat() / entry.durationMs).coerceIn(0f, 1f) else 0f
     val remaining = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
-    Column(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .springClickable(0.97f) { onResume(entry) },
-        ) {
+    val shownPct = if (entry.completed) 1f else pct
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .springClickable(0.98f) { onResume(entry) }
+            .padding(10.dp),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().aspectRatio(2.4f).clip(RoundedCornerShape(16.dp))) {
             ContainerSizedThumbnail(entry.contentUri, entry.displayName, Modifier.fillMaxSize())
             Surface(
-                color = Color(0xCC000000),
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 10.dp),
+                color = Color(0xB3000000),
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        Formatters.formatDuration(entry.durationMs),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-            if (pct > 0f) {
-                LinearProgressIndicator(
-                    progress = { if (entry.completed) 1f else pct },
-                    modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.BottomCenter),
-                    color = Color(0xFF22C55E),
-                    trackColor = Color.Black.copy(alpha = 0.5f),
-                    gapSize = 0.dp,
-                    drawStopIndicator = {},
+                Text(
+                    if (entry.completed) "Finished" else "${Formatters.formatDuration(remaining)} remaining",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(5.dp)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x99000000))
-                    .clickable { onRemove(entry.contentUri) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(14.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        LinearProgressIndicator(
+            progress = { shownPct },
+            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+                Text(entry.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${Formatters.formatDuration(entry.durationMs)} • ${(shownPct * 100).toInt()}% watched",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { onRemove(entry.contentUri) }) {
+                Icon(Icons.Rounded.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
-        Spacer(Modifier.height(5.dp))
-        Text(entry.displayName, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(
-            if (entry.completed) "Finished" else "${Formatters.formatDuration(remaining)} left",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
