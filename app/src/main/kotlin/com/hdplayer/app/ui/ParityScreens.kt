@@ -1,5 +1,9 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import com.hdplayer.core.ui.components.HdSegmentedControl
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.grid.items
@@ -238,25 +242,12 @@ fun MusicTabContent(
 
     PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRefreshAudio) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = HdSpacing.md, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            listOf("Tracks", "Folders", "Artists", "Albums", "Playlists").forEachIndexed { idx, label ->
-                FilterChip(
-                    selected = subTab == idx,
-                    onClick = { subTab = idx; activeGroup = null },
-                    border = null,
-                    shape = RoundedCornerShape(999.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                    label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                )
-            }
-        }
+        HdSegmentedControl(
+            options = listOf("Tracks", "Folders", "Artists", "Albums", "Playlists"),
+            selectedIndex = subTab,
+            onSelect = { subTab = it; activeGroup = null },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = HdSpacing.sm, vertical = 4.dp),
+        )
 
         if (subTab == 4) {
             LazyColumn(
@@ -1108,8 +1099,8 @@ fun NetworkStreamScreen(
                         .onSuccess { onPlayUrl(it) }
                         .onFailure { errorMsg = it.message }
                 },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(18.dp),
             ) { Text("Play stream") }
             Text(
                 "Plain HTTP is blocked by network_security_config (cleartextTrafficPermitted=false). SMB, FTP, RTMP, and MMS require separate protocol libraries not bundled in this build.",
@@ -1285,7 +1276,7 @@ fun DirectDownloaderScreen(
                             downloading = false
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(12.dp),
                 ) { Text("Download") }
             }
@@ -1319,10 +1310,23 @@ fun HelpFaqScreen(onBack: () -> Unit) {
 
 @Composable
 private fun FaqCard(q: String, a: String) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(q, style = MaterialTheme.typography.titleSmall)
-            Text(a, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    var open by remember { mutableStateOf(false) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.clickable { open = !open }.animateContentSize().padding(HdSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(q, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Icon(
+                    if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = if (open) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (open) {
+                Text(a, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
