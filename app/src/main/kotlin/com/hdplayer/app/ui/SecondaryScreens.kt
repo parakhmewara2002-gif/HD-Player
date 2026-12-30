@@ -1,5 +1,17 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.BrightnessHigh
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.PauseCircle
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.TransformOrigin
@@ -928,12 +940,16 @@ fun SettingsScreen(
                 }
             }
             SectionHeader("Appearance")
-            HdSegmentedControl(
-                options = AppearanceMode.entries.map { it.label },
-                selectedIndex = AppearanceMode.from(prefs.themeMode).ordinal,
-                onSelect = { onThemeChanged(AppearanceMode.entries[it].name) },
-            )
-
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppearanceMode.entries.forEach { mode ->
+                    ThemePreviewCard(
+                        mode = mode,
+                        selected = AppearanceMode.from(prefs.themeMode) == mode,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onThemeChanged(mode.name) },
+                    )
+                }
+            }
             SectionHeader("Graphics quality")
             val graphics = GraphicsSetting.from(prefs.graphicsMode)
             HdSegmentedControl(
@@ -1044,7 +1060,7 @@ fun SettingsScreen(
                     "Deep scan .nomedia (SAF)",
                     "Include folders containing .nomedia inside user-added SAF trees",
                     prefs.showHiddenNomedia,
-                    onShowNomediaChanged,
+                    onChange = onShowNomediaChanged,
                 )
                 SettingsDivider()
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -1141,33 +1157,34 @@ fun PlaybackSettingsScreen(
         ) {
             SectionHeader("General")
             SettingsGroup {
-                SettingsToggleRow("Autoplay next", "Continue playback when a video ends", prefs.autoplayNext, onAutoplayChanged)
+                SettingsToggleRow("Autoplay next", "Continue playback when a video ends", prefs.autoplayNext, icon = Icons.Rounded.PlayCircle, onChange = onAutoplayChanged)
                 SettingsDivider()
-                SettingsToggleRow("Match frame rate", "Sync display Hz (24/25/30/60) to video on Android 11+", prefs.matchFrameRate, onMatchFrameRateChanged)
+                SettingsToggleRow("Match frame rate", "Sync display Hz (24/25/30/60) to video on Android 11+", prefs.matchFrameRate, icon = Icons.Rounded.Sync, onChange = onMatchFrameRateChanged)
                 SettingsDivider()
-                SettingsToggleRow("Remember ratio", "Keep chosen aspect ratio across videos", prefs.rememberRatio, onRememberRatioChanged)
+                SettingsToggleRow("Remember ratio", "Keep chosen aspect ratio across videos", prefs.rememberRatio, icon = Icons.Rounded.AspectRatio, onChange = onRememberRatioChanged)
                 SettingsDivider()
-                SettingsToggleRow("Remember brightness", "Keep player brightness across videos", prefs.rememberBrightness, onRememberBrightnessChanged)
+                SettingsToggleRow("Remember brightness", "Keep player brightness across videos", prefs.rememberBrightness, icon = Icons.Rounded.BrightnessHigh, onChange = onRememberBrightnessChanged)
                 SettingsDivider()
-                SettingsToggleRow("Pause watch history", "Do not save resume positions", prefs.pauseHistory, onPauseHistoryChanged)
+                SettingsToggleRow("Pause watch history", "Do not save resume positions", prefs.pauseHistory, icon = Icons.Rounded.PauseCircle, onChange = onPauseHistoryChanged)
                 SettingsDivider()
-                SettingsToggleRow("Haptic feedback", "Subtle pulse on long-press speed", prefs.hapticFeedback, onHapticChanged)
-                SettingsToggleRow("Glass player controls", "Blurred liquid-glass controls over the video", prefs.glassControls, onGlassControlsChanged)
+                SettingsToggleRow("Haptic feedback", "Subtle pulse on long-press speed", prefs.hapticFeedback, icon = Icons.Rounded.Vibration, onChange = onHapticChanged)
+                SettingsDivider()
+                SettingsToggleRow("Glass player controls", "Blurred liquid-glass controls over the video", prefs.glassControls, icon = Icons.Rounded.BlurOn, onChange = onGlassControlsChanged)
             }
 
             SectionHeader("Gestures")
             SettingsGroup {
-                SettingsToggleRow("Brightness swipe (left)", "Swipe vertically on left half", prefs.gestureBrightnessEnabled) { onGestureFlagsChanged(it, null, null, null, null, null) }
+                SettingsToggleRow("Brightness swipe (left)", "Swipe vertically on left half", prefs.gestureBrightnessEnabled, icon = Icons.Rounded.BrightnessMedium) { onGestureFlagsChanged(it, null, null, null, null, null) }
                 SettingsDivider()
-                SettingsToggleRow("Volume & 200% boost (right)", "Swipe vertically on right half", prefs.gestureVolumeEnabled) { onGestureFlagsChanged(null, it, null, null, null, null) }
+                SettingsToggleRow("Volume & 200% boost (right)", "Swipe vertically on right half", prefs.gestureVolumeEnabled, icon = Icons.AutoMirrored.Rounded.VolumeUp) { onGestureFlagsChanged(null, it, null, null, null, null) }
                 SettingsDivider()
-                SettingsToggleRow("Horizontal seek swipe", "Drag left/right to scrub smoothly", prefs.gestureSeekEnabled) { onGestureFlagsChanged(null, null, it, null, null, null) }
+                SettingsToggleRow("Horizontal seek swipe", "Drag left/right to scrub smoothly", prefs.gestureSeekEnabled, icon = Icons.Rounded.SwapHoriz) { onGestureFlagsChanged(null, null, it, null, null, null) }
                 SettingsDivider()
-                SettingsToggleRow("Double-tap seek", "Tap left/right half to jump", prefs.doubleTapSeekEnabled) { onGestureFlagsChanged(null, null, null, it, null, null) }
+                SettingsToggleRow("Double-tap seek", "Tap left/right half to jump", prefs.doubleTapSeekEnabled, icon = Icons.Rounded.TouchApp) { onGestureFlagsChanged(null, null, null, it, null, null) }
                 SettingsDivider()
-                SettingsToggleRow("Long-press speed boost", "Hold video to speed up", prefs.longPressSpeedEnabled) { onGestureFlagsChanged(null, null, null, null, it, null) }
+                SettingsToggleRow("Long-press speed boost", "Hold video to speed up", prefs.longPressSpeedEnabled, icon = Icons.Rounded.Speed) { onGestureFlagsChanged(null, null, null, null, it, null) }
                 SettingsDivider()
-                SettingsToggleRow("Pinch to zoom", "Two-finger zoom up to 3×", prefs.pinchZoomEnabled) { onGestureFlagsChanged(null, null, null, null, null, it) }
+                SettingsToggleRow("Pinch to zoom", "Two-finger zoom up to 3×", prefs.pinchZoomEnabled, icon = Icons.Rounded.ZoomIn) { onGestureFlagsChanged(null, null, null, null, null, it) }
             }
 
             SectionHeader("Resume mode")
@@ -1397,21 +1414,18 @@ fun SubtitleSettingsScreen(
             }
 
             SectionHeader("Text color")
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 colorChoices.forEach { (label, hex) ->
-                    FilterChip(
-                        selected = fgColor == hex,
-                        onClick = { fgColor = hex },
-                        border = null,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        ),
-                        label = { Text(label) },
-                        leadingIcon = {
-                            Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(Color(hex)).border(0.5.dp, Color.Gray, CircleShape))
-                        },
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .border(2.5.dp, if (fgColor == hex) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+                            .clickable(onClickLabel = label) { fgColor = hex }
+                            .padding(7.dp)
+                            .clip(CircleShape)
+                            .background(Color(hex))
+                            .border(0.5.dp, Color.Gray, CircleShape),
                     )
                 }
             }
@@ -1593,6 +1607,50 @@ private fun ThemeSwatch(
 }
 
 @Composable
+private fun ThemePreviewCard(mode: AppearanceMode, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val light = Color(0xFFF2F2F7)
+    val dark = Color(0xFF1C1C1E)
+    Column(
+        modifier = modifier.pressScale(0.95f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(92.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .border(
+                    if (selected) 2.5.dp else 0.5.dp,
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    RoundedCornerShape(16.dp),
+                ),
+        ) {
+            val halves = when (mode) {
+                AppearanceMode.SYSTEM -> listOf(light, dark)
+                AppearanceMode.LIGHT -> listOf(light)
+                AppearanceMode.DARK -> listOf(dark)
+            }
+            halves.forEach { bg ->
+                Column(
+                    modifier = Modifier.weight(1f).height(92.dp).background(bg).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    repeat(3) {
+                        Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(5.dp)).background(Color.Gray.copy(alpha = 0.35f)))
+                    }
+                }
+            }
+        }
+        Text(
+            mode.label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
 private fun SettingsGroup(content: @Composable () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -1611,12 +1669,21 @@ private fun SettingsDivider() {
 }
 
 @Composable
-private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean, icon: ImageVector? = null, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().pressScale(0.98f).padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
