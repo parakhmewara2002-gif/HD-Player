@@ -663,6 +663,44 @@ fun PrivateVaultScreen(
     }
 }
 
+@Composable
+private fun TrashActions(
+    name: String,
+    detail: String,
+    thumbnailUri: String?,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = HdSpacing.md, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (thumbnailUri != null) {
+                ContainerSizedThumbnail(thumbnailUri, null, Modifier.width(128.dp).height(76.dp).clip(RoundedCornerShape(12.dp)))
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Button(onClick = onRestore, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Restore")
+        }
+        OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Delete permanently", color = MaterialTheme.colorScheme.error)
+        }
+        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Cancel") }
+        Spacer(Modifier.height(HdSpacing.sm))
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrashScreen(
@@ -679,27 +717,28 @@ fun TrashScreen(
     var sheetApi30 by remember { mutableStateOf<VideoItem?>(null) }
     var sheetFallback by remember { mutableStateOf<TrashFallbackEntryEntity?>(null) }
 
-    // XPlayer bottom_sheet_trash.xml
     sheetApi30?.let { item ->
         HdBottomSheet(onDismissRequest = { sheetApi30 = null }) {
-            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
-                Text(item.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                SettingsNavRow("Restore", "Return video to your gallery", Icons.Rounded.Restore) { sheetApi30 = null; onRestoreApi30(Uri.parse(item.contentUri)) }
-                SettingsNavRow("Delete permanently", "Cannot be undone", Icons.Rounded.Delete, isDestructive = true) { sheetApi30 = null; onDeleteApi30(Uri.parse(item.contentUri)) }
-                Spacer(Modifier.height(HdSpacing.md))
-            }
+            TrashActions(
+                name = item.displayName,
+                detail = Formatters.formatSize(item.sizeBytes),
+                thumbnailUri = item.contentUri,
+                onRestore = { sheetApi30 = null; onRestoreApi30(Uri.parse(item.contentUri)) },
+                onDelete = { sheetApi30 = null; onDeleteApi30(Uri.parse(item.contentUri)) },
+                onCancel = { sheetApi30 = null },
+            )
         }
     }
     sheetFallback?.let { item ->
         HdBottomSheet(onDismissRequest = { sheetFallback = null }) {
-            Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
-                Text(item.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                SettingsNavRow("Restore", "Copy back to Movies/HD Player", Icons.Rounded.Restore) { sheetFallback = null; onRestoreFallback(item.id) }
-                SettingsNavRow("Delete permanently", "Remove staged Trash copy", Icons.Rounded.Delete, isDestructive = true) { sheetFallback = null; onDeleteFallback(item.id) }
-                Spacer(Modifier.height(HdSpacing.md))
-            }
+            TrashActions(
+                name = item.displayName,
+                detail = "Staged copy · restores to Movies/HD Player",
+                thumbnailUri = null,
+                onRestore = { sheetFallback = null; onRestoreFallback(item.id) },
+                onDelete = { sheetFallback = null; onDeleteFallback(item.id) },
+                onCancel = { sheetFallback = null },
+            )
         }
     }
 
@@ -724,8 +763,8 @@ fun TrashScreen(
                 },
                 actions = {
                     if (api30Items.isNotEmpty() || fallbackItems.isNotEmpty()) {
-                        IconButton(onClick = { confirmEmpty = true }) {
-                            Icon(Icons.Rounded.DeleteSweep, contentDescription = "Empty Trash")
+                        TextButton(onClick = { confirmEmpty = true }) {
+                            Text("Empty", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 },
@@ -769,7 +808,7 @@ fun TrashScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        modifier = Modifier.width(64.dp).height(38.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        modifier = Modifier.width(104.dp).height(62.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center,
                     ) {
                         ContainerSizedThumbnail(item.contentUri, null, Modifier.fillMaxSize())
