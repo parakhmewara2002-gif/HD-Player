@@ -1,5 +1,11 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import com.hdplayer.core.ui.components.withBarInset
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
@@ -567,14 +573,7 @@ fun AudioPlayerScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            val auraInf = rememberInfiniteTransition(label = "aura")
-            val auraAlpha by auraInf.animateFloat(
-                initialValue = 0.22f,
-                targetValue = 0.45f,
-                animationSpec = infiniteRepeatable(tween(1_800), RepeatMode.Reverse),
-                label = "auraAlpha",
-            )
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(228.dp)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f)) {
                 if (showLyrics) {
                     val activeIdx = remember(lyricLines, posMs) { LrcParser.activeLineIndex(lyricLines, posMs) }
                     val lyricsListState = rememberLazyListState()
@@ -635,30 +634,28 @@ fun AudioPlayerScreen(
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(254.dp)
-                            .clip(CircleShape)
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(30.dp))
                             .background(
-                                Brush.radialGradient(
-                                    listOf(MaterialTheme.colorScheme.primary.copy(alpha = if (isPlaying) auraAlpha else 0.14f), Color.Transparent)
+                                Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    )
                                 )
                             ),
-                    )
-                    VinylDiscArtwork(
-                        isPlaying = isPlaying,
-                        accentColor = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(204.dp),
-                        centerContent = {
-                            Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(50.dp), tint = MaterialTheme.colorScheme.primary)
-                        },
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(96.dp), tint = Color.White)
+                    }
                 }
             }
             Spacer(Modifier.height(HdSpacing.lg))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EqualizerWaveBars(isPlaying = isPlaying, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(width = 18.dp, height = 14.dp))
                 Text(current?.title ?: "No track playing", style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(current?.artist?.ifBlank { "Local audio" } ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(current?.artist?.ifBlank { "Local audio" } ?: "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(HdSpacing.md))
             // XPlayer speed & quick controls row
             val chipColors = FilterChipDefaults.filterChipColors(
@@ -694,15 +691,6 @@ fun AudioPlayerScreen(
                     label = { Text("Skip silence") },
                 )
                 FilterChip(
-                    selected = showLyrics,
-                    onClick = { showLyrics = !showLyrics },
-                    border = null,
-                    shape = RoundedCornerShape(999.dp),
-                    colors = chipColors,
-                    leadingIcon = { Icon(Icons.Rounded.Subtitles, null, modifier = Modifier.size(15.dp)) },
-                    label = { Text("Lyrics") },
-                )
-                FilterChip(
                     selected = shuffle,
                     onClick = { player?.shuffleModeEnabled = !shuffle },
                     border = null,
@@ -731,7 +719,7 @@ fun AudioPlayerScreen(
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(Formatters.formatDuration(posMs), style = MaterialTheme.typography.labelMedium)
-                Text(Formatters.formatDuration(durMs), style = MaterialTheme.typography.labelMedium)
+                Text("-" + Formatters.formatDuration((durMs - posMs).coerceAtLeast(0L)), style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.height(HdSpacing.lg))
             // XPlayer layout_music_play transport row: [-10s | Prev | Play/Pause | Next | +10s]
@@ -755,6 +743,19 @@ fun AudioPlayerScreen(
                 }
                 IconButton(onClick = { player?.let { it.seekTo((it.currentPosition + 10_000L).coerceAtMost(durMs.coerceAtLeast(0L))) } }) {
                     Icon(Icons.Rounded.Forward10, contentDescription = "Forward 10s", modifier = Modifier.size(26.dp))
+                }
+            }
+            Spacer(Modifier.height(HdSpacing.lg))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { showLyrics = !showLyrics }, modifier = Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(18.dp)) {
+                    Icon(Icons.Rounded.Subtitles, null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (showLyrics) "Artwork" else "Lyrics")
+                }
+                OutlinedButton(onClick = { showQueueSheet = true }, modifier = Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(18.dp)) {
+                    Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Queue")
                 }
             }
         }
@@ -841,8 +842,11 @@ private fun ToolDivider() = HorizontalDivider(thickness = 0.5.dp, color = HdThem
 @Composable
 private fun ToolRow(icon: ImageVector, title: String, subtitle: String, badge: String?, onClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().pressScale(0.97f).clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(14.dp))
+        val tint = listOf(
+            Color(0xFFFF9500), Color(0xFFAF52DE), Color(0xFF34C759), Color(0xFF0A84FF), Color(0xFF32ADE6), Color(0xFFFF453A),
+        )[title.length % 6]
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -1178,25 +1182,42 @@ fun StatusSaverScreen(
             )
             return@Scaffold
         }
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).rubberBand(), contentPadding = PaddingValues(HdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                OutlinedButton(onClick = { launcher.launch(null) }, modifier = Modifier.fillMaxWidth()) { Text("Change folder") }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(108.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).rubberBand(),
+            contentPadding = PaddingValues(HdSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                OutlinedButton(onClick = { launcher.launch(null) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Change folder") }
             }
             items(items, key = { it.uriString }) { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable { if (item.isVideo) onPreviewVideo(item) }.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clickable { if (item.isVideo) onPreviewVideo(item) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(modifier = Modifier.size(52.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                        Icon(if (item.isVideo) Icons.Rounded.PlayArrow else Icons.Rounded.Image, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-                        ContainerSizedThumbnail(item.uriString, null, Modifier.fillMaxSize())
+                    ContainerSizedThumbnail(item.uriString, item.name, Modifier.fillMaxSize())
+                    if (item.isVideo) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(Formatters.formatSize(item.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Button(onClick = { onSaveItem(item) }, shape = RoundedCornerShape(10.dp)) { Text("Save") }
+                    Text(
+                        "Save",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xCC0A84FF))
+                            .clickable { onSaveItem(item) }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
                 }
             }
         }
