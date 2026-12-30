@@ -2484,8 +2484,8 @@ private fun PlayerScreen(
                                     modifier = Modifier.size(23.dp),
                                 )
                             }
-                            IconButton(onClick = { showSubDialog = true }, modifier = Modifier.size(48.dp)) {
-                                Icon(Icons.Rounded.ClosedCaption, "Subtitles", tint = if (subtitleCues.isNotEmpty()) HdTheme.colors.accent else Color.White, modifier = Modifier.size(21.dp))
+                            IconButton(onClick = { tapHaptic(); touchLocked = true }, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Rounded.Lock, "Lock screen", tint = Color.White, modifier = Modifier.size(21.dp))
                             }
                             if (hasQueue) {
                                 IconButton(onClick = { showQueueSheet = true }, modifier = Modifier.size(48.dp)) {
@@ -2581,77 +2581,17 @@ private fun PlayerScreen(
                     }
             }
 
-            // Bottom zone: floating pills + frosted glass deck (RenderEffect blur on API 31+, scrim fallback).
+            // Centre transport, as on iOS. Hidden while scrubbing so the preview stays clear.
             AnimatedVisibility(
-                visible = controlsVisible && !inPipMode && !touchLocked,
-                enter = if (reduceMotion) fadeIn(HdMotion.fadeTween(true)) else fadeIn(HdMotion.criticalSpring()) + slideInVertically(spring(dampingRatio = 0.78f, stiffness = 380f)) { it / 2 },
-                exit = fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)) + slideOutVertically(HdMotion.navTween(reduceMotion, HdMotion.ShortMs)) { it / 2 },
-                modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+                visible = controlsVisible && !inPipMode && !touchLocked && !dragActive,
+                enter = fadeIn(HdMotion.fadeTween(reduceMotion)) + scaleIn(initialScale = 0.9f),
+                exit = fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)) + scaleOut(targetScale = 0.92f),
+                modifier = Modifier.align(Alignment.Center),
             ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .displayCutoutPadding()
-                            .padding(horizontal = 12.dp, vertical = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (autoResumedFromMs != null) {
-                            FloatingStatusPill(
-                                text = "Continued from ${Formatters.formatDuration(autoResumedFromMs)}",
-                                actionLabel = "Start Over",
-                                onAction = onStartOver,
-                                onClose = onDismissAutoResumePill,
-                            )
-                            Spacer(Modifier.height(6.dp))
-                        }
-                        if (abRepeat.isActive || abRepeat.startMs != null) {
-                            FloatingStatusPill(
-                                text = if (abRepeat.isActive) "AB Repeating…" else "Point A set — tap AB for B",
-                                actionLabel = "Reset",
-                                onAction = { tapHaptic(); abRepeat = AbRepeatBounds() },
-                                onClose = { tapHaptic(); abRepeat = AbRepeatBounds() },
-                            )
-                            Spacer(Modifier.height(6.dp))
-                        }
-
-                        PlayerGlassDeck {
-                            // Isolated per-frame timeline leaf -> video surface never recomposes!
-                            PlayerTimelineBar(
-                                player = player,
-                                isPlaying = isPlaying,
-                                isBuffering = isBuffering,
-                                durationMs = durationMs,
-                                bookmarks = bookmarks,
-                                abRepeat = abRepeat,
-                                dragActive = dragActive,
-                                dragTargetMs = dragTargetMs,
-                                showRemaining = showRemainingTime,
-                                videoUri = if (isVault) "" else uriString,
-                                hapticsEnabled = prefs.hapticFeedback,
-                                onToggleRemaining = { tapHaptic(); showRemainingTime = !showRemainingTime },
-                                onSeekDrag = { target ->
-                                    dragActive = true
-                                    dragDeltaMs = target - (player?.currentPosition ?: 0L)
-                                    dragTargetMs = target
-                                },
-                                onSeekCommit = { target ->
-                                    player?.let { p ->
-                                        PlaybackDiagnostics.recordSeekRequest(target, p.duration.coerceAtLeast(durationMs), p.isCurrentMediaItemSeekable)
-                                        p.seekTo(target)
-                                    }
-                                    dragActive = false
-                                },
-                            )
-
-                            // Wide screens: Lock | transport | Fit+Rotate share ONE row. Narrow: utility row sits below.
-                            val wideDeck = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = if (wideDeck) 0.dp else 56.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
                                 if (hasQueue) {
                                     PlayerTransportButton(
                                         icon = Icons.Rounded.SkipPrevious,
@@ -2705,48 +2645,114 @@ private fun PlayerScreen(
                                         onClick = { tapHaptic(); player?.seekToNextMediaItem() },
                                     )
                                 }
+                }
+            }
+
+            // Bottom zone: floating pills + frosted glass deck (RenderEffect blur on API 31+, scrim fallback).
+            AnimatedVisibility(
+                visible = controlsVisible && !inPipMode && !touchLocked,
+                enter = if (reduceMotion) fadeIn(HdMotion.fadeTween(true)) else fadeIn(HdMotion.criticalSpring()) + slideInVertically(spring(dampingRatio = 0.78f, stiffness = 380f)) { it / 2 },
+                exit = fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)) + slideOutVertically(HdMotion.navTween(reduceMotion, HdMotion.ShortMs)) { it / 2 },
+                modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+            ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .displayCutoutPadding()
+                            .padding(horizontal = 12.dp, vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (autoResumedFromMs != null) {
+                            FloatingStatusPill(
+                                text = "Continued from ${Formatters.formatDuration(autoResumedFromMs)}",
+                                actionLabel = "Start Over",
+                                onAction = onStartOver,
+                                onClose = onDismissAutoResumePill,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        if (abRepeat.isActive || abRepeat.startMs != null) {
+                            FloatingStatusPill(
+                                text = if (abRepeat.isActive) "AB Repeating…" else "Point A set — tap AB for B",
+                                actionLabel = "Reset",
+                                onAction = { tapHaptic(); abRepeat = AbRepeatBounds() },
+                                onClose = { tapHaptic(); abRepeat = AbRepeatBounds() },
+                            )
+                            Spacer(Modifier.height(6.dp))
+                        }
+
+                        PlayerGlassDeck {
+                            val timeline: @Composable () -> Unit = {
+                            // Isolated per-frame timeline leaf -> video surface never recomposes!
+                            PlayerTimelineBar(
+                                player = player,
+                                isPlaying = isPlaying,
+                                isBuffering = isBuffering,
+                                durationMs = durationMs,
+                                bookmarks = bookmarks,
+                                abRepeat = abRepeat,
+                                dragActive = dragActive,
+                                dragTargetMs = dragTargetMs,
+                                showRemaining = showRemainingTime,
+                                videoUri = if (isVault) "" else uriString,
+                                hapticsEnabled = prefs.hapticFeedback,
+                                onToggleRemaining = { tapHaptic(); showRemainingTime = !showRemainingTime },
+                                onSeekDrag = { target ->
+                                    dragActive = true
+                                    dragDeltaMs = target - (player?.currentPosition ?: 0L)
+                                    dragTargetMs = target
+                                },
+                                onSeekCommit = { target ->
+                                    player?.let { p ->
+                                        PlaybackDiagnostics.recordSeekRequest(target, p.duration.coerceAtLeast(durationMs), p.isCurrentMediaItemSeekable)
+                                        p.seekTo(target)
+                                    }
+                                    dragActive = false
+                                },
+                            )
                             }
 
-                            // Secondary utility row with min 48dp targets: [Lock] ... [Fit/Ratio] [Rotate]
-                            Row(
-                                modifier = Modifier.fillMaxWidth().align(if (wideDeck) Alignment.Center else Alignment.BottomCenter),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                PlayerTransportButton(
-                                    icon = Icons.Rounded.Lock,
-                                    contentDescription = "Lock screen",
-                                    onClick = { tapHaptic(); touchLocked = true },
-                                )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    PlayerGlassChip(
-                                        onClick = {
-                                            tapHaptic()
-                                            val all = AspectRatioMode.entries
-                                            ratioMode = all[(all.indexOf(ratioMode) + 1) % all.size]
-                                            onSaveRatioPref(ratioMode.name)
-                                            hudToast = HudToast(Icons.Rounded.AspectRatio, ratioMode.label)
-                                        },
-                                        onLongClick = { tapHaptic(); showRatioDialog = true },
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            Icon(Icons.Rounded.AspectRatio, contentDescription = null, tint = PlayerGlass.content, modifier = Modifier.size(16.dp))
-                                            Text(ratioMode.label, color = PlayerGlass.content, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                                        }
-                                    }
-                                    PlayerGlassChip(
-                                        onClick = { tapHaptic(); manualOrientationLocked = true; onToggleOrientation() },
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            Icon(Icons.Rounded.ScreenRotation, contentDescription = "Rotate", tint = PlayerGlass.content, modifier = Modifier.size(17.dp))
-                                            Text("Rotate", color = PlayerGlass.content, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                        }
+                            val wideDeck = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+                            val actions: @Composable () -> Unit = {
+                                IconButton(onClick = { showSubDialog = true }) {
+                                    Icon(Icons.Rounded.ClosedCaption, "Subtitles", tint = if (subtitleCues.isNotEmpty()) HdTheme.colors.accent else PlayerGlass.content, modifier = Modifier.size(20.dp))
+                                }
+                                TextButton(onClick = { tapHaptic(); showSpeedDialog = true }) {
+                                    Text(
+                                        (if (speed % 1f == 0f) speed.toInt().toString() else "%.2f".format(speed).trimEnd('0')) + "\u00d7",
+                                        color = PlayerGlass.content, fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    IconButton(onClick = { tapHaptic(); onEnterPip() }) {
+                                        Icon(Icons.Rounded.PictureInPictureAlt, "Pop-up Play", tint = PlayerGlass.content, modifier = Modifier.size(20.dp))
                                     }
                                 }
+                                PlayerGlassChip(
+                                    onClick = {
+                                        tapHaptic()
+                                        val all = AspectRatioMode.entries
+                                        ratioMode = all[(all.indexOf(ratioMode) + 1) % all.size]
+                                        onSaveRatioPref(ratioMode.name)
+                                        hudToast = HudToast(Icons.Rounded.AspectRatio, ratioMode.label)
+                                    },
+                                    onLongClick = { tapHaptic(); showRatioDialog = true },
+                                ) {
+                                    Icon(Icons.Rounded.AspectRatio, contentDescription = ratioMode.label, tint = PlayerGlass.content, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(onClick = { tapHaptic(); manualOrientationLocked = true; onToggleOrientation() }) {
+                                    Icon(Icons.Rounded.ScreenRotation, "Rotate", tint = PlayerGlass.content, modifier = Modifier.size(20.dp))
+                                }
                             }
+                            if (wideDeck) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.weight(1f)) { timeline() }
+                                    actions()
+                                }
+                            } else {
+                                timeline()
+                                Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) { actions() }
                             }
                         }
                     }
