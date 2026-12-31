@@ -1,7 +1,7 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.DesktopWindows
@@ -1000,7 +1000,7 @@ fun SettingsScreen(
                     SettingsNavRow("Graphics quality", "", Icons.Rounded.DesktopWindows, tint = Color(0xFF5856D6), value = graphics.label) {
                         graphicsMenu = true
                     }
-                    DropdownMenu(expanded = graphicsMenu, onDismissRequest = { graphicsMenu = false }) {
+                    HdDropdownMenu(expanded = graphicsMenu, onDismissRequest = { graphicsMenu = false }) {
                         GraphicsSetting.entries.forEach { option ->
                             DropdownMenuItem(
                                 text = { Text(if (option == graphics) "● ${option.label}" else option.label) },
@@ -1279,7 +1279,7 @@ fun PlaybackSettingsScreen(
                 var menu by remember { mutableStateOf(false) }
                 Box {
                     SettingsNavRow("Double-tap seek", "", Icons.Rounded.TouchApp, tint = Color(0xFF007AFF), value = "${prefs.doubleTapSeekSec}s") { menu = true }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    HdDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         listOf(5, 10, 15, 30).forEach { option ->
                             DropdownMenuItem(
                                 text = { Text("${option}s") },
@@ -1318,7 +1318,7 @@ fun PlaybackSettingsScreen(
                 var menu by remember { mutableStateOf(false) }
                 Box {
                     SettingsNavRow("Long-press speed", "", Icons.Rounded.Speed, tint = Color(0xFF007AFF), value = "${prefs.longPressSpeed}×") { menu = true }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    HdDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         listOf(1.5f, 2.0f, 2.5f, 3.0f).forEach { option ->
                             DropdownMenuItem(
                                 text = { Text("${option}×") },
@@ -1333,7 +1333,7 @@ fun PlaybackSettingsScreen(
                 var menu by remember { mutableStateOf(false) }
                 Box {
                     SettingsNavRow("Default speed", "", Icons.Rounded.Speed, tint = Color(0xFF007AFF), value = "${prefs.defaultSpeed}×") { menu = true }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    HdDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { option ->
                             DropdownMenuItem(
                                 text = { Text("${option}×") },
@@ -1488,7 +1488,7 @@ fun SubtitleSettingsScreen(
             SettingsGroup {
                 Box {
                     SettingsNavRow("Encoding", "", Icons.Rounded.TextFields, tint = Color(0xFF8E8E93), value = encoding) { encodingMenu = true }
-                    DropdownMenu(expanded = encodingMenu, onDismissRequest = { encodingMenu = false }) {
+                    HdDropdownMenu(expanded = encodingMenu, onDismissRequest = { encodingMenu = false }) {
                         listOf("AUTO", "UTF-8", "UTF-16", "windows-1252", "ISO-8859-1").forEach { enc ->
                             DropdownMenuItem(
                                 text = { Text(if (enc == encoding) "● $enc" else enc) },

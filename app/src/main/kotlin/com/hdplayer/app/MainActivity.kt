@@ -1,5 +1,6 @@
 package com.hdplayer.app
 
+import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import com.hdplayer.core.ui.components.frostedBackdrop
@@ -23,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -722,17 +722,10 @@ private fun HdPlayerNavRoot(
                                     IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Rounded.Search, contentDescription = "Search") }
                                     Box {
                                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Menu") }
-                                        DropdownMenu(
+                                        HdDropdownMenu(
                                             expanded = menuOpen,
                                             onDismissRequest = { menuOpen = false },
-                                            modifier = Modifier.frostedBackdrop(
-                                                !rememberCrossWindowBlurEnabled(),
-                                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.66f),
-                                            ),
-                                            containerColor = glassMenuColor(),
-                                            shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
                                         ) {
-                                            GlassWindowEffect(blurRadius = 18.dp, dim = 0f)
                                             if (selectedTab == 1 && videos.isNotEmpty()) {
                                                 DropdownMenuItem(
                                                     text = { Text("Select") },

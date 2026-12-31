@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.GridView
@@ -100,7 +101,6 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -534,17 +534,10 @@ fun FoldersTabContent(
                     IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Rounded.SwapVert, contentDescription = "Sort folders", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                     }
-                    DropdownMenu(
+                    HdDropdownMenu(
                         expanded = sortMenuOpen,
                         onDismissRequest = { sortMenuOpen = false },
-                        modifier = Modifier.frostedBackdrop(
-                            !rememberCrossWindowBlurEnabled(),
-                            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.66f),
-                        ),
-                        containerColor = glassMenuColor(),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
                     ) {
-                        com.hdplayer.core.ui.components.GlassWindowEffect(blurRadius = 18.dp, dim = 0f)
                         listOf("Date" to 0, "Name" to 1, "Count" to 2, "Size" to 3).forEach { (lbl, idx) ->
                             DropdownMenuItem(
                                 text = { Text(if (folderSort == idx) "● $lbl" else lbl) },
@@ -918,7 +911,7 @@ fun VideosTabContent(
                         modifier = Modifier.padding(start = 4.dp).size(16.dp),
                     )
                 }
-                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                HdDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                     SortField.entries.forEach { field ->
                         val label = field.name.lowercase().replaceFirstChar { it.uppercase() }
                         DropdownMenuItem(
