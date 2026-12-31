@@ -1,5 +1,7 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.iosGlass
+import com.hdplayer.core.ui.components.IosIconTile
 import androidx.compose.material.icons.rounded.DeleteForever
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
@@ -414,16 +416,15 @@ fun FoldersTabContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).springClickable(0.93f, onOpenHistory),
+                Box(
+                    modifier = Modifier.iosGlass(RoundedCornerShape(999.dp)).springClickable(0.93f, onOpenHistory),
                 ) {
-                    Icon(
+                    IosIconTile(
                         Icons.Rounded.Schedule,
+                        Color(0xFF007AFF),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        size = 24.dp,
                         contentDescription = "History",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).size(18.dp),
                     )
                 }
                 QuickActionCapsule(Icons.Rounded.Delete, "Trash", Color(0xFFEF4444), onOpenTrash)
@@ -640,15 +641,7 @@ private fun ToolShortcutTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.clip(RoundedCornerShape(18.dp)).springClickable(0.92f, onClick).padding(vertical = 2.dp),
     ) {
-        Surface(
-            color = tint.copy(alpha = 0.16f),
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.size(56.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
-            }
-        }
+        IosIconTile(icon, tint, size = 56.dp, contentDescription = label)
         Spacer(Modifier.height(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
     }
@@ -661,17 +654,15 @@ private fun QuickActionCapsule(
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(999.dp),
-        modifier = Modifier.clip(RoundedCornerShape(999.dp)).springClickable(0.94f, onClick),
+    Box(
+        modifier = Modifier.iosGlass(RoundedCornerShape(999.dp)).springClickable(0.94f, onClick),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
+            IosIconTile(icon, iconTint, size = 24.dp)
+            Spacer(Modifier.width(8.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
     }

@@ -1,5 +1,7 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.iosGlass
+import com.hdplayer.core.ui.components.IosIconTile
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
@@ -889,10 +891,8 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
         ) {
             // HD Player Brand Identity Studio Card
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Box(
+                modifier = Modifier.fillMaxWidth().iosGlass(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.primaryContainer),
             ) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = "HD Player", modifier = Modifier.size(44.dp))
@@ -1619,12 +1619,7 @@ private fun SettingsNavRow(
                 Color(0xFFAF52DE), Color(0xFFFF2D55), Color(0xFF5856D6),
             )[title.length % 6]
         }
-        Box(
-            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(tile),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-        }
+        IosIconTile(icon, tile, size = 32.dp)
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)

@@ -1,5 +1,7 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.iosGlass
+import com.hdplayer.core.ui.components.IosIconTile
 import com.hdplayer.core.ui.components.HdAlertDialog
 import com.hdplayer.core.ui.components.rubberBand
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
@@ -788,10 +790,8 @@ fun ToolsHubScreen(
             modifier = Modifier.fillMaxSize().padding(padding).rubberBand().verticalScroll(rememberScrollState()).padding(HdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Box(
+                modifier = Modifier.fillMaxWidth().iosGlass(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.primaryContainer),
             ) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = "HD Player", modifier = Modifier.size(40.dp))
@@ -840,7 +840,11 @@ private fun ToolDivider() = HorizontalDivider(thickness = 0.5.dp, color = HdThem
 @Composable
 private fun ToolRow(icon: ImageVector, title: String, subtitle: String, badge: String?, onClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().pressScale(0.97f).clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        val tile = listOf(
+            Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500),
+            Color(0xFFAF52DE), Color(0xFFFF2D55), Color(0xFF5856D6),
+        )[title.length % 6]
+        IosIconTile(icon, tile, size = 32.dp)
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -856,7 +860,7 @@ private fun ToolRow(icon: ImageVector, title: String, subtitle: String, badge: S
 @Composable
 private fun ToolInfoRow(icon: ImageVector, title: String, subtitle: String, badge: String) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        IosIconTile(icon, Color(0xFF8E8E93), size = 32.dp)
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -901,10 +905,8 @@ fun DuplicateCleanerScreen(
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).rubberBand()) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = HdSpacing.md, vertical = 6.dp),
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = HdSpacing.md, vertical = 6.dp).iosGlass(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.primaryContainer),
             ) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
