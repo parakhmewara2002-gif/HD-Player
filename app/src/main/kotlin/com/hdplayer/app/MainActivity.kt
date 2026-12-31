@@ -1,5 +1,8 @@
 package com.hdplayer.app
 
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.RowScope
 import androidx.media3.session.SessionToken
 import androidx.media3.session.MediaController
 import androidx.core.content.ContextCompat
@@ -625,6 +628,10 @@ private fun HdPlayerNavRoot(
     val startDest = if (prefs.onboardingCompleted) "home" else "onboarding"
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchVisible by remember { mutableStateOf(initialWidgetAction == WIDGET_ACTION_SEARCH) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var confirmClearHistory by remember { mutableStateOf(false) }
+    // The All Videos search box is always shown; drop its query on leaving that tab.
+    LaunchedEffect(selectedTab) { if (selectedTab != 1 && !searchVisible) vm.setSearchQuery("") }
     var activeFolderBucket by remember { mutableStateOf<Pair<String, String>?>(null) }
     val scaffoldContainer = if (hasCustomBg) Color.Transparent else MaterialTheme.colorScheme.background
     val topBarColors = TopAppBarDefaults.topAppBarColors(
@@ -736,20 +743,25 @@ private fun HdPlayerNavRoot(
                                 },
                             )
                         } else {
-                            TopAppBar(
-                                colors = topBarColors,
-                                title = {
-                                    Text(
-                                        when (selectedTab) { 0 -> "Video"; 1 -> "All Videos"; 2 -> "Music"; 3 -> "Playlist"; else -> "History" },
-                                        style = MaterialTheme.typography.displaySmall,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                },
-                                actions = {
-                                    IconButton(onClick = openCast) { Icon(Icons.Rounded.Cast, contentDescription = "Cast") }
-                                    IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Rounded.Search, contentDescription = "Search") }
+                            val tabActions: @Composable RowScope.() -> Unit = {
+                                    when (selectedTab) {
+                                        0 -> CircleAction(Icons.Rounded.Search, "Search") { searchVisible = !searchVisible }
+                                        1 -> if (videos.isNotEmpty()) {
+                                            PillAction("Select") { selectedVideoUris = setOf(videos.first().contentUri) }
+                                        }
+                                        2 -> {
+                                            IconButton(onClick = openCast) { Icon(Icons.Rounded.Cast, contentDescription = "Cast") }
+                                            IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Rounded.Search, contentDescription = "Search") }
+                                        }
+                                        3 -> CircleAction(Icons.Rounded.Add, "Create playlist") { showCreatePlaylist = true }
+                                        else -> if (history.isNotEmpty()) PillAction("Clear") { confirmClearHistory = true }
+                                    }
                                     Box {
-                                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "Menu") }
+                                        if (selectedTab == 0) {
+                                            CircleAction(Icons.Rounded.Settings, "Menu") { menuOpen = true }
+                                        } else {
+                                            IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "Menu") }
+                                        }
                                         HdDropdownMenu(
                                             expanded = menuOpen,
                                             onDismissRequest = { menuOpen = false },
@@ -819,8 +831,27 @@ private fun HdPlayerNavRoot(
                                             )
                                         }
                                     }
-                                },
-                            )
+                            }
+                            if (selectedTab == 1) {
+                                HdNavBar(
+                                    colors = topBarColors,
+                                    title = { Text("All Videos") },
+                                    navigationIcon = { CircleAction(Icons.AutoMirrored.Rounded.ArrowBackIos, "Back") { selectTab(0) } },
+                                    actions = tabActions,
+                                )
+                            } else {
+                                TopAppBar(
+                                    colors = topBarColors,
+                                    title = {
+                                        Text(
+                                            when (selectedTab) { 0 -> "Video"; 2 -> "Music"; 3 -> "Playlist"; else -> "History" },
+                                            style = MaterialTheme.typography.displaySmall,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    },
+                                    actions = tabActions,
+                                )
+                            }
                             if (overflowOpen) {
                                 HdBottomSheet(
                                     onDismissRequest = { overflowOpen = false },
@@ -874,15 +905,17 @@ private fun HdPlayerNavRoot(
                                 }
                             }
                         }
-                        AnimatedVisibility(visible = searchVisible && !inSelection) {
+                        AnimatedVisibility(visible = (searchVisible || selectedTab == 1) && !inSelection) {
                             OutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { vm.setSearchQuery(it) },
-                                placeholder = { Text("Search videos, music or folders") },
+                                placeholder = { Text(if (selectedTab == 1) "Search videos" else "Search videos, music or folders") },
                                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                 trailingIcon = {
-                                    IconButton(onClick = { if (searchQuery.isNotEmpty()) vm.setSearchQuery("") else searchVisible = false }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                                    if (searchQuery.isNotEmpty() || selectedTab != 1) {
+                                        IconButton(onClick = { if (searchQuery.isNotEmpty()) vm.setSearchQuery("") else searchVisible = false }) {
+                                            Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                                        }
                                     }
                                 },
                                 singleLine = true,
@@ -1036,11 +1069,16 @@ private fun HdPlayerNavRoot(
                             onRefreshAudio = { vm.refreshAudioLibrary() },
                         )
                         3 -> PlaylistsTabContent(
+                            covers = remember(vm) { vm.observeAllPlaylistEntries() }
+                                .collectAsState(initial = emptyList()).value
+                                .groupBy({ it.playlistId }, { it.contentUri }),
+                            favoriteCovers = favorites.map { it.contentUri },
+                            showCreate = showCreatePlaylist,
+                            onShowCreateChange = { showCreatePlaylist = it },
                             playlists = videoPlaylists,
                             favoritesCount = favorites.size,
                             onCreatePlaylist = { vm.createPlaylist(it, mediaType = "VIDEO") },
                             onOpenPlaylist = { nav.navigate("playlist/${it.id}") },
-                            onDeletePlaylist = { vm.deletePlaylist(it) },
                             onOpenFavorites = { activeFolderBucket = "__FAV__" to "Favorites"; nav.navigate("folder") },
                         )
                         4 -> HistoryTabContent(
@@ -1048,6 +1086,8 @@ private fun HdPlayerNavRoot(
                             onResume = { h -> launchSingleVideo(h.contentUri, h.displayName) },
                             onRemove = { vm.removeHistoryEntry(it) },
                             onClearAll = { vm.clearHistory() },
+                            confirmClear = confirmClearHistory,
+                            onConfirmClearChange = { confirmClearHistory = it },
                         )
                     }
                     }
@@ -1110,7 +1150,10 @@ private fun HdPlayerNavRoot(
             val plObj = playlists.firstOrNull { it.id == id }
             val title = plObj?.name ?: "Playlist"
             val isAudioPlaylist = plObj?.mediaType == "AUDIO"
+            val indexed by vm.rawVideos.collectAsState()
             PlaylistDetailScreen(
+                videoInfo = remember(indexed) { indexed.associateBy { it.contentUri } },
+                isAudio = isAudioPlaylist,
                 title = title,
                 entries = plEntries,
                 onBack = { nav.popBackStack() },
@@ -1416,4 +1459,23 @@ private fun SelectionAction(
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = tint)
     }
+}
+
+/** Round header button, as in the design mocks. */
+@Composable
+private fun CircleAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 4.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun PillAction(label: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.padding(end = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) { Text(label) }
 }

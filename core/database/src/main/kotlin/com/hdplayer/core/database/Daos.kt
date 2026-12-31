@@ -75,6 +75,9 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlist_entries WHERE playlist_id = :playlistId ORDER BY sort_order ASC, added_at_ms ASC")
     fun observeEntries(playlistId: Long): Flow<List<PlaylistEntryEntity>>
 
+    @Query("SELECT * FROM playlist_entries ORDER BY sort_order ASC, added_at_ms ASC")
+    fun observeAllEntries(): Flow<List<PlaylistEntryEntity>>
+
     @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM playlist_entries WHERE playlist_id = :playlistId")
     suspend fun nextSortOrder(playlistId: Long): Int
 

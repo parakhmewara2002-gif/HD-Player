@@ -164,6 +164,7 @@ class MainViewModel @Inject constructor(
     val eqPresets: StateFlow<List<EqPresetEntity>> = eqPresetDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    fun observeAllPlaylistEntries() = playlistDao.observeAllEntries()
     fun observePlaylistEntries(playlistId: Long) = playlistDao.observeEntries(playlistId)
 
     fun setSearchQuery(q: String) { _searchQuery.value = q }

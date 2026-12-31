@@ -26,6 +26,13 @@ import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import kotlin.math.roundToInt
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -209,65 +216,52 @@ fun OnboardingScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(136.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(136.dp)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent))),
-            )
-            Image(
-                painter = painterResource(R.drawable.ic_brand_hero),
-                contentDescription = "HD Player icon",
-                modifier = Modifier.size(88.dp),
-            )
-        }
-        Spacer(Modifier.height(HdSpacing.md))
-        Text("HD Player", style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "CINEMA BLADE EDITION",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
+        Image(
+            painter = painterResource(R.drawable.ic_brand_hero),
+            contentDescription = "HD Player icon",
+            modifier = Modifier.size(150.dp),
         )
+        Spacer(Modifier.height(HdSpacing.lg))
+        Text("HD Player", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(HdSpacing.xs))
         Text(
-            "Fast, private local video & music playback.\nBuilt fresh for HD Player — zero ads, 100% yours.",
+            "Choose which videos to show in your library.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(HdSpacing.lg))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            CompactTag("Offline first", Icons.Rounded.CloudOff)
-            CompactTag("No ads", Icons.Rounded.VisibilityOff)
-            CompactTag("AES-256 Vault", Icons.Rounded.Shield)
-        }
         Spacer(Modifier.height(HdSpacing.xxl))
-        Button(
-            onClick = { permLauncher.launch(permissions) },
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            Text("Allow video access")
+        OnboardingPill("Allow video access", Icons.Rounded.Movie, primary = true) { permLauncher.launch(permissions) }
+        Spacer(Modifier.height(12.dp))
+        OnboardingPill("Choose folder", Icons.Rounded.FolderOpen) { safLauncher.launch(null) }
+        Spacer(Modifier.height(12.dp))
+        OnboardingPill("Continue for now", null, onClick = onGrantCompleted)
+    }
+}
+
+@Composable
+private fun OnboardingPill(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    primary: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clip(CircleShape)
+            .background(if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .springClickable(0.97f, onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        OutlinedButton(
-            onClick = { safLauncher.launch(null) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Choose folder via SAF")
-        }
-        Spacer(Modifier.height(6.dp))
-        TextButton(onClick = onGrantCompleted) {
-            Text("Continue for now", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(label, style = MaterialTheme.typography.titleMedium, color = content)
     }
 }
 
@@ -667,7 +661,6 @@ private fun HomeNavRow(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 @Composable
 private fun RecentHeroCard(entry: PlaybackHistoryEntity, onResume: (PlaybackHistoryEntity) -> Unit) {
     val pct = if (entry.durationMs > 0L) (entry.positionMs.toFloat() / entry.durationMs).coerceIn(0f, 1f) else 0f
-    val remaining = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -679,14 +672,21 @@ private fun RecentHeroCard(entry: PlaybackHistoryEntity, onResume: (PlaybackHist
     ) {
         ContainerSizedThumbnail(entry.contentUri, entry.displayName, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color(0xE6000000))))
+        Surface(
+            color = Color(0x99000000),
+            shape = CircleShape,
+            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+        ) {
+            Text("Recent", style = MaterialTheme.typography.labelLarge, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
+        }
         Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp)) {
-            Text("Recent", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))
-            Text(entry.displayName, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                if (entry.completed) "Finished" else "${Formatters.formatDuration(remaining)} left",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.75f),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(entry.displayName, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Resume", tint = Color.White, modifier = Modifier.size(28.dp))
+                }
+            }
             Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { if (entry.completed) 1f else pct },
@@ -694,6 +694,12 @@ private fun RecentHeroCard(entry: PlaybackHistoryEntity, onResume: (PlaybackHist
                 trackColor = Color.White.copy(alpha = 0.3f),
                 gapSize = 0.dp,
                 drawStopIndicator = {},
+            )
+            Text(
+                if (entry.completed) "Finished" else "${Formatters.formatDuration(entry.positionMs)} / ${Formatters.formatDuration(entry.durationMs)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
@@ -1333,16 +1339,17 @@ fun PlaylistsTabContent(
     favoritesCount: Int,
     onCreatePlaylist: (String) -> Unit,
     onOpenPlaylist: (PlaylistEntity) -> Unit,
-    onDeletePlaylist: (Long) -> Unit,
     onOpenFavorites: () -> Unit,
+    covers: Map<Long, List<String>>,
+    favoriteCovers: List<String>,
+    showCreate: Boolean,
+    onShowCreateChange: (Boolean) -> Unit,
 ) {
-    var showCreate by remember { mutableStateOf(false) }
     var nameInput by remember { mutableStateOf("") }
-    var pendingDelete by remember { mutableStateOf<PlaylistEntity?>(null) }
 
     if (showCreate) {
         HdAlertDialog(
-            onDismissRequest = { showCreate = false },
+            onDismissRequest = { onShowCreateChange(false) },
             title = { Text("New playlist") },
             text = {
                 OutlinedTextField(
@@ -1357,59 +1364,39 @@ fun PlaylistsTabContent(
                 Button(onClick = {
                     onCreatePlaylist(nameInput)
                     nameInput = ""
-                    showCreate = false
+                    onShowCreateChange(false)
                 }) { Text("Create") }
             },
-            dismissButton = { TextButton(onClick = { showCreate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { onShowCreateChange(false) }) { Text("Cancel") } },
         )
     }
 
-    pendingDelete?.let { pl ->
-        HdAlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete '${pl.name}'?") },
-            text = { Text("Playlist entries will be removed. Original video files stay untouched.") },
-            confirmButton = {
-                Button(onClick = { onDeletePlaylist(pl.id); pendingDelete = null }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
-        )
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            item {
-                PlaylistCardRow(
-                    icon = Icons.Rounded.Favorite,
-                    tint = MaterialTheme.colorScheme.error,
-                    title = "Favorites",
-                    subtitle = "$favoritesCount ${if (favoritesCount == 1) "video" else "videos"}",
-                    onClick = onOpenFavorites,
-                )
-            }
-            items(playlists, key = { it.id }) { pl ->
-                PlaylistCardRow(
-                    icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                    tint = MaterialTheme.colorScheme.primary,
-                    title = pl.name,
-                    subtitle = "Playlist",
-                    onClick = { onOpenPlaylist(pl) },
-                    modifier = Modifier.animateItem(),
-                    onDelete = { pendingDelete = pl },
-                )
-            }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item {
+            PlaylistCardRow(
+                icon = Icons.Rounded.Favorite,
+                tint = MaterialTheme.colorScheme.error,
+                title = "Favorites",
+                subtitle = "$favoritesCount ${if (favoritesCount == 1) "video" else "videos"}",
+                covers = favoriteCovers,
+                onClick = onOpenFavorites,
+            )
         }
-        FloatingActionButton(
-            onClick = { showCreate = true },
-            shape = RoundedCornerShape(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(HdSpacing.md).pressScale(0.92f),
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = "Create playlist")
+        items(playlists, key = { it.id }) { pl ->
+            val uris = covers[pl.id].orEmpty()
+            PlaylistCardRow(
+                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                tint = MaterialTheme.colorScheme.primary,
+                title = pl.name,
+                subtitle = "${uris.size} ${if (uris.size == 1) "video" else "videos"}",
+                covers = uris,
+                onClick = { onOpenPlaylist(pl) },
+                modifier = Modifier.animateItem(),
+            )
         }
     }
 }
@@ -1422,7 +1409,7 @@ private fun PlaylistCardRow(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onDelete: (() -> Unit)? = null,
+    covers: List<String> = emptyList(),
 ) {
     Row(
         modifier = modifier
@@ -1436,20 +1423,28 @@ private fun PlaylistCardRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.18f)),
+            modifier = Modifier.size(76.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp))
+            if (covers.isEmpty()) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp))
+            } else {
+                // 2x2 collage; repeats covers when there are fewer than four.
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(2) { row ->
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            repeat(2) { col ->
+                                ContainerSizedThumbnail(covers[(row * 2 + col) % covers.size], null, Modifier.weight(1f).fillMaxSize())
+                            }
+                        }
+                    }
+                }
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (onDelete != null) {
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Rounded.Delete, contentDescription = "Delete playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            }
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
     }
@@ -1467,7 +1462,14 @@ fun PlaylistDetailScreen(
     onDeletePlaylist: () -> Unit,
     onRemoveEntry: (String) -> Unit,
     onMoveEntry: (Int, Int) -> Unit = { _, _ -> },
+    videoInfo: Map<String, VideoItem> = emptyMap(),
+    isAudio: Boolean = false,
 ) {
+    var navMenu by remember { mutableStateOf(false) }
+    var rowMenu by remember { mutableStateOf<String?>(null) }
+    var dragFrom by remember { mutableStateOf(-1) }
+    var dragDy by remember { mutableStateOf(0f) }
+    var rowPx by remember { mutableStateOf(0) }
     var showRename by remember { mutableStateOf(false) }
     var renameText by remember(title) { mutableStateOf(title) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -1512,11 +1514,22 @@ fun PlaylistDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { renameText = title; showRename = true }) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Rename playlist")
-                    }
-                    IconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Delete playlist")
+                    Box {
+                        IconButton(onClick = { navMenu = true }) {
+                            Icon(Icons.Rounded.MoreHoriz, contentDescription = "Playlist options")
+                        }
+                        HdDropdownMenu(expanded = navMenu, onDismissRequest = { navMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Rename") },
+                                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                                onClick = { navMenu = false; renameText = title; showRename = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete playlist") },
+                                leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                                onClick = { navMenu = false; showDeleteConfirm = true },
+                            )
+                        }
                     }
                 },
             )
@@ -1531,10 +1544,10 @@ fun PlaylistDetailScreen(
             )
             return@Scaffold
         }
+        val totalMin = entries.sumOf { videoInfo[it.contentUri]?.durationMs ?: 0L } / 60_000L
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).rubberBand(),
             contentPadding = PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item {
                 Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
@@ -1545,11 +1558,14 @@ fun PlaylistDetailScreen(
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        "${entries.size} ${if (entries.size == 1) "video" else "videos"}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    val noun = if (isAudio) "track" else "video"
+                    val count = "${entries.size} $noun${if (entries.size == 1) "" else "s"}"
+                    val length = when {
+                        totalMin >= 60 -> " • ${totalMin / 60} h ${totalMin % 60} min"
+                        totalMin > 0 -> " • $totalMin min"
+                        else -> ""
+                    }
+                    Text(count + length, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     Button(
                         onClick = { onPlayEntry(entries.first()) },
@@ -1559,35 +1575,112 @@ fun PlaylistDetailScreen(
                         Spacer(Modifier.width(6.dp))
                         Text("Play all")
                     }
+                    Spacer(Modifier.height(8.dp))
                 }
             }
             itemsIndexed(entries, key = { _, e -> e.contentUri }) { idx, entry ->
+                val info = videoInfo[entry.contentUri]
                 Row(
-                    modifier = Modifier.fillMaxWidth().animateItem().pressScale(0.97f).clip(RoundedCornerShape(12.dp)).clickable { onPlayEntry(entry) }.padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .zIndex(if (dragFrom == idx) 1f else 0f)
+                        .graphicsLayer { translationY = if (dragFrom == idx) dragDy else 0f }
+                        .onSizeChanged { rowPx = it.height }
+                        .clip(groupedShape(idx, entries.size))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable { onPlayEntry(entry) }
+                        .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        modifier = Modifier.width(72.dp).height(42.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.width(104.dp).height(60.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     ) {
                         ContainerSizedThumbnail(entry.contentUri, null, Modifier.fillMaxSize())
+                        if (info != null && info.durationMs > 0L) {
+                            Text(
+                                Formatters.formatDuration(info.durationMs),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xB3000000)).padding(horizontal = 4.dp),
+                            )
+                        }
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text(entry.displayName, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    IconButton(onClick = { onMoveEntry(idx, idx - 1) }, enabled = idx > 0, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(entry.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (info != null) {
+                            val res = when {
+                                minOf(info.width, info.height) >= 2160 -> "4K • "
+                                info.width > 0 -> "${minOf(info.width, info.height)}p • "
+                                else -> ""
+                            }
+                            Text(res + Formatters.formatSize(info.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
-                    IconButton(onClick = { onMoveEntry(idx, idx + 1) }, enabled = idx < entries.lastIndex, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                    Box {
+                        IconButton(onClick = { rowMenu = entry.contentUri }, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Rounded.MoreHoriz, contentDescription = "Options", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        }
+                        HdDropdownMenu(expanded = rowMenu == entry.contentUri, onDismissRequest = { rowMenu = null }) {
+                            if (idx > 0) DropdownMenuItem(
+                                text = { Text("Move up") },
+                                leadingIcon = { Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null) },
+                                onClick = { rowMenu = null; onMoveEntry(idx, idx - 1) },
+                            )
+                            if (idx < entries.lastIndex) DropdownMenuItem(
+                                text = { Text("Move down") },
+                                leadingIcon = { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null) },
+                                onClick = { rowMenu = null; onMoveEntry(idx, idx + 1) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Remove from playlist") },
+                                leadingIcon = { Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = null) },
+                                onClick = { rowMenu = null; onRemoveEntry(entry.contentUri) },
+                            )
+                        }
                     }
-                    IconButton(onClick = { onRemoveEntry(entry.contentUri) }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Remove from playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                    }
+                    Icon(
+                        Icons.Rounded.DragHandle,
+                        contentDescription = "Drag to reorder",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .pointerInput(entries, idx) {
+                                detectDragGestures(
+                                    onDragStart = { dragFrom = idx; dragDy = 0f },
+                                    onDragEnd = {
+                                        if (rowPx > 0) {
+                                            val to = (idx + (dragDy / rowPx).roundToInt()).coerceIn(0, entries.lastIndex)
+                                            onMoveEntry(idx, to)
+                                        }
+                                        dragFrom = -1
+                                        dragDy = 0f
+                                    },
+                                    onDragCancel = { dragFrom = -1; dragDy = 0f },
+                                ) { change, amount ->
+                                    change.consume()
+                                    dragDy += amount.y
+                                }
+                            }
+                            .padding(8.dp),
+                    )
+                }
+                if (idx < entries.lastIndex) {
+                    HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
                 }
             }
         }
     }
 }
+
+/** Corners for one row of an iOS-style grouped card. */
+private fun groupedShape(index: Int, count: Int) = RoundedCornerShape(
+    topStart = if (index == 0) 18.dp else 0.dp,
+    topEnd = if (index == 0) 18.dp else 0.dp,
+    bottomStart = if (index == count - 1) 18.dp else 0.dp,
+    bottomEnd = if (index == count - 1) 18.dp else 0.dp,
+)
 
 @Composable
 fun HistoryTabContent(
@@ -1595,18 +1688,18 @@ fun HistoryTabContent(
     onResume: (PlaybackHistoryEntity) -> Unit,
     onRemove: (String) -> Unit,
     onClearAll: () -> Unit,
+    confirmClear: Boolean,
+    onConfirmClearChange: (Boolean) -> Unit,
 ) {
-    var confirmClear by remember { mutableStateOf(false) }
-
     if (confirmClear) {
         HdAlertDialog(
-            onDismissRequest = { confirmClear = false },
+            onDismissRequest = { onConfirmClearChange(false) },
             title = { Text("Clear history?") },
             text = { Text("Saved resume positions will be cleared. Video files are untouched.") },
             confirmButton = {
-                Button(onClick = { confirmClear = false; onClearAll() }) { Text("Clear") }
+                Button(onClick = { onConfirmClearChange(false); onClearAll() }) { Text("Clear") }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { onConfirmClearChange(false) }) { Text("Cancel") } },
         )
     }
 
@@ -1632,11 +1725,10 @@ fun HistoryTabContent(
 
     LazyColumn(
         contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = HdSpacing.xs)),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1654,16 +1746,15 @@ fun HistoryTabContent(
                         label = { Text(lbl, style = MaterialTheme.typography.labelMedium) },
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { confirmClear = true }) { Text("Clear") }
             }
         }
         groups.forEach { (label, entries) ->
             item(key = "day_$label", contentType = "day") {
-                Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+                Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 14.dp, bottom = 8.dp))
             }
-            items(entries, key = { it.contentUri }, contentType = { "history_row" }) { entry ->
-                HistoryCard(entry = entry, onResume = onResume, onRemove = onRemove, modifier = Modifier.animateItem())
+            itemsIndexed(entries, key = { _, e -> e.contentUri }, contentType = { _, _ -> "history_row" }) { idx, entry ->
+                HistoryCard(entry = entry, shape = groupedShape(idx, entries.size), onResume = onResume, onRemove = onRemove, modifier = Modifier.animateItem())
+                if (idx < entries.lastIndex) HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
             }
         }
     }
@@ -1682,58 +1773,58 @@ private fun historyDayLabel(ms: Long): String {
 }
 
 
-/** History card: wide thumbnail with time remaining and progress, then title and watched percentage. */
+/** One row of a day's grouped history card. */
 @Composable
 private fun HistoryCard(
     entry: PlaybackHistoryEntity,
+    shape: RoundedCornerShape,
     onResume: (PlaybackHistoryEntity) -> Unit,
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val pct = if (entry.durationMs > 0L) (entry.positionMs.toFloat() / entry.durationMs).coerceIn(0f, 1f) else 0f
-    val remaining = (entry.durationMs - entry.positionMs).coerceAtLeast(0L)
     val shownPct = if (entry.completed) 1f else pct
-    Column(
+    var menu by remember { mutableStateOf(false) }
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .springClickable(0.98f) { onResume(entry) }
-            .padding(10.dp),
+            .clickable { onResume(entry) }
+            .padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(2.4f).clip(RoundedCornerShape(16.dp))) {
+        Box(modifier = Modifier.width(104.dp).height(60.dp).clip(RoundedCornerShape(10.dp))) {
             ContainerSizedThumbnail(entry.contentUri, entry.displayName, Modifier.fillMaxSize())
-            Surface(
-                color = Color(0xB3000000),
-                shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
-            ) {
-                Text(
-                    if (entry.completed) "Finished" else "${Formatters.formatDuration(remaining)} remaining",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
+            LinearProgressIndicator(
+                progress = { shownPct },
+                modifier = Modifier.fillMaxWidth().height(3.dp).align(Alignment.BottomCenter),
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
         }
-        Spacer(Modifier.height(6.dp))
-        LinearProgressIndicator(
-            progress = { shownPct },
-            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-            gapSize = 0.dp,
-            drawStopIndicator = {},
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(entry.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "${Formatters.formatDuration(entry.durationMs)} • ${(shownPct * 100).toInt()}% watched",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(entry.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${Formatters.formatDuration(entry.durationMs)} • ${(shownPct * 100).toInt()}% watched",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = "Resume", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        }
+        Box {
+            IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Rounded.MoreHoriz, contentDescription = "Options", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
-            IconButton(onClick = { onRemove(entry.contentUri) }) {
-                Icon(Icons.Rounded.Close, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            HdDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Remove from history") },
+                    leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
+                    onClick = { menu = false; onRemove(entry.contentUri) },
+                )
             }
         }
     }
