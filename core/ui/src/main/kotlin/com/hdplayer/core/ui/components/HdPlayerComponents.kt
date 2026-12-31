@@ -1,5 +1,6 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -195,6 +196,8 @@ fun PlaybackMiniBar(
     onTogglePlay: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    artwork: (@Composable () -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier
@@ -224,6 +227,7 @@ fun PlaybackMiniBar(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(width = 16.dp, height = 14.dp),
                     )
+                    artwork?.invoke()
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -245,6 +249,9 @@ fun PlaybackMiniBar(
                         tint = MaterialTheme.colorScheme.onSurface,
                         size = 24.dp,
                     )
+                }
+                if (onNext != null) {
+                    IconButton(onClick = onNext) { Icon(Icons.Rounded.SkipNext, contentDescription = "Next") }
                 }
                 IconButton(onClick = onStop) {
                     Icon(

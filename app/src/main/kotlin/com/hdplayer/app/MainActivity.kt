@@ -557,8 +557,9 @@ private fun HdPlayerNavRoot(
                 vm.notifyUser("Could not start the music player. Try again.")
                 return
             }
+            val artByUri = audioTracks.associate { it.contentUri to Uri.parse(it.albumArtUri) }
             val mediaItems = entries.map { e ->
-                MediaItem.Builder().setUri(Uri.parse(e.uri)).setMediaMetadata(MediaMetadata.Builder().setTitle(e.title).setArtist(e.artist).build()).build()
+                MediaItem.Builder().setUri(Uri.parse(e.uri)).setMediaMetadata(MediaMetadata.Builder().setTitle(e.title).setArtist(e.artist).setArtworkUri(artByUri[e.uri]).build()).build()
             }
             p.setMediaItems(mediaItems, startIndex, 0L)
             p.prepare()
@@ -1369,7 +1370,18 @@ private fun MiniBarHost(
         enter = slideInVertically(HdMotion.navTween(reduceMotion, HdMotion.ExitMs)) { it } + fadeIn(HdMotion.fadeTween(reduceMotion, HdMotion.ShortMs)),
         exit = slideOutVertically(HdMotion.navTween(reduceMotion, HdMotion.ShortMs)) { it } + fadeOut(HdMotion.fadeTween(reduceMotion, HdMotion.QuickMs)),
     ) {
+        val art = PlaybackService.activePlayer?.currentMediaItem?.mediaMetadata?.artworkUri
         PlaybackMiniBar(
+            artwork = if (isAudio && art != null) {
+                { AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            } else {
+                null
+            },
+            onNext = if (isAudio) {
+                { PlaybackService.activePlayer?.seekToNextMediaItem() }
+            } else {
+                null
+            },
             title = title.orEmpty(),
             isPlaying = playing,
             progress = progress,
