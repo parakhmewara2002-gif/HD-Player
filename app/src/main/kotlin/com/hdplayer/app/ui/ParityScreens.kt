@@ -492,6 +492,11 @@ fun AudioPlayerScreen(
                 durMs = p.duration.coerceAtLeast(0L)
                 repeatMode = p.repeatMode
                 shuffle = p.shuffleModeEnabled
+                // Follow auto-advance and notification next/previous.
+                val index = p.currentMediaItemIndex
+                if (p.mediaItemCount == PlaybackQueue.items.size && index != PlaybackQueue.currentIndex) {
+                    PlaybackQueue.moveTo(index)
+                }
             }
             current = PlaybackQueue.current()
             delay(350L)

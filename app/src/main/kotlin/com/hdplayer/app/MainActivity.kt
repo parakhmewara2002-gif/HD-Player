@@ -1,5 +1,8 @@
 package com.hdplayer.app
 
+import androidx.media3.session.SessionToken
+import androidx.media3.session.MediaController
+import androidx.core.content.ContextCompat
 import androidx.activity.SystemBarStyle
 import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.foundation.clickable
@@ -540,23 +543,40 @@ private fun HdPlayerNavRoot(
         }
     }
 
+    // Music binds its own controller so it never has to go through the video player.
+    var audioController by remember { mutableStateOf<MediaController?>(null) }
+    DisposableEffect(Unit) { onDispose { audioController?.release() } }
+
     fun playAudioQueue(entries: List<QueueEntry>, startIndex: Int) {
+        if (entries.getOrNull(startIndex) == null) return
         PlaybackQueue.setQueue(entries, startIndex)
-        val p = PlaybackService.activePlayer
-        if (p != null) {
+
+        fun start() {
+            val p = PlaybackService.activePlayer
+            if (p == null) {
+                vm.notifyUser("Could not start the music player. Try again.")
+                return
+            }
             val mediaItems = entries.map { e ->
                 MediaItem.Builder().setUri(Uri.parse(e.uri)).setMediaMetadata(MediaMetadata.Builder().setTitle(e.title).setArtist(e.artist).build()).build()
             }
             p.setMediaItems(mediaItems, startIndex, 0L)
             p.prepare()
             p.play()
-        } else {
-            val target = entries.getOrNull(startIndex) ?: return
-            context.startService(Intent(context, PlaybackService::class.java))
-            launchSingleVideo(target.uri, target.title)
+            nav.navigate("audio_player") { launchSingleTop = true }
+        }
+
+        if (audioController != null && PlaybackService.activePlayer != null) {
+            start()
             return
         }
-        nav.navigate("audio_player")
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener({
+            audioController?.release()
+            audioController = runCatching { future.get() }.getOrNull()
+            start()
+        }, ContextCompat.getMainExecutor(context))
     }
 
     if (showBatchPlaylistPicker) {
