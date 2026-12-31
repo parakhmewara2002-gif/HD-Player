@@ -1,5 +1,10 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.AspectRatio
@@ -942,16 +947,14 @@ fun SettingsScreen(
         )
     }
 
-    val titleBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var graphicsMenu by remember { mutableStateOf(false) }
     Scaffold(
-        modifier = Modifier.nestedScroll(titleBehavior.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+            HdNavBar(
+                title = { Text("Settings") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back") }
                 },
-                scrollBehavior = titleBehavior,
             )
         }
     ) { padding ->
@@ -959,54 +962,119 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .rubberBand()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = HdSpacing.md, vertical = HdSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
         ) {
-            // HD Player Brand Identity Studio Card
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = "HD Player", modifier = Modifier.size(44.dp))
-                    Spacer(Modifier.width(12.dp))
+            SettingsGroup {
+                Row(
+                    modifier = Modifier.fillMaxWidth().pressScale(0.98f).clickable(onClick = onOpenAbout).padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(painter = painterResource(R.drawable.ic_brand_hero), contentDescription = null, modifier = Modifier.size(58.dp))
+                    Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("HD Player Studio", style = MaterialTheme.typography.titleMedium)
-                        Text("Cinema Blade edition · 100% Ad-Free & Private", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("HD Player", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Local Media Player", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                }
+            }
+            SectionHeader("Theme")
+            SettingsGroup {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    AppearanceMode.entries.forEach { mode ->
+                        ThemePreviewCard(
+                            mode = mode,
+                            selected = AppearanceMode.from(prefs.themeMode) == mode,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onThemeChanged(mode.name) },
+                        )
                     }
                 }
             }
-            SectionHeader("Appearance")
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppearanceMode.entries.forEach { mode ->
-                    ThemePreviewCard(
-                        mode = mode,
-                        selected = AppearanceMode.from(prefs.themeMode) == mode,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onThemeChanged(mode.name) },
-                    )
+            val graphics = GraphicsSetting.from(prefs.graphicsMode)
+            SettingsGroup {
+                Box {
+                    SettingsNavRow("Graphics quality", "", Icons.Rounded.DesktopWindows, tint = Color(0xFF5856D6), value = graphics.label) {
+                        graphicsMenu = true
+                    }
+                    DropdownMenu(expanded = graphicsMenu, onDismissRequest = { graphicsMenu = false }) {
+                        GraphicsSetting.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(if (option == graphics) "● ${option.label}" else option.label) },
+                                onClick = { graphicsMenu = false; onGraphicsChanged(option.name) },
+                            )
+                        }
+                    }
                 }
             }
-            SectionHeader("Graphics quality")
-            val graphics = GraphicsSetting.from(prefs.graphicsMode)
-            HdSegmentedControl(
-                options = GraphicsSetting.entries.map { it.label },
-                selectedIndex = graphics.ordinal,
-                onSelect = { onGraphicsChanged(GraphicsSetting.entries[it].name) },
-            )
-            val now = if (graphics == GraphicsSetting.AUTO) {
-                " Now: " + AdaptiveGraphicsEngine.autoQuality.name.lowercase() + "."
-            } else {
-                ""
-            }
             Text(
-                graphics.description + now,
+                graphics.description + if (graphics == GraphicsSetting.AUTO) " Now: " + AdaptiveGraphicsEngine.autoQuality.name.lowercase() + "." else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 14.dp),
             )
-
+            SettingsGroup {
+                SettingsNavRow("Playback", "", Icons.Rounded.PlayArrow, tint = Color(0xFF007AFF), onClick = onOpenPlaybackSettings)
+                SettingsDivider()
+                SettingsNavRow("Subtitles", "", Icons.Rounded.ClosedCaption, tint = Color(0xFFAF52DE), onClick = onOpenSubtitleSettings)
+                SettingsDivider()
+                SettingsNavRow("Equalizer", "", Icons.Rounded.Equalizer, tint = Color(0xFF34C759), onClick = onOpenEqualizer)
+                SettingsDivider()
+                SettingsNavRow("Hidden folders", "", Icons.Rounded.Folder, tint = Color(0xFFFF9500), value = "${prefs.excludedFolders.size}") {
+                    showHiddenDialog = true
+                }
+                SettingsDivider()
+                SettingsNavRow("App language", "", Icons.Rounded.Language, tint = Color(0xFF007AFF)) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        showLanguageDialog = true
+                    } else {
+                        runCatching { settingsCtx.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS)) }
+                    }
+                }
+                SettingsDivider()
+                SettingsNavRow("About", "", Icons.Rounded.Info, tint = Color(0xFF8E8E93), value = "v${BuildConfig.VERSION_NAME}", onClick = onOpenAbout)
+            }
+            SectionHeader("Library & privacy")
+            SettingsGroup {
+                SettingsToggleRow(
+                    "Deep scan .nomedia (SAF)",
+                    "Include folders containing .nomedia inside user-added SAF trees",
+                    prefs.showHiddenNomedia,
+                    onChange = onShowNomediaChanged,
+                )
+                SettingsDivider()
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text("Hide short videos", style = MaterialTheme.typography.bodyLarge)
+                    Text("Filter out short clips from library scan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Off" to 0L, "> 5s" to 5_000L, "> 15s" to 15_000L, "> 30s" to 30_000L, "> 60s" to 60_000L).forEach { (lbl, ms) ->
+                            FilterChip(
+                                selected = prefs.minVideoDurationMs == ms,
+                                onClick = { onMinDurationChanged(ms) },
+                                border = null,
+                                shape = RoundedCornerShape(999.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                label = { Text(lbl, style = MaterialTheme.typography.labelMedium) },
+                            )
+                        }
+                    }
+                }
+                SettingsDivider()
+                SettingsNavRow("Private Vault", "", Icons.Rounded.Lock, tint = Color(0xFF30B0C7), onClick = onOpenVault)
+                SettingsDivider()
+                SettingsNavRow("Trash", "", Icons.Rounded.Delete, tint = Color(0xFFFF3B30), onClick = onOpenTrash)
+                if (updaterAvailable) {
+                    SettingsDivider()
+                    SettingsNavRow("App Updates", "", Icons.Rounded.SystemUpdate, tint = Color(0xFF34C759), onClick = onOpenUpdates)
+                }
+            }
             SectionHeader("Background image")
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -1084,79 +1152,10 @@ fun SettingsScreen(
                 }
             }
 
-            SectionHeader("Player")
-            SettingsGroup {
-                SettingsNavRow("Playback", "Resume mode, quick bar, speed & gestures", Icons.Rounded.PlayCircle, onClick = onOpenPlaybackSettings)
-                SettingsDivider()
-                SettingsNavRow("Subtitles", "Text size, color, margin & encoding", Icons.Rounded.ClosedCaption, onClick = onOpenSubtitleSettings)
-                SettingsDivider()
-                SettingsNavRow("Equalizer", "Presets, frequency bands, bass & loudness", Icons.Rounded.Equalizer, onClick = onOpenEqualizer)
-            }
-
-            SectionHeader("Library, privacy & storage")
-            SettingsGroup {
-                SettingsToggleRow(
-                    "Deep scan .nomedia (SAF)",
-                    "Include folders containing .nomedia inside user-added SAF trees",
-                    prefs.showHiddenNomedia,
-                    onChange = onShowNomediaChanged,
-                )
-                SettingsDivider()
-                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    Text("Hide short videos", style = MaterialTheme.typography.bodyLarge)
-                    Text("Filter out short clips from library scan", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Off" to 0L, "> 5s" to 5_000L, "> 15s" to 15_000L, "> 30s" to 30_000L, "> 60s" to 60_000L).forEach { (lbl, ms) ->
-                            FilterChip(
-                                selected = prefs.minVideoDurationMs == ms,
-                                onClick = { onMinDurationChanged(ms) },
-                                border = null,
-                                shape = RoundedCornerShape(999.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ),
-                                label = { Text(lbl, style = MaterialTheme.typography.labelMedium) },
-                            )
-                        }
-                    }
-                }
-                SettingsDivider()
-                SettingsNavRow("Hidden folders", "${prefs.excludedFolders.size} excluded from scan list", Icons.Rounded.Visibility) {
-                    showHiddenDialog = true
-                }
-                SettingsDivider()
-                SettingsNavRow("Private Vault", "AES-256-GCM encrypted videos", Icons.Rounded.Lock, onClick = onOpenVault)
-                SettingsDivider()
-                SettingsNavRow("Trash", "Restore or permanently delete videos", Icons.Rounded.Delete, onClick = onOpenTrash)
-            }
-
-            SectionHeader("App")
-            SettingsGroup {
-                SettingsNavRow(
-                    "App language",
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) "Per-app language (Android 13+)" else "Open system language settings",
-                    Icons.Rounded.Language,
-                ) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        showLanguageDialog = true
-                    } else {
-                        runCatching { settingsCtx.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS)) }
-                    }
-                }
-                SettingsDivider()
-                if (updaterAvailable) {
-                    SettingsNavRow("App Updates", "Stable & Beta GitHub Releases", Icons.Rounded.SystemUpdate, onClick = onOpenUpdates)
-                    SettingsDivider()
-                }
-                SettingsNavRow("About HD Player", "v${BuildConfig.VERSION_NAME} · Privacy & codec notes", Icons.Rounded.Info, onClick = onOpenAbout)
-            }
             Spacer(Modifier.height(HdSpacing.sm))
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PlaybackSettingsScreen(
@@ -1384,6 +1383,8 @@ fun SubtitleSettingsScreen(
     var fgColor by remember(prefs.subFgColor) { mutableStateOf(prefs.subFgColor) }
     var bottomMarginDp by remember(prefs.subBottomMarginDp) { mutableIntStateOf(prefs.subBottomMarginDp) }
 
+    var encodingMenu by remember { mutableStateOf(false) }
+
     val colorChoices = listOf(
         "White" to 0xFFFFFFFFL,
         "Yellow" to 0xFFFFEB3BL,
@@ -1409,9 +1410,9 @@ fun SubtitleSettingsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(136.dp)
+                    .height(190.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF0A0D12)),
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF5B7DB1), Color(0xFF16324F)))),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Text(
@@ -1452,23 +1453,6 @@ fun SubtitleSettingsScreen(
                 }
             }
 
-            SectionHeader("Text color")
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                colorChoices.forEach { (label, hex) ->
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .border(2.5.dp, if (fgColor == hex) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
-                            .clickable(onClickLabel = label) { fgColor = hex }
-                            .padding(7.dp)
-                            .clip(CircleShape)
-                            .background(Color(hex))
-                            .border(0.5.dp, Color.Gray, CircleShape),
-                    )
-                }
-            }
-
             SettingsGroup {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1476,6 +1460,22 @@ fun SubtitleSettingsScreen(
                         Text("${fontSizeSp.toInt()} sp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     Slider(value = fontSizeSp, onValueChange = { fontSizeSp = it }, valueRange = 12f..34f)
+                    Text("Text color", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 6.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        colorChoices.forEach { (label, hex) ->
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .border(2.5.dp, if (fgColor == hex) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+                                    .clickable(onClickLabel = label) { fgColor = hex }
+                                    .padding(7.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(hex))
+                                    .border(0.5.dp, Color.Gray, CircleShape),
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Background opacity", style = MaterialTheme.typography.titleSmall)
@@ -1491,28 +1491,25 @@ fun SubtitleSettingsScreen(
                 }
             }
 
-            SectionHeader("Character encoding")
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("AUTO", "UTF-8", "UTF-16", "windows-1252", "ISO-8859-1").forEach { enc ->
-                    FilterChip(
-                        selected = encoding == enc,
-                        onClick = { encoding = enc },
-                        border = null,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        ),
-                        label = { Text(enc) },
-                    )
+            SettingsGroup {
+                Box {
+                    SettingsNavRow("Encoding", "", Icons.Rounded.TextFields, tint = Color(0xFF8E8E93), value = encoding) { encodingMenu = true }
+                    DropdownMenu(expanded = encodingMenu, onDismissRequest = { encodingMenu = false }) {
+                        listOf("AUTO", "UTF-8", "UTF-16", "windows-1252", "ISO-8859-1").forEach { enc ->
+                            DropdownMenuItem(
+                                text = { Text(if (enc == encoding) "● $enc" else enc) },
+                                onClick = { encoding = enc; encodingMenu = false },
+                            )
+                        }
+                    }
                 }
             }
 
             Button(
                 onClick = { onSave(fontSizeSp, bgAlpha, encoding, fgColor, bottomMarginDp); onBack() },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-            ) { Text("Save subtitle defaults") }
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                shape = RoundedCornerShape(18.dp),
+            ) { Text("Save defaults") }
         }
     }
 }
@@ -1686,6 +1683,16 @@ private fun ThemePreviewCard(mode: AppearanceMode, selected: Boolean, modifier: 
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(vertical = 6.dp),
         )
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                .border(1.5.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(16.dp))
+        }
     }
 }
 
@@ -1693,7 +1700,7 @@ private fun ThemePreviewCard(mode: AppearanceMode, selected: Boolean, modifier: 
 private fun SettingsGroup(content: @Composable () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 2.dp)) {
@@ -1704,7 +1711,7 @@ private fun SettingsGroup(content: @Composable () -> Unit) {
 
 @Composable
 private fun SettingsDivider() {
-    HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
+    HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider, modifier = Modifier.padding(start = 44.dp))
 }
 
 @Composable
@@ -1715,12 +1722,7 @@ private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Box(
-                modifier = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-            }
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 2.dp).size(26.dp))
             Spacer(Modifier.width(14.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -1738,13 +1740,15 @@ private fun SettingsNavRow(
     subtitle: String,
     icon: ImageVector,
     isDestructive: Boolean = false,
+    tint: Color? = null,
+    value: String = "",
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().pressScale(0.97f).clickable(onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tile = when {
+        val tile = tint ?: when {
             isDestructive -> Color(0xFFFF3B30)
             else -> listOf(
                 Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500),
@@ -1760,7 +1764,10 @@ private fun SettingsNavRow(
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (value.isNotEmpty()) {
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
     }
