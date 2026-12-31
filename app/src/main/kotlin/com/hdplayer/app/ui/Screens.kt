@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.IosIconTile
 import com.hdplayer.core.ui.components.frostedBackdrop
 import com.hdplayer.core.ui.components.glassMenuColor
 import com.hdplayer.core.ui.components.rememberCrossWindowBlurEnabled
@@ -654,15 +655,7 @@ private fun ToolShortcutTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.clip(RoundedCornerShape(18.dp)).springClickable(0.92f, onClick).padding(vertical = 2.dp),
     ) {
-        Surface(
-            color = tint.copy(alpha = 0.16f),
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.size(56.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
-            }
-        }
+        IosIconTile(icon, tint, size = 56.dp, contentDescription = label)
         Spacer(Modifier.height(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
     }
@@ -684,8 +677,8 @@ private fun QuickActionCapsule(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
+            IosIconTile(icon, iconTint, size = 24.dp)
+            Spacer(Modifier.width(8.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
     }
