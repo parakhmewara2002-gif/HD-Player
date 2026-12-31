@@ -524,15 +524,7 @@ fun ColorfulActionTile(
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 4.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(15.dp))
-                .background(badgeColor.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = label, tint = badgeColor, modifier = Modifier.size(22.dp))
-        }
+        IosIconTile(icon, badgeColor, size = 50.dp, contentDescription = label)
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,

@@ -1,5 +1,6 @@
 package com.hdplayer.app
 
+import androidx.activity.SystemBarStyle
 import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -83,7 +84,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -245,6 +246,12 @@ class MainActivity : FragmentActivity() {
                 onDispose { stop?.invoke() }
             }
             val hostView = LocalView.current
+            DisposableEffect(effectiveDark) {
+                val clear = android.graphics.Color.TRANSPARENT
+                val style = if (effectiveDark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose { }
+            }
             SideEffect {
                 val controller = WindowInsetsControllerCompat(window, hostView)
                 controller.isAppearanceLightStatusBars = !effectiveDark
@@ -600,7 +607,7 @@ private fun HdPlayerNavRoot(
     var activeFolderBucket by remember { mutableStateOf<Pair<String, String>?>(null) }
     val scaffoldContainer = if (hasCustomBg) Color.Transparent else MaterialTheme.colorScheme.background
     val topBarColors = TopAppBarDefaults.topAppBarColors(
-        containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surface,
+        containerColor = if (hasCustomBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.background,
     )
 
     LaunchedEffect(prefs.onboardingCompleted) {
@@ -721,7 +728,7 @@ private fun HdPlayerNavRoot(
                                     IconButton(onClick = openCast) { Icon(Icons.Rounded.Cast, contentDescription = "Cast") }
                                     IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Rounded.Search, contentDescription = "Search") }
                                     Box {
-                                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Menu") }
+                                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "Menu") }
                                         HdDropdownMenu(
                                             expanded = menuOpen,
                                             onDismissRequest = { menuOpen = false },
@@ -793,7 +800,6 @@ private fun HdPlayerNavRoot(
                                     }
                                 },
                             )
-                            HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant)
                             if (overflowOpen) {
                                 HdBottomSheet(
                                     onDismissRequest = { overflowOpen = false },

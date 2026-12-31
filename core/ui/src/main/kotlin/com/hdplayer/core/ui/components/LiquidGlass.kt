@@ -88,6 +88,9 @@ class GlassSourceState internal constructor(internal val layer: GraphicsLayer) {
 
     /** Fill used until the first snapshot arrives (null = tinted fallback). */
     var fallback: Color? = null
+
+    /** Painted under a snapshot: black around video, the page colour behind lists. */
+    internal var letterbox: Color = Color.Black
 }
 
 private const val DOWNSCALE = 8
@@ -173,6 +176,7 @@ fun VideoBackdropSampler(view: View?, state: GlassSourceState, active: Boolean) 
 @Composable
 fun ContentBackdropSampler(state: GlassSourceState, background: Color) {
     LaunchedEffect(state, background) {
+        state.letterbox = background
         var last: Bitmap? = null
         while (true) {
             val size = state.size
@@ -372,7 +376,7 @@ fun Modifier.liquidGlass(
             if (snapshot != null && source != null) {
                 val rel = source.backdropOffset
                 clipPath(path) {
-                    drawRect(Color.Black) // letterbox / transparent areas
+                    drawRect(source.letterbox) // letterbox / transparent areas
                     drawImage(
                         image = snapshot,
                         dstOffset = IntOffset(rel.x - origin.x.roundToInt(), rel.y - origin.y.roundToInt()),

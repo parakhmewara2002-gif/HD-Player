@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import com.hdplayer.core.ui.components.IosIconTile
 import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.ViewAgenda
@@ -91,7 +92,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
@@ -634,7 +634,7 @@ private fun FolderCard(
         }
         if (onMenu != null) {
             IconButton(onClick = onMenu, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "Folder menu", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.MoreHoriz, contentDescription = "Folder menu", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
         Icon(
@@ -711,15 +711,7 @@ private fun ToolShortcutTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.clip(RoundedCornerShape(18.dp)).springClickable(0.92f, onClick).padding(vertical = 2.dp),
     ) {
-        Surface(
-            color = tint.copy(alpha = 0.16f),
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.size(56.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
-            }
-        }
+        IosIconTile(icon, tint, size = 56.dp, contentDescription = label)
         Spacer(Modifier.height(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
     }
@@ -739,10 +731,10 @@ private fun QuickActionCapsule(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+            modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
+            IosIconTile(icon, iconTint, size = 22.dp)
+            Spacer(Modifier.width(7.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
     }
@@ -1177,7 +1169,7 @@ private fun VideoListRow(
         }
         if (!selectionMode) {
             IconButton(onClick = onMoreClick) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -1236,7 +1228,7 @@ private fun VideoFullTitleCard(
                 }
                 if (!selectionMode) {
                     IconButton(onClick = onMoreClick) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
