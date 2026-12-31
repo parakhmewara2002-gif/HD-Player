@@ -1275,20 +1275,18 @@ fun PlaybackSettingsScreen(
                 }
             }
 
-            SectionHeader("Double-tap seek interval")
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(5, 10, 15, 30).forEach { sec ->
-                    FilterChip(
-                        selected = prefs.doubleTapSeekSec == sec,
-                        onClick = { onDoubleTapSeekChanged(sec) },
-                        border = null,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        ),
-                        label = { Text("${sec}s") },
-                    )
+            SettingsGroup {
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    SettingsNavRow("Double-tap seek", "", Icons.Rounded.TouchApp, tint = Color(0xFF007AFF), value = "${prefs.doubleTapSeekSec}s") { menu = true }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        listOf(5, 10, 15, 30).forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text("${option}s") },
+                                onClick = { menu = false; onDoubleTapSeekChanged(option) },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1316,37 +1314,33 @@ fun PlaybackSettingsScreen(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
             )
 
-            SectionHeader("Long-press boost speed")
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(1.5f, 2.0f, 2.5f, 3.0f).forEach { spd ->
-                    FilterChip(
-                        selected = prefs.longPressSpeed == spd,
-                        onClick = { onLongPressSpeedChanged(spd) },
-                        border = null,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        ),
-                        label = { Text("${spd}×") },
-                    )
+            SettingsGroup {
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    SettingsNavRow("Long-press speed", "", Icons.Rounded.Speed, tint = Color(0xFF007AFF), value = "${prefs.longPressSpeed}×") { menu = true }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        listOf(1.5f, 2.0f, 2.5f, 3.0f).forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text("${option}×") },
+                                onClick = { menu = false; onLongPressSpeedChanged(option) },
+                            )
+                        }
+                    }
                 }
             }
 
-            SectionHeader("Default playback speed")
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { spd ->
-                    FilterChip(
-                        selected = prefs.defaultSpeed == spd,
-                        onClick = { onDefaultSpeedChanged(spd) },
-                        border = null,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        ),
-                        label = { Text("${spd}×") },
-                    )
+            SettingsGroup {
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    SettingsNavRow("Default speed", "", Icons.Rounded.Speed, tint = Color(0xFF007AFF), value = "${prefs.defaultSpeed}×") { menu = true }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text("${option}×") },
+                                onClick = { menu = false; onDefaultSpeedChanged(option) },
+                            )
+                        }
+                    }
                 }
             }
 

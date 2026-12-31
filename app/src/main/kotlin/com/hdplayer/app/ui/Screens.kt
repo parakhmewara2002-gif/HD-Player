@@ -1,5 +1,12 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.foundation.verticalScroll
 import com.hdplayer.core.ui.components.frostedBackdrop
 import com.hdplayer.core.ui.components.glassMenuColor
@@ -345,12 +352,17 @@ fun FoldersTabContent(
         HdBottomSheet(onDismissRequest = { sheetFolder = null }) {
             Column(modifier = Modifier.padding(horizontal = HdSpacing.md, vertical = 4.dp)) {
                 Text(f.folderName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 8.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = HdTheme.colors.subtleDivider)
-                VideoSheetRow(Icons.Rounded.PlayArrow, "Play all (${f.videoCount})") { sheetFolder = null; onPlayFolder(f) }
-                VideoSheetRow(Icons.Rounded.FolderOpen, "Open folder") { sheetFolder = null; onOpenFolder(f) }
-                VideoSheetRow(Icons.Rounded.VisibilityOff, "Remove from list (keep files)") { sheetFolder = null; onHideFolder(f) }
-                VideoSheetRow(Icons.Rounded.DeleteForever, "Delete permanently") { sheetFolder = null; deleteFolder = f }
-                VideoSheetRow(Icons.Rounded.Info, "Properties") { sheetFolder = null; propsFolder = f }
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)).padding(horizontal = 8.dp),
+                ) {
+                    VideoSheetRow(Icons.Rounded.PlayArrow, "Play all (${f.videoCount})") { sheetFolder = null; onPlayFolder(f) }
+                    VideoSheetRow(Icons.Rounded.FolderOpen, "Open folder") { sheetFolder = null; onOpenFolder(f) }
+                    VideoSheetRow(Icons.Rounded.VisibilityOff, "Remove from list (keep files)") { sheetFolder = null; onHideFolder(f) }
+                    VideoSheetRow(Icons.Rounded.DeleteForever, "Delete permanently") { sheetFolder = null; deleteFolder = f }
+                    VideoSheetRow(Icons.Rounded.Info, "Properties") { sheetFolder = null; propsFolder = f }
+                }
+                Spacer(Modifier.height(10.dp))
+                TextButton(onClick = { sheetFolder = null }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Cancel") }
                 Spacer(Modifier.height(HdSpacing.md))
             }
         }
@@ -544,96 +556,34 @@ fun FoldersTabContent(
             }
         }
 
-        // Pinned "Recent" virtual folder row matching Screenshot_20261220-181145.jpg
         item(key = "pinned_recent", contentType = "folder") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .clip(
-                        if (sortedFolders.isEmpty()) RoundedCornerShape(14.dp)
-                        else RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
-                    )
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .springClickable(0.97f, onOpenRecentFolder)
-                    .padding(start = 10.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CinemaFolderIcon(
-                    primaryColor = MaterialTheme.colorScheme.primary,
-                    isRecentClock = true,
-                    modifier = Modifier.size(48.dp),
-                )
-                Spacer(Modifier.width(12.dp))
-                Text("Recent", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (recentAddedCount > 0) "$recentAddedCount ${if (recentAddedCount == 1) "video" else "videos"} added" else "Latest clips",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            FolderCard(
+                icon = Icons.Rounded.History,
+                title = "Recent",
+                subtitle = if (recentAddedCount > 0) "$recentAddedCount ${if (recentAddedCount == 1) "video" else "videos"} added" else "Latest clips",
+                previewUri = null,
+                onClick = onOpenRecentFolder,
+            )
         }
 
-        // Compact single-line folder rows with inline muted count (SD badge for SAF/removable buckets)
         itemsIndexed(sortedFolders, key = { _, f -> f.bucketId }, contentType = { _, _ -> "folder" }) { index, folder ->
             val isNew = remember(folder.latestModifiedSec) { isRecentMedia(folder.latestModifiedSec) }
-            val isSafOrSd = folder.bucketId.startsWith("saf:")
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateItem()
-                    .iosEntrance(entrance, index + 1)
-                    .padding(horizontal = 8.dp)
-                    .clip(
-                        if (folder.bucketId == sortedFolders.last().bucketId) {
-                            RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
-                        } else {
-                            RoundedCornerShape(0.dp)
-                        },
-                    )
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .springClickable(0.97f) { onOpenFolder(folder) }
-                    .padding(start = 10.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CinemaFolderIcon(
-                    primaryColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isSafOrSd) 0.92f else 0.76f),
-                    isNew = isNew,
-                    isSdOrSaf = isSafOrSd,
-                    modifier = Modifier.size(48.dp),
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        folder.folderName,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "${folder.videoCount} ${if (folder.videoCount == 1) "video" else "videos"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { sheetFolder = folder }) {
-                    Icon(
-                        Icons.Rounded.MoreVert,
-                        contentDescription = "Folder menu",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.padding(end = 6.dp).size(20.dp),
-                )
-            }
+            val name = folder.folderName.lowercase()
+            FolderCard(
+                icon = when {
+                    folder.bucketId.startsWith("saf:") -> Icons.Rounded.SdStorage
+                    "camera" in name || "dcim" in name -> Icons.Rounded.Videocam
+                    "download" in name -> Icons.Rounded.Download
+                    "movie" in name -> Icons.Rounded.Movie
+                    else -> Icons.Rounded.Folder
+                },
+                title = folder.folderName,
+                subtitle = "${folder.videoCount} ${if (folder.videoCount == 1) "video" else "videos"}" + if (isNew) " · New" else "",
+                previewUri = folder.previewUri,
+                onClick = { onOpenFolder(folder) },
+                onMenu = { sheetFolder = folder },
+                modifier = Modifier.animateItem().iosEntrance(entrance, index + 1),
+            )
         }
         item {
             Spacer(Modifier.height(HdSpacing.xs))
@@ -647,6 +597,59 @@ fun FoldersTabContent(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun FolderCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    previewUri: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onMenu: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .springClickable(0.97f, onClick)
+            .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        if (previewUri != null) {
+            // Stacked thumbnail: two cards peeking out behind the preview.
+            Box(modifier = Modifier.padding(start = 6.dp).width(88.dp).height(56.dp)) {
+                Box(Modifier.align(Alignment.CenterEnd).width(72.dp).height(42.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
+                Box(Modifier.align(Alignment.Center).width(74.dp).height(48.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.outlineVariant))
+                ContainerSizedThumbnail(previewUri, null, Modifier.align(Alignment.CenterStart).width(76.dp).height(54.dp).clip(RoundedCornerShape(11.dp)))
+            }
+        }
+        if (onMenu != null) {
+            IconButton(onClick = onMenu, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Folder menu", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.padding(end = 6.dp).size(20.dp),
+        )
     }
 }
 
@@ -775,6 +778,7 @@ fun VideosTabContent(
     onHideToVault: (VideoItem) -> Unit,
     onMoveToTrash: (VideoItem) -> Unit,
     onRefresh: () -> Unit,
+    onLayoutSelected: (String) -> Unit = {},
 ) {
     val entrance = rememberEntrance(videos.isNotEmpty())
     var propertiesVideo by remember { mutableStateOf<VideoItem?>(null) }
@@ -899,37 +903,53 @@ fun VideosTabContent(
         )
     }
 
+    var sortMenu by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = HdSpacing.md, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = HdSpacing.md, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            SortField.entries.forEach { field ->
-                val selected = sortField == field
-                FilterChip(
-                    selected = selected,
-                    onClick = { onSortSelected(field) },
-                    shape = RoundedCornerShape(999.dp),
-                    border = null,
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                    label = { Text(field.name.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium) },
-                    trailingIcon = if (selected) {
-                        {
-                            Icon(
-                                if (sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
-                                contentDescription = null,
-                                modifier = Modifier.size(13.dp),
-                            )
-                        }
-                    } else null,
-                )
+            Box {
+                TextButton(onClick = { sortMenu = true }) {
+                    Text("Sort: " + sortField.name.lowercase().replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurface)
+                    Icon(
+                        if (sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                    )
+                }
+                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    SortField.entries.forEach { field ->
+                        val label = field.name.lowercase().replaceFirstChar { it.uppercase() }
+                        DropdownMenuItem(
+                            text = { Text(if (field == sortField) "● $label" else label) },
+                            onClick = { sortMenu = false; onSortSelected(field) },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            listOf(
+                Triple("GRID", Icons.Rounded.GridView, "Grid view"),
+                Triple("LIST", Icons.AutoMirrored.Rounded.ViewList, "List view"),
+                Triple("FULL_TITLE", Icons.Rounded.ViewAgenda, "Full title view"),
+            ).forEach { (mode, icon, label) ->
+                val active = layoutMode == mode || (mode == "LIST" && layoutMode != "GRID" && layoutMode != "FULL_TITLE")
+                IconButton(
+                    onClick = { onLayoutSelected(mode) },
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = label,
+                        tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
         if (isLoading && videos.isEmpty()) {
@@ -958,9 +978,7 @@ fun VideosTabContent(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                IconButton(onClick = { onSelectionChanged(setOf(videos.first().contentUri)) }, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Rounded.SelectAll, contentDescription = "Select", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                }
+                TextButton(onClick = { onSelectionChanged(setOf(videos.first().contentUri)) }) { Text("Select") }
             }
         }
         PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh, modifier = Modifier.weight(1f)) {
@@ -1088,7 +1106,7 @@ private fun VideoListRow(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(0.97f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainer)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 8.dp, end = 2.dp, top = 7.dp, bottom = 7.dp),
@@ -1104,9 +1122,9 @@ private fun VideoListRow(
         }
         Box(
             modifier = Modifier
-                .width(106.dp)
-                .height(62.dp)
-                .clip(RoundedCornerShape(9.dp))
+                .width(118.dp)
+                .height(72.dp)
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             ContainerSizedThumbnail(video.contentUri, null, Modifier.fillMaxSize())
@@ -1254,15 +1272,15 @@ private fun VideoGridCard(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(0.96f)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainer)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(10.dp))
+                .aspectRatio(4f / 3f)
+                .clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             ContainerSizedThumbnail(video.contentUri, null, Modifier.fillMaxSize())
@@ -1304,11 +1322,20 @@ private fun VideoGridCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(video.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(Formatters.formatSize(video.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val meta = remember(video.sizeBytes, video.dateModifiedSec, resTag) {
+                    listOfNotNull(
+                        Formatters.formatSize(video.sizeBytes),
+                        resTag,
+                        if (video.dateModifiedSec > 0L) {
+                            java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(video.dateModifiedSec * 1000L))
+                        } else null,
+                    ).joinToString(" · ")
+                }
+                Text(meta, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!selectionMode) {
                 IconButton(onClick = onMoreClick, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "More", modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

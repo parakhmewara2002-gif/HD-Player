@@ -969,6 +969,7 @@ private fun HdPlayerNavRoot(
                             )
                         }
                         1 -> VideosTabContent(
+                            onLayoutSelected = { vm.setLayout(it) },
                             videos = videos,
                             isLoading = isRefreshing,
                             historyMap = historyMap,
@@ -1077,6 +1078,7 @@ private fun HdPlayerNavRoot(
                         onHideToVault = { hideToVault(it) },
                         onMoveToTrash = { requestTrash(it) },
                         onRefresh = { vm.refreshLibrary() },
+                        onLayoutSelected = { vm.setLayout(it) },
                     )
                 }
             }
