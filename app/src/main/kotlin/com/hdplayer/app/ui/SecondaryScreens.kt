@@ -1,5 +1,9 @@
 package com.hdplayer.app.ui
 
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.drawscope.translate
@@ -876,6 +880,35 @@ fun TrashScreen(
     var confirmEmpty by remember { mutableStateOf(false) }
     var sheetApi30 by remember { mutableStateOf<VideoItem?>(null) }
     var sheetFallback by remember { mutableStateOf<TrashFallbackEntryEntity?>(null) }
+    var deleteFallbackId by remember { mutableStateOf<String?>(null) }
+
+    // Re-checked on resume, since the access is granted on a system settings page.
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var canManage by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && Build.VERSION.SDK_INT >= 31) {
+                canManage = android.provider.MediaStore.canManageMedia(context)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    deleteFallbackId?.let { id ->
+        HdAlertDialog(
+            onDismissRequest = { deleteFallbackId = null },
+            title = { Text("Delete permanently?") },
+            text = { Text("This video cannot be recovered.") },
+            confirmButton = {
+                TextButton(onClick = { deleteFallbackId = null; onDeleteFallback(id) }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleteFallbackId = null }) { Text("Cancel") } },
+        )
+    }
 
     sheetApi30?.let { item ->
         HdBottomSheet(onDismissRequest = { sheetApi30 = null }) {
@@ -896,7 +929,7 @@ fun TrashScreen(
                 detail = "Staged copy · restores to Movies/HD Player",
                 thumbnailUri = null,
                 onRestore = { sheetFallback = null; onRestoreFallback(item.id) },
-                onDelete = { sheetFallback = null; onDeleteFallback(item.id) },
+                onDelete = { sheetFallback = null; deleteFallbackId = item.id },
                 onCancel = { sheetFallback = null },
             )
         }
@@ -929,6 +962,30 @@ fun TrashScreen(
                     }
                 },
             )
+        },
+        bottomBar = {
+            if (Build.VERSION.SDK_INT >= 31 && !canManage) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.navigationBarsPadding().fillMaxWidth().padding(12.dp),
+                ) {
+                    Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Delete without Android's popup: allow Manage media.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, Uri.parse("package:${context.packageName}")),
+                                )
+                            }
+                        }) { Text("Turn on") }
+                    }
+                }
+            }
         }
     ) { padding ->
         if (api30Items.isEmpty() && fallbackItems.isEmpty()) {

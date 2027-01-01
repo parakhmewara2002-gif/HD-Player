@@ -463,11 +463,35 @@ private fun HdPlayerNavRoot(
         launchPlayerQueue(listOf(QueueEntry(uri, title, isVault = isVault)), 0)
     }
 
+    // With "Manage media" access Android shows no popup, so the app has to ask before deleting for good.
+    var confirmDelete by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val deleteContext = LocalContext.current
+    fun askThenDelete(delete: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= 31 && android.provider.MediaStore.canManageMedia(deleteContext)) {
+            confirmDelete = delete
+        } else {
+            delete()
+        }
+    }
+    confirmDelete?.let { delete ->
+        HdAlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Delete permanently?") },
+            text = { Text("This video cannot be recovered.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = null; delete() }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+        )
+    }
+
     fun requestDeleteVideo(video: VideoItem) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val pi = vm.mediaIndex.buildDeleteRequest(listOf(Uri.parse(video.contentUri)))
             if (pi != null) {
-                intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                askThenDelete { intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build()) }
                 return
             }
         }
@@ -1332,7 +1356,7 @@ private fun HdPlayerNavRoot(
                 onDeleteApi30 = { uri ->
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         val pi = vm.mediaIndex.buildDeleteRequest(listOf(uri))
-                        if (pi != null) intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                        if (pi != null) askThenDelete { intentSenderLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build()) }
                     }
                 },
                 onRestoreFallback = { vm.restoreFallbackTrash(it) },
