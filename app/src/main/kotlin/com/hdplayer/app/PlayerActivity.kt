@@ -1,5 +1,10 @@
 package com.hdplayer.app
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.hdplayer.app.ui.CastIntroDialog
 import kotlin.math.roundToInt
@@ -3050,8 +3055,10 @@ private fun PopupTheme(light: Boolean, graphics: GraphicsSetting, content: @Comp
     if (light) HdPlayerTheme(appearance = AppearanceMode.LIGHT, graphics = graphics, content = content) else content()
 }
 
+/** Hold-to-fast-forward bar: the speed badge is the playhead, growing from a dot and shrinking back on release. */
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
-private fun BoostProgressLine(player: Player?, durationMs: Long, label: String) {
+private fun AnimatedVisibilityScope.BoostProgressLine(player: Player?, durationMs: Long, label: String) {
     var fraction by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(player, durationMs) {
         while (true) {
@@ -3061,22 +3068,34 @@ private fun BoostProgressLine(player: Player?, durationMs: Long, label: String) 
             if (p != null && total > 0L) fraction = (p.currentPosition.toFloat() / total).coerceIn(0f, 1f)
         }
     }
+    val open by transition.animateFloat(
+        transitionSpec = { spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow) },
+        label = "boostBadge",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    val grow = open.coerceIn(0f, 1.1f)
     val accent = HdTheme.colors.accent
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val badgeWidth = 14.dp + 52.dp * grow
+    val badgeHeight = 14.dp + 12.dp * grow
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp).height(30.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.smokeGlass(RoundedCornerShape(999.dp)).padding(horizontal = 14.dp, vertical = 5.dp),
-        ) {
-            Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Icon(Icons.Rounded.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        val playhead = maxWidth * fraction
+        // Centred on the playhead, but never pushed off either end of the line.
+        val badgeX = (playhead - badgeWidth / 2).coerceIn(0.dp, (maxWidth - badgeWidth).coerceAtLeast(0.dp))
+        Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
+            Box(Modifier.fillMaxWidth(fraction).height(3.dp).background(accent))
         }
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
-            Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(accent))
+        Row(
+            modifier = Modifier.offset(x = badgeX).width(badgeWidth).height(badgeHeight).clip(CircleShape).background(accent),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (open > 0.6f) {
+                Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Rounded.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
