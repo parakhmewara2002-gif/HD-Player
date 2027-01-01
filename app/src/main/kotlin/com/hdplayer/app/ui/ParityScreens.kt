@@ -1,5 +1,12 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.platform.LocalView
@@ -594,7 +601,11 @@ fun AudioPlayerScreen(
             val request = remember(art) { ImageRequest.Builder(ctxBg).data(art).size(24, 24).crossfade(300).build() }
             AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+        if (artworkUri == null) {
+            // No album art: soft colour blobs keep the glass controls from sitting on flat black.
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A5F), Color(0xFF241A3A), Color(0xFF3A1F1A)))))
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (artworkUri == null) 0.2f else 0.55f)))
 
         Column(
             modifier = Modifier
@@ -685,11 +696,10 @@ fun AudioPlayerScreen(
             Text(current?.title ?: "No track playing", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
             Text(current?.artist?.ifBlank { "Local audio" } ?: "", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.65f), maxLines = 1, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(16.dp))
-            Slider(
-                value = if (durMs > 0L) posMs.toFloat() / durMs else 0f,
-                onValueChange = { player?.seekTo((it * durMs).toLong()) },
-                colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = accent, inactiveTrackColor = Color.White.copy(alpha = 0.25f)),
-                modifier = Modifier.fillMaxWidth(),
+            ThinSeekBar(
+                fraction = if (durMs > 0L) (posMs.toFloat() / durMs).coerceIn(0f, 1f) else 0f,
+                accent = accent,
+                onSeek = { player?.seekTo((it * durMs).toLong()) },
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(Formatters.formatDuration(posMs), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.65f))
@@ -741,6 +751,33 @@ fun AudioPlayerScreen(
                 }
             }
         }
+    }
+}
+
+/** Hairline progress track with a small round knob; tap or drag to seek. */
+@Composable
+private fun ThinSeekBar(fraction: Float, accent: Color, onSeek: (Float) -> Unit) {
+    val seek by rememberUpdatedState(onSeek)
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    seek((change.position.x / size.width).coerceIn(0f, 1f))
+                }
+            },
+    ) {
+        val y = size.height / 2f
+        val x = size.width * fraction
+        val stroke = 4.dp.toPx()
+        drawLine(Color.White.copy(alpha = 0.28f), Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
+        drawLine(accent, Offset(0f, y), Offset(x, y), stroke, StrokeCap.Round)
+        drawCircle(Color.White, 7.dp.toPx(), Offset(x, y))
     }
 }
 

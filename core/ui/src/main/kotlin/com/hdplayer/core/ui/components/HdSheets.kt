@@ -57,6 +57,7 @@ fun HdBottomSheet(
         sheetMaxWidth = 720.dp,
         shape = HdSheetShape,
         containerColor = if (frost) Color.Transparent else containerColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = Color.Black.copy(alpha = if (blurOn) 0.16f else 0.32f),
         dragHandle = if (frost) null else handle,
         content = {

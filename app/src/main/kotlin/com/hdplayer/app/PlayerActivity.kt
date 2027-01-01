@@ -1,5 +1,13 @@
 package com.hdplayer.app
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.rounded.FastForward
+import com.hdplayer.core.ui.components.smokeGlass
 import androidx.compose.runtime.SideEffect
 import com.hdplayer.core.ui.components.rememberGlassSource
 import com.hdplayer.core.ui.components.VideoBackdropSampler
@@ -963,7 +971,11 @@ private fun PlayerScreen(
     val glassControlsOn = prefs.glassControls
     val useTextureSurface = filterMode != VisualFilterMode.OFF
     var videoView by remember { mutableStateOf<View?>(null) }
-    VideoBackdropSampler(videoView, videoGlass, glassControlsOn && controlsVisible && !inPipMode && !touchLocked)
+    // Dialogs and sheets blur this snapshot too, so keep sampling while one is open.
+    val overlayOpen = showMenuSheet || showToolsSheet || showQueueSheet || showEqSheet || showSpeedDialog ||
+        showRatioDialog || showFilterDialog || showDeleteConfirm || showSleepDialog || showSubDialog ||
+        showAudioTrackDialog || showEmbeddedSubDialog || showBookmarksDialog || showPropertiesDialog || showDiagnosticsDialog
+    VideoBackdropSampler(videoView, videoGlass, glassControlsOn && (controlsVisible || overlayOpen) && !inPipMode && !touchLocked)
     SideEffect { PlayerGlass.source = if (glassControlsOn) videoGlass else null }
     DisposableEffect(Unit) { onDispose { PlayerGlass.source = null } }
 
@@ -1588,7 +1600,7 @@ private fun PlayerScreen(
 
     // Dedicated Tools Bottom Sheet (reuses GridSheetAction style for secondary player controls).
     if (showToolsSheet) {
-        HdBottomSheet(onDismissRequest = { showToolsSheet = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)) {
+        HdBottomSheet(onDismissRequest = { showToolsSheet = false }) {
             Column(
                 modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1665,7 +1677,7 @@ private fun PlayerScreen(
 
     // In-player Playlist Queue Sheet
     if (showQueueSheet) {
-        HdBottomSheet(onDismissRequest = { showQueueSheet = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)) {
+        HdBottomSheet(onDismissRequest = { showQueueSheet = false }) {
             Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Text("Playing queue (${queueItems.size})", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
                 LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
@@ -1699,7 +1711,7 @@ private fun PlayerScreen(
     // In-player Quick Equalizer Sheet
     if (showEqSheet) {
         var eqSnap by remember { mutableStateOf(equalizerController.snapshot()) }
-        HdBottomSheet(onDismissRequest = { showEqSheet = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)) {
+        HdBottomSheet(onDismissRequest = { showEqSheet = false }) {
             Column(modifier = Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -2083,7 +2095,7 @@ private fun PlayerScreen(
 
     BackHandler(enabled = touchLocked) {
         controlsVisible = true
-        hudToast = HudToast(Icons.Rounded.Lock, "Screen locked — tap unlock icon")
+        hudToast = HudToast(Icons.Rounded.Lock, "Screen locked — slide to unlock")
     }
 
     // ---- Main Player Canvas ----
@@ -2091,7 +2103,7 @@ private fun PlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .pointerInput(touchLocked, seekStepMs, prefs.longPressSpeed, prefs.hapticFeedback, prefs.doubleTapSeekEnabled, prefs.longPressSpeedEnabled) {
+            .pointerInput(touchLocked, seekStepMs, speed, durationMs, prefs.longPressSpeed, prefs.hapticFeedback, prefs.doubleTapSeekEnabled, prefs.longPressSpeedEnabled) {
                 if (touchLocked) return@pointerInput
                 detectTapGestures(
                     onTap = { controlsVisible = !controlsVisible },
@@ -2113,14 +2125,20 @@ private fun PlayerScreen(
                         seekRippleForward = forward
                         seekRippleId++
                     },
-                    onLongPress = {
-                        if (!prefs.longPressSpeedEnabled) return@detectTapGestures
+                    // Hold the right half to fast-forward; letting go restores the chosen speed.
+                    onPress = {
+                        tryAwaitRelease()
+                        if (longPressBoosted) {
+                            longPressBoosted = false
+                            player?.let { it.playbackParameters = PlaybackParameters(speed) }
+                        }
+                    },
+                    onLongPress = { offset ->
+                        if (!prefs.longPressSpeedEnabled || offset.x < size.width / 2f) return@detectTapGestures
                         val p = player ?: return@detectTapGestures
                         if (prefs.hapticFeedback) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        val boost = prefs.longPressSpeed.coerceIn(1.25f, 4.0f)
-                        longPressBoosted = !longPressBoosted
-                        val next = if (longPressBoosted) boost else speed
-                        p.playbackParameters = PlaybackParameters(next)
+                        longPressBoosted = true
+                        p.playbackParameters = PlaybackParameters(prefs.longPressSpeed.coerceIn(1.25f, 4.0f))
                     },
                 )
             }
@@ -2330,10 +2348,22 @@ private fun PlayerScreen(
             }
         }
 
-        // Long-press 2x speed pill at top-center
-        AnimatedVisibility(visible = longPressBoosted && !inPipMode, modifier = Modifier.align(Alignment.TopCenter).padding(top = 56.dp)) {
-            Surface(color = Color(0xCC0A0D14), shape = RoundedCornerShape(999.dp)) {
-                Text("${prefs.longPressSpeed}× ▸▸", color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+        // Hold-to-fast-forward pill, above the seek bar.
+        AnimatedVisibility(
+            visible = longPressBoosted && !inPipMode,
+            enter = fadeIn() + scaleIn(initialScale = 0.8f),
+            exit = fadeOut() + scaleOut(targetScale = 0.85f),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 110.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .smokeGlass(RoundedCornerShape(999.dp), HdTheme.colors.accent.copy(alpha = 0.85f))
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                Text("${prefs.longPressSpeed.toString().removeSuffix(".0")}x", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Icon(Icons.Rounded.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
 
@@ -2349,12 +2379,7 @@ private fun PlayerScreen(
         // XPlayer layout_player_thumb.xml — crisp bordered scrub preview card + downward pointer arrow
         AnimatedVisibility(visible = dragActive && !inPipMode, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(
-                    color = Color(0xE60A0D14),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.smokeGlass(RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         scrubThumb?.let { bm ->
                             Image(bitmap = bm.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.width(136.dp).height(76.dp).clip(RoundedCornerShape(8.dp)))
                         }
@@ -2362,23 +2387,13 @@ private fun PlayerScreen(
                         Text("$sign${Formatters.formatDuration(kotlin.math.abs(dragDeltaMs))}", color = HdTheme.colors.accent, style = MaterialTheme.typography.titleMedium)
                         Text("${Formatters.formatDuration(dragTargetMs)} / ${Formatters.formatDuration(durationMs)}", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     }
-                }
-                Canvas(modifier = Modifier.size(width = 18.dp, height = 9.dp)) {
-                    val tri = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(0f, 0f)
-                        lineTo(size.width, 0f)
-                        lineTo(size.width / 2f, size.height)
-                        close()
-                    }
-                    drawPath(tri, color = Color(0xE60A0D14))
-                }
             }
         }
 
         // Center HUD toast
         AnimatedVisibility(visible = hudToast != null && !dragActive && sideBrightness == null && sideVolume == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
             hudToast?.let { hud ->
-                Surface(color = Color(0xCC0A0D14), shape = RoundedCornerShape(999.dp)) {
+                Box(Modifier.smokeGlass(RoundedCornerShape(999.dp))) {
                     Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         hud.icon?.let { Icon(it, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
                         Text(hud.label, color = Color.White, style = MaterialTheme.typography.labelLarge)
@@ -2432,20 +2447,10 @@ private fun PlayerScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(24.dp)
-                        .size(52.dp)
-                        .pressScale(0.9f)
-                        .clip(CircleShape)
-                        .background(Color(0xC40A0D16))
-                        .border(0.9.dp, Color.White.copy(alpha = 0.24f), CircleShape)
-                        .clickable { tapHaptic(); touchLocked = false },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.LockOpen, "Unlock", tint = Color.White, modifier = Modifier.size(22.dp))
-                }
+                SlideToUnlock(
+                    onUnlock = { tapHaptic(); touchLocked = false },
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 40.dp),
+                )
             }
         }
         Box(modifier = Modifier.fillMaxSize()) {
@@ -2974,6 +2979,48 @@ private fun SideVerticalGestureBar(fraction: Float, isBrightness: Boolean, modif
                     AnimatedVolumeWaveIcon(fraction = fraction.coerceIn(0f, 1f), tint = iconTint)
                 }
             }
+        }
+    }
+}
+
+/** Lock-screen control: drag the knob to the end to unlock, so a stray tap does nothing. */
+@Composable
+private fun SlideToUnlock(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+    val travelPx = with(LocalDensity.current) { 180.dp.toPx() }
+    var dragPx by remember { mutableStateOf(0f) }
+    Box(
+        modifier = modifier
+            .width(244.dp)
+            .height(64.dp)
+            .smokeGlass(CircleShape)
+            .semantics { onClick(label = "Unlock") { onUnlock(); true } }
+            .padding(6.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            "Slide to unlock",
+            color = Color.White.copy(alpha = 0.85f * (1f - dragPx / travelPx)),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.align(Alignment.Center).padding(start = 40.dp),
+        )
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(dragPx.roundToInt(), 0) }
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color.White)
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { if (dragPx >= travelPx * 0.8f) onUnlock() else dragPx = 0f },
+                        onDragCancel = { dragPx = 0f },
+                    ) { change, amount ->
+                        change.consume()
+                        dragPx = (dragPx + amount).coerceIn(0f, travelPx)
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.LockOpen, contentDescription = null, tint = HdTheme.colors.accent, modifier = Modifier.size(24.dp))
         }
     }
 }

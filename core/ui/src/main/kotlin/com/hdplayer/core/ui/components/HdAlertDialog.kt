@@ -1,5 +1,7 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.remember
@@ -49,6 +51,10 @@ fun HdAlertDialog(
     Dialog(onDismissRequest = onDismissRequest) {
         GlassWindowEffect(blurRadius = 24.dp, dim = 0.18f)
         val pop = remember { MutableTransitionState(false).apply { targetState = true } }
+        // Without system window blur, blur a copy of the screen (and video) inside the panel instead.
+        val frost = !rememberCrossWindowBlurEnabled() && android.os.Build.VERSION.SDK_INT >= 26
+        val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        val frostTint = if (light) Color.White.copy(alpha = 0.72f) else Color(0xFF2A2A32).copy(alpha = 0.62f)
         AnimatedVisibility(
             visibleState = pop,
             enter = scaleIn(spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow), initialScale = 0.86f) + fadeIn(tween(160)),
@@ -56,13 +62,15 @@ fun HdAlertDialog(
         Surface(
             modifier = modifier.widthIn(max = 320.dp).fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            color = glassContainerColor(),
+            color = if (frost) Color.Transparent else glassContainerColor(),
+            // A translucent custom colour has no "on" colour; without this the text turns black.
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(
                 1.dp,
                 Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.35f))),
             ),
         ) {
-            Column {
+            Column(Modifier.frostedBackdrop(frost, frostTint).background(glassSheen)) {
                 Column(
                     modifier = Modifier.weight(1f, fill = false).fillMaxWidth().padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
