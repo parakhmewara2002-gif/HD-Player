@@ -1,5 +1,8 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
 import kotlin.math.roundToInt
 import com.hdplayer.core.player.QueueEntry
 import androidx.compose.ui.layout.onSizeChanged
@@ -556,18 +559,21 @@ fun AudioPlayerScreen(
         }
     }
 
-    // The screen is always dark, so keep the status bar icons light while it is open.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val content = if (dark) Color.White else Color(0xFF1C1C1E)
+
+    // Status bar icons have to contrast with this screen's own backdrop.
     val view = LocalView.current
-    DisposableEffect(Unit) {
+    DisposableEffect(dark) {
         val window = (view.context as? android.app.Activity)?.window
         val controller = window?.let { androidx.core.view.WindowInsetsControllerCompat(it, view) }
         val wasLight = controller?.isAppearanceLightStatusBars ?: false
-        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightStatusBars = !dark
         onDispose { controller?.isAppearanceLightStatusBars = wasLight }
     }
 
     val accent = Color(0xFF0A84FF)
-    val glass = Color.White.copy(alpha = 0.12f)
+    val glass = Color.White.copy(alpha = if (dark) 0.12f else 0.6f)
 
     if (showQueueSheet) {
         HdBottomSheet(onDismissRequest = { showQueueSheet = false }) {
@@ -600,18 +606,31 @@ fun AudioPlayerScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF101014))) {
+    val (tintA, tintB) = artPalette(current?.title.orEmpty())
+    var artLoaded by remember(artworkUri) { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize().background(if (dark) Color(0xFF101014) else Color(0xFFF2F2F7))) {
+        // Soft colour glows; album art, when the file really has some, covers them.
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val strength = if (dark) 0.6f else 0.45f
+                listOf(
+                    Triple(tintA, Offset(size.width * 0.1f, size.height * 0.12f), size.width),
+                    Triple(tintB, Offset(size.width * 0.95f, size.height * 0.48f), size.width * 1.1f),
+                    Triple(tintA, Offset(size.width * 0.2f, size.height * 0.95f), size.width * 0.9f),
+                ).forEach { (color, center, radius) ->
+                    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = strength), Color.Transparent), center, radius), radius, center)
+                }
+            },
+        )
         // A very small decode stretched to full screen gives a soft blur on every Android version.
         artworkUri?.let { art ->
             val ctxBg = LocalContext.current
             val request = remember(art) { ImageRequest.Builder(ctxBg).data(art).size(24, 24).crossfade(300).build() }
-            AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, onSuccess = { artLoaded = true }, modifier = Modifier.fillMaxSize())
         }
-        if (artworkUri == null) {
-            // No album art: soft colour blobs keep the glass controls from sitting on flat black.
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A5F), Color(0xFF241A3A), Color(0xFF3A1F1A)))))
+        if (artLoaded) {
+            Box(Modifier.fillMaxSize().background(if (dark) Color.Black.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.7f)))
         }
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (artworkUri == null) 0.2f else 0.55f)))
 
         Column(
             modifier = Modifier
@@ -624,10 +643,10 @@ fun AudioPlayerScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(30.dp)) }
+                IconButton(onClick = onBack) { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Back", tint = content, modifier = Modifier.size(30.dp)) }
                 Spacer(Modifier.weight(1f))
                 Box {
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = Color.White) }
+                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "More", tint = content) }
                     HdDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(text = { Text("Equalizer") }, onClick = { menuOpen = false; onOpenEqualizer() })
                         DropdownMenuItem(text = { Text("Back 10 seconds") }, onClick = { player?.let { it.seekTo((it.currentPosition - 10_000L).coerceAtLeast(0L)) } })
@@ -695,57 +714,58 @@ fun AudioPlayerScreen(
                         }
                     }
                 } else {
-                    AudioArtwork(artworkUri, Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)), iconSize = 96.dp)
+                    AudioArtwork(artworkUri, Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)), iconSize = 96.dp, seed = current?.title.orEmpty())
                 }
             }
             Spacer(Modifier.height(28.dp))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(current?.title ?: "No track playing", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(current?.artist?.ifBlank { "Local audio" } ?: "", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.65f), maxLines = 1)
+                    Text(current?.title ?: "No track playing", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(current?.artist?.ifBlank { "Local audio" } ?: "", style = MaterialTheme.typography.titleMedium, color = content.copy(alpha = 0.65f), maxLines = 1)
                 }
                 Spacer(Modifier.width(12.dp))
                 Box(
                     modifier = Modifier.size(36.dp).clip(CircleShape).background(glass).clickable { menuOpen = true },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "More options", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = "More options", tint = content, modifier = Modifier.size(20.dp))
                 }
             }
             Spacer(Modifier.height(16.dp))
             ThinSeekBar(
                 fraction = if (durMs > 0L) (posMs.toFloat() / durMs).coerceIn(0f, 1f) else 0f,
                 accent = accent,
+                track = content.copy(alpha = 0.22f),
                 onSeek = { player?.seekTo((it * durMs).toLong()) },
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(Formatters.formatDuration(posMs), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.65f))
-                Text("-" + Formatters.formatDuration((durMs - posMs).coerceAtLeast(0L)), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.65f))
+                Text(Formatters.formatDuration(posMs), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.65f))
+                Text("-" + Formatters.formatDuration((durMs - posMs).coerceAtLeast(0L)), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.65f))
             }
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 IconButton(onClick = { player?.shuffleModeEnabled = !shuffle }) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = if (shuffle) accent else Color.White.copy(alpha = 0.55f))
+                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = if (shuffle) accent else content.copy(alpha = 0.55f))
                 }
                 IconButton(onClick = { onSwitchTrack(PlaybackQueue.currentIndex - 1) }, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(40.dp))
+                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = content, modifier = Modifier.size(40.dp))
                 }
                 Box(
                     modifier = Modifier.size(76.dp).pressScale(0.91f).clip(CircleShape).background(glass)
-                        .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                        .border(1.dp, content.copy(alpha = 0.25f), CircleShape)
                         .clickable { player?.let { if (it.isPlaying) it.pause() else it.play() } },
                     contentAlignment = Alignment.Center,
                 ) {
-                    AnimatedPlayPauseIcon(isPlaying = isPlaying, tint = Color.White, size = 38.dp)
+                    AnimatedPlayPauseIcon(isPlaying = isPlaying, tint = content, size = 38.dp)
                 }
                 IconButton(onClick = { onSwitchTrack(PlaybackQueue.currentIndex + 1) }, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(40.dp))
+                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = content, modifier = Modifier.size(40.dp))
                 }
                 IconButton(onClick = { player?.repeatMode = (repeatMode + 1) % 3 }) {
                     Icon(
                         if (repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                         contentDescription = "Repeat",
-                        tint = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) accent else Color.White.copy(alpha = 0.55f),
+                        tint = if (repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF) accent else content.copy(alpha = 0.55f),
                     )
                 }
             }
@@ -757,13 +777,13 @@ fun AudioPlayerScreen(
                 ).forEach { (label, icon, action) ->
                     Row(
                         modifier = Modifier.weight(1f).height(44.dp).pressScale(0.96f).clip(RoundedCornerShape(16.dp)).background(glass)
-                            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).clickable(onClick = action),
+                            .border(1.dp, content.copy(alpha = 0.18f), RoundedCornerShape(16.dp)).clickable(onClick = action),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(label, color = Color.White)
+                        Text(label, color = content)
                     }
                 }
             }
@@ -898,7 +918,7 @@ private fun UpNextSheet(
 
 /** Hairline progress track with a small round knob; tap or drag to seek. */
 @Composable
-private fun ThinSeekBar(fraction: Float, accent: Color, onSeek: (Float) -> Unit) {
+private fun ThinSeekBar(fraction: Float, accent: Color, track: Color, onSeek: (Float) -> Unit) {
     val seek by rememberUpdatedState(onSeek)
     Canvas(
         modifier = Modifier
@@ -917,20 +937,40 @@ private fun ThinSeekBar(fraction: Float, accent: Color, onSeek: (Float) -> Unit)
         val y = size.height / 2f
         val x = size.width * fraction
         val stroke = 4.dp.toPx()
-        drawLine(Color.White.copy(alpha = 0.28f), Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
+        drawLine(track, Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
         drawLine(accent, Offset(0f, y), Offset(x, y), stroke, StrokeCap.Round)
+        drawCircle(Color.Black.copy(alpha = 0.18f), 8.dp.toPx(), Offset(x, y))
         drawCircle(Color.White, 7.dp.toPx(), Offset(x, y))
     }
 }
 
-/** Album art with a music-note tile behind it for tracks that have none. */
+private val ArtPalettes = listOf(
+    Color(0xFF3A7BFF) to Color(0xFF7B4DFF),
+    Color(0xFFFF6A5B) to Color(0xFFB63FA6),
+    Color(0xFF12B5A5) to Color(0xFF1F6FD1),
+    Color(0xFFFF9F43) to Color(0xFFE8466B),
+    Color(0xFF6A5BFF) to Color(0xFFD04ED6),
+    Color(0xFF2FBF71) to Color(0xFF0E7C86),
+)
+
+private fun artPalette(seed: String): Pair<Color, Color> = ArtPalettes[Math.floorMod(seed.hashCode(), ArtPalettes.size)]
+
+/** Album art over a colourful record-style cover, which stays visible for tracks that have no art. */
 @Composable
-private fun AudioArtwork(art: Uri?, modifier: Modifier, iconSize: androidx.compose.ui.unit.Dp) {
+internal fun AudioArtwork(art: Uri?, modifier: Modifier, iconSize: androidx.compose.ui.unit.Dp, seed: String = art?.toString().orEmpty()) {
+    val (from, to) = artPalette(seed)
     Box(
-        modifier = modifier.background(Brush.linearGradient(listOf(Color(0xFF3A3A4A), Color(0xFF1C1C24)))),
+        modifier = modifier.drawBehind {
+            drawRect(Brush.linearGradient(listOf(from, to), Offset.Zero, Offset(size.width, size.height)))
+            drawCircle(Color.White.copy(alpha = 0.16f), size.minDimension * 0.55f, Offset(size.width * 0.9f, size.height * 0.08f))
+            drawCircle(Color.Black.copy(alpha = 0.12f), size.minDimension * 0.5f, Offset(size.width * 0.05f, size.height * 0.98f))
+            listOf(0.40f, 0.32f, 0.24f).forEach {
+                drawCircle(Color.White.copy(alpha = 0.16f), size.minDimension * it, style = Stroke(1.dp.toPx()))
+            }
+        },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(iconSize))
+        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(iconSize))
         if (art != null) AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }

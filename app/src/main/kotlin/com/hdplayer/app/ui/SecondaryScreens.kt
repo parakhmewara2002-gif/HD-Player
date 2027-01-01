@@ -1,5 +1,16 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
@@ -536,10 +547,21 @@ fun PrivateVaultScreen(
         }
     ) { padding ->
         if (!unlocked) {
+            // The padlock opens before the vault contents replace this screen.
+            var unlocking by remember { mutableStateOf(false) }
+            var wrongCount by remember { mutableIntStateOf(0) }
+            LaunchedEffect(unlocking) {
+                if (unlocking) {
+                    kotlinx.coroutines.delay(450L)
+                    onUnlocked()
+                }
+            }
             fun submit() {
+                if (unlocking) return
                 val lockSec = pinStore.remainingLockoutSeconds()
                 if (lockSec > 0L) {
                     authError = "Too many wrong attempts. Try again in ${lockSec}s."
+                    wrongCount++
                 } else if (pinInput.length < 4) {
                     authError = "PIN must be at least 4 characters."
                 } else if (!hasPin.value) {
@@ -547,13 +569,14 @@ fun PrivateVaultScreen(
                     hasPin.value = true
                     pinInput = ""
                     authError = null
-                    onUnlocked()
+                    unlocking = true
                 } else if (pinStore.verifyPin(pinInput)) {
                     pinInput = ""
                     authError = null
-                    onUnlocked()
+                    unlocking = true
                 } else {
                     pinInput = ""
+                    wrongCount++
                     val newLock = pinStore.remainingLockoutSeconds()
                     authError = if (newLock > 0L) "Too many wrong attempts. Locked for ${newLock}s."
                     else "Incorrect Vault PIN."
@@ -564,6 +587,8 @@ fun PrivateVaultScreen(
                 creating = !hasPin.value,
                 pin = pinInput,
                 error = authError,
+                wrongCount = wrongCount,
+                unlocking = unlocking,
                 onPinChange = { pinInput = it; authError = null },
                 onSubmit = { submit() },
                 onBiometric = if (hasPin.value && activity != null) {
@@ -572,7 +597,7 @@ fun PrivateVaultScreen(
                             activity = activity,
                             title = "Unlock Private Vault",
                             subtitle = "Authenticate with biometric",
-                            onSuccess = onUnlocked,
+                            onSuccess = { unlocking = true },
                             onFallbackToPin = { authError = "Enter your Vault PIN." },
                             onError = { authError = it },
                         )
@@ -628,6 +653,8 @@ private fun VaultPinPanel(
     creating: Boolean,
     pin: String,
     error: String?,
+    wrongCount: Int,
+    unlocking: Boolean,
     onPinChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onBiometric: (() -> Unit)?,
@@ -636,11 +663,28 @@ private fun VaultPinPanel(
     var useKeyboard by remember { mutableStateOf(false) }
     val glow = Color(0xFF1E90FF)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val errorColor = MaterialTheme.colorScheme.error
+    val haptic = LocalHapticFeedback.current
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(wrongCount) {
+        if (wrongCount > 0) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            listOf(-22f, 20f, -16f, 12f, -7f, 0f).forEach { shake.animateTo(it, tween(55)) }
+        }
+    }
+    val open by animateFloatAsState(if (unlocking) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow), label = "lockOpen")
+    val wrong = shake.isRunning
     Column(
         modifier = modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(Modifier.size(120.dp)) {
+        Canvas(
+            Modifier.size(120.dp).graphicsLayer {
+                translationX = shake.value.dp.toPx()
+                scaleX = 1f + 0.08f * open
+                scaleY = 1f + 0.08f * open
+            },
+        ) {
             val w = size.width
             drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.45f), Color.Transparent)), radius = w * 0.6f)
             val shackle = Path().apply {
@@ -649,7 +693,9 @@ private fun VaultPinPanel(
                 cubicTo(w * 0.33f, w * 0.06f, w * 0.67f, w * 0.06f, w * 0.67f, w * 0.30f)
                 lineTo(w * 0.67f, w * 0.48f)
             }
-            drawPath(shackle, Color(0xFF7CC4FF), style = Stroke(width = w * 0.07f, cap = StrokeCap.Round))
+            translate(top = -w * 0.11f * open) {
+                drawPath(shackle, Color(0xFF7CC4FF), style = Stroke(width = w * 0.07f, cap = StrokeCap.Round))
+            }
             drawRoundRect(
                 Brush.verticalGradient(listOf(Color(0xFF4FB0FF), Color(0xFF0A4FC4))),
                 topLeft = Offset(w * 0.22f, w * 0.45f),
@@ -675,12 +721,25 @@ private fun VaultPinPanel(
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(
+                modifier = Modifier.graphicsLayer { translationX = shake.value.dp.toPx() },
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
                 repeat(maxOf(4, pin.length)) { i ->
+                    val filled = unlocking || i < pin.length
+                    val scale by animateFloatAsState(
+                        targetValue = if (filled) 1.25f else 1f,
+                        animationSpec = spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium),
+                        label = "dotScale",
+                    )
+                    val fill by animateColorAsState(if (filled) glow else Color.Transparent, tween(120), label = "dotFill")
+                    val ring = if (wrong) errorColor else if (filled) glow else muted
                     Box(
-                        Modifier.size(14.dp).clip(CircleShape)
-                            .background(if (i < pin.length) glow else Color.Transparent)
-                            .border(1.5.dp, if (i < pin.length) glow else muted, CircleShape),
+                        Modifier.size(14.dp)
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .clip(CircleShape)
+                            .background(fill)
+                            .border(1.5.dp, ring, CircleShape),
                     )
                 }
             }
@@ -694,7 +753,12 @@ private fun VaultPinPanel(
                 listOf("4" to "GHI", "5" to "JKL", "6" to "MNO"),
                 listOf("7" to "PQRS", "8" to "TUV", "9" to "WXYZ"),
             )
-            fun type(digit: String) { if (pin.length < 12) onPinChange(pin + digit) }
+            fun type(digit: String) {
+                if (!unlocking && pin.length < 12) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPinChange(pin + digit)
+                }
+            }
             Column(Modifier.widthIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 rows.forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -736,14 +800,23 @@ private fun VaultPinPanel(
 
 @Composable
 private fun VaultKey(modifier: Modifier, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    // Key lights up blue while held and fades back, like the iOS passcode pad.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val idle = MaterialTheme.colorScheme.surfaceContainerHigh
+    val fill by animateColorAsState(
+        if (pressed) Color(0xFF1E90FF).copy(alpha = 0.55f) else idle,
+        tween(if (pressed) 40 else 320),
+        label = "keyFill",
+    )
     Column(
         modifier = modifier
             .height(60.dp)
             .pressScale(0.93f)
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(fill)
             .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         content = content,

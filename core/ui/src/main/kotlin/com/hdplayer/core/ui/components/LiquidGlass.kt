@@ -177,6 +177,8 @@ fun VideoBackdropSampler(view: View?, state: GlassSourceState, active: Boolean) 
 fun ContentBackdropSampler(state: GlassSourceState, background: Color) {
     LaunchedEffect(state, background) {
         state.letterbox = background
+        // Android 12+ blurs the recorded layer on the GPU. Reading the whole screen back is what made scrolling lag.
+        if (Build.VERSION.SDK_INT >= 31) return@LaunchedEffect
         var last: Bitmap? = null
         while (true) {
             val size = state.size
@@ -202,7 +204,7 @@ fun ContentBackdropSampler(state: GlassSourceState, background: Color) {
                     }
                 }
             }
-            delay(150L)
+            delay(300L)
         }
     }
 }
@@ -225,6 +227,7 @@ fun Modifier.frostedBackdrop(enabled: Boolean, tint: Color): Modifier {
 
     LaunchedEffect(window) {
         val handler = Handler(Looper.getMainLooper())
+        var shots = 0
         while (true) {
             val decor = window.decorView
             val w = decor.width
@@ -259,6 +262,8 @@ fun Modifier.frostedBackdrop(enabled: Boolean, tint: Color): Modifier {
                     withContext(Dispatchers.Default) { out.blurInPlace() }
                     imageRect = android.graphics.Rect(loc[0], loc[1], loc[0] + w, loc[1] + h)
                     image = out.asImageBitmap()
+                    // A still screen needs no more copies; only a playing video keeps changing.
+                    if (video == null && ++shots >= 2) break
                 }
             }
             delay(200L)

@@ -1,5 +1,6 @@
 package com.hdplayer.app
 
+import com.hdplayer.app.ui.AudioArtwork
 import com.hdplayer.app.widgets.WIDGET_ACTION_PLAYLIST
 import com.hdplayer.app.widgets.WIDGET_ACTION_MUSIC
 import androidx.compose.material.icons.rounded.Widgets
@@ -1450,8 +1451,8 @@ private fun MiniBarHost(
     ) {
         val art = PlaybackService.activePlayer?.currentMediaItem?.mediaMetadata?.artworkUri
         PlaybackMiniBar(
-            artwork = if (isAudio && art != null) {
-                { AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            artwork = if (isAudio) {
+                { AudioArtwork(art, Modifier.fillMaxSize(), iconSize = 20.dp) }
             } else {
                 null
             },
