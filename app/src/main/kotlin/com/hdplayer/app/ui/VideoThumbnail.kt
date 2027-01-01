@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
@@ -33,7 +34,11 @@ import com.hdplayer.core.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val thumbCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+// A few decodes at a time: dozens in parallel during a fling starve the UI thread.
+@OptIn(ExperimentalCoroutinesApi::class)
+private val thumbDispatcher = Dispatchers.IO.limitedParallelism(3)
+
+private val thumbCache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
     override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
 }
 
@@ -67,7 +72,7 @@ fun ContainerSizedThumbnail(
 
         LaunchedEffect(key) {
             if (bitmap != null) return@LaunchedEffect
-            val loaded = withContext(Dispatchers.IO) {
+            val loaded = withContext(thumbDispatcher) {
                 runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         ctx.contentResolver.loadThumbnail(Uri.parse(uriString), Size(widthPx, heightPx), null)

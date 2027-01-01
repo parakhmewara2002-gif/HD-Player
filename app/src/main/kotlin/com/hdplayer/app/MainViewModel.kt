@@ -1,5 +1,6 @@
 package com.hdplayer.app
 
+import kotlinx.coroutines.flow.flowOn
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -118,6 +119,7 @@ class MainViewModel @Inject constructor(
                 it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true)
             }
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val rawVideos: StateFlow<List<VideoItem>> = videoCacheDao.observeVisibleVideos()
@@ -126,6 +128,7 @@ class MainViewModel @Inject constructor(
             val field = runCatching { SortField.valueOf(p.sortField) }.getOrDefault(SortField.DATE)
             MediaIndexRepository.sortVideos(domain, field, p.sortAscending)
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val filteredVideos: StateFlow<List<VideoItem>> = rawVideos
@@ -134,14 +137,17 @@ class MainViewModel @Inject constructor(
                 it.displayName.contains(q, ignoreCase = true) || it.folderName.contains(q, ignoreCase = true)
             }
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val folders: StateFlow<List<FolderSummary>> = filteredVideos
         .combine(_searchQuery) { list, _ -> MediaIndexRepository.aggregateFolders(list) }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val favorites: StateFlow<List<VideoItem>> = videoCacheDao.observeFavorites()
         .combine(_searchQuery) { list, _ -> list.map { with(MediaIndexRepository) { it.toDomain() } } }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _missingUris = MutableStateFlow<Set<String>>(emptySet())

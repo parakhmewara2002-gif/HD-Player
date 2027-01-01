@@ -1,5 +1,7 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import com.hdplayer.core.ui.components.IosIconTile
 import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -327,7 +329,7 @@ fun FoldersTabContent(
     }
 
     val entrance = rememberEntrance(folders.isNotEmpty())
-    var folderSort by remember { mutableStateOf(1) } // 0=Date, 1=Name, 2=Count, 3=Size
+    var folderSort by rememberSaveable { mutableStateOf(1) } // 0=Date, 1=Name, 2=Count, 3=Size
     var sortMenuOpen by remember { mutableStateOf(false) }
     var sheetFolder by remember { mutableStateOf<FolderSummary?>(null) }
     var propsFolder by remember { mutableStateOf<FolderSummary?>(null) }
@@ -990,7 +992,7 @@ fun VideosTabContent(
                     verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
                     horizontalArrangement = Arrangement.spacedBy(HdSpacing.sm),
                 ) {
-                    items(videos, key = { it.contentUri }, contentType = { "grid_video" }) { video ->
+                    itemsIndexed(videos, key = { _, v -> v.contentUri }, contentType = { _, _ -> "grid_video" }) { index, video ->
                         VideoGridCard(
                             video = video,
                             history = historyMap[video.contentUri],
@@ -999,7 +1001,7 @@ fun VideosTabContent(
                             onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
                             onLongClick = { toggleSelect(video.contentUri) },
                             onMoreClick = { sheetVideo = video },
-                            modifier = Modifier.animateItem().iosEntrance(entrance, videos.indexOf(video)),
+                            modifier = Modifier.animateItem().iosEntrance(entrance, index),
                         )
                     }
                 }
@@ -1009,7 +1011,7 @@ fun VideosTabContent(
                     contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.md, vertical = HdSpacing.xs)),
                     verticalArrangement = Arrangement.spacedBy(HdSpacing.md),
                 ) {
-                    items(videos, key = { it.contentUri }, contentType = { "full_video" }) { video ->
+                    itemsIndexed(videos, key = { _, v -> v.contentUri }, contentType = { _, _ -> "full_video" }) { index, video ->
                         VideoFullTitleCard(
                             video = video,
                             history = historyMap[video.contentUri],
@@ -1018,7 +1020,7 @@ fun VideosTabContent(
                             onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
                             onLongClick = { toggleSelect(video.contentUri) },
                             onMoreClick = { sheetVideo = video },
-                            modifier = Modifier.animateItem().iosEntrance(entrance, videos.indexOf(video)),
+                            modifier = Modifier.animateItem().iosEntrance(entrance, index),
                         )
                     }
                 }
@@ -1028,7 +1030,7 @@ fun VideosTabContent(
                     contentPadding = withBarInset(PaddingValues(horizontal = HdSpacing.sm, vertical = 4.dp)),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(videos, key = { it.contentUri }, contentType = { "list_video" }) { video ->
+                    itemsIndexed(videos, key = { _, v -> v.contentUri }, contentType = { _, _ -> "list_video" }) { index, video ->
                         VideoListRow(
                             video = video,
                             history = historyMap[video.contentUri],
@@ -1037,7 +1039,7 @@ fun VideosTabContent(
                             onClick = { if (selectionMode) toggleSelect(video.contentUri) else onPlayVideo(video) },
                             onLongClick = { toggleSelect(video.contentUri) },
                             onMoreClick = { sheetVideo = video },
-                            modifier = Modifier.animateItem().iosEntrance(entrance, videos.indexOf(video)),
+                            modifier = Modifier.animateItem().iosEntrance(entrance, index),
                         )
                     }
                 }
@@ -1712,7 +1714,7 @@ fun HistoryTabContent(
         return
     }
 
-    var filterMode by remember { mutableStateOf(0) } // 0=All, 1=In progress, 2=Finished
+    var filterMode by rememberSaveable { mutableStateOf(0) } // 0=All, 1=In progress, 2=Finished
     val shown = remember(history, filterMode) {
         when (filterMode) {
             1 -> history.filter { !it.completed }

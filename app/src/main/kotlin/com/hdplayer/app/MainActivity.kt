@@ -660,9 +660,10 @@ private fun HdPlayerNavRoot(
     }
 
     val pagerState = rememberPagerState(initialPage = selectedTab) { 5 }
-    LaunchedEffect(pagerState.currentPage) {
-        if (selectedTab != pagerState.currentPage) {
-            selectedTab = pagerState.currentPage
+    // targetPage, not currentPage: a jump across tabs must not select every tab it passes.
+    LaunchedEffect(pagerState.targetPage) {
+        if (selectedTab != pagerState.targetPage) {
+            selectedTab = pagerState.targetPage
             if (selectedTab != 1) selectedVideoUris = emptySet()
         }
     }
@@ -1013,7 +1014,7 @@ private fun HdPlayerNavRoot(
                 SideEffect { GlassInsets.bottom = padding.calculateBottomPadding() }
                 HorizontalPager(
                     state = pagerState,
-                    beyondViewportPageCount = 4,
+                    beyondViewportPageCount = 1,
                     modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().glassSource(glassSource),
                 ) { tabIdx ->
                     Box(Modifier.fillMaxSize().pagerDepth(pagerState, tabIdx).rubberBand()) {
@@ -1023,9 +1024,10 @@ private fun HdPlayerNavRoot(
                                 val cutoff = (System.currentTimeMillis() / 1000L) - (7L * 86_400L)
                                 videos.count { it.dateModifiedSec >= cutoff }
                             }
+                            val recentHistory = remember(history) { history.take(10) }
                             FoldersTabContent(
                                 folders = folders,
-                                recentHistory = history.take(10),
+                                recentHistory = recentHistory,
                                 recentAddedCount = recentAddedCount,
                                 isLoading = isRefreshing,
                                 onResumeRecent = { h -> launchSingleVideo(h.contentUri, h.displayName) },
@@ -1105,8 +1107,8 @@ private fun HdPlayerNavRoot(
                         3 -> PlaylistsTabContent(
                             covers = remember(vm) { vm.observeAllPlaylistEntries() }
                                 .collectAsState(initial = emptyList()).value
-                                .groupBy({ it.playlistId }, { it.contentUri }),
-                            favoriteCovers = favorites.map { it.contentUri },
+                                .let { entries -> remember(entries) { entries.groupBy({ it.playlistId }, { it.contentUri }) } },
+                            favoriteCovers = remember(favorites) { favorites.map { it.contentUri } },
                             showCreate = showCreatePlaylist,
                             onShowCreateChange = { showCreatePlaylist = it },
                             playlists = videoPlaylists,

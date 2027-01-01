@@ -1,5 +1,6 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -60,18 +61,22 @@ private class IosIndicationNode(private val source: InteractionSource) : Modifie
 class Entrance(val startMs: Long)
 
 @Composable
-fun rememberEntrance(key: Any? = Unit): Entrance = remember(key) { Entrance(SystemClock.uptimeMillis()) }
+fun rememberEntrance(key: Any? = Unit): Entrance {
+    // Saved, so a tab that is rebuilt after swiping away does not replay its entrance.
+    val startMs = rememberSaveable(key) { SystemClock.uptimeMillis() }
+    return remember(startMs) { Entrance(startMs) }
+}
 
 /** Staggered spring rise-and-fade for the first rows of a screen. */
 fun Modifier.iosEntrance(entrance: Entrance, index: Int): Modifier = composed {
     val enabled = LocalGraphicsProfile.current.decorativeMotion && !LocalReduceMotion.current
     val play = remember { enabled && index < 12 && SystemClock.uptimeMillis() - entrance.startMs < 500L }
-    val progress = remember { Animatable(if (play) 0f else 1f) }
-    if (play) {
-        LaunchedEffect(Unit) {
-            delay(index * 35L)
-            progress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 260f))
-        }
+    // Rows that do not animate get no layer at all.
+    if (!play) return@composed Modifier
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(index * 35L)
+        progress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 260f))
     }
     graphicsLayer {
         alpha = progress.value.coerceIn(0f, 1f)
@@ -79,7 +84,7 @@ fun Modifier.iosEntrance(entrance: Entrance, index: Int): Modifier = composed {
     }
 }
 
-/** Pages shrink and dim slightly while being swiped, giving the pager some depth. */
+/** Pages shrink slightly while being swiped, giving the pager some depth. */
 fun Modifier.pagerDepth(state: PagerState, page: Int): Modifier = composed {
     if (!LocalGraphicsProfile.current.decorativeMotion || LocalReduceMotion.current) {
         Modifier
@@ -89,7 +94,6 @@ fun Modifier.pagerDepth(state: PagerState, page: Int): Modifier = composed {
             val scale = 1f - 0.08f * offset
             scaleX = scale
             scaleY = scale
-            alpha = 1f - 0.45f * offset
         }
     }
 }
