@@ -1,5 +1,6 @@
 package com.hdplayer.core.ui.components
 
+import androidx.compose.ui.graphics.luminance
 import kotlinx.coroutines.launch
 import com.hdplayer.core.ui.theme.LocalReduceMotion
 import androidx.compose.runtime.rememberCoroutineScope
@@ -357,6 +358,7 @@ fun PlayerSidePanel(
     val density = LocalDensity.current
     val panelWidth = maxOf(340.dp, (config.screenWidthDp * 0.52f).dp)
     val blurOn = rememberCrossWindowBlurEnabled()
+    val light = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() > 0.5f
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -371,7 +373,7 @@ fun PlayerSidePanel(
             val r = with(density) { 28.dp.toPx() }
             w.setBackgroundDrawable(
                 GradientDrawable().apply {
-                    setColor(if (blurOn) 0x40FFFFFF else if (Build.VERSION.SDK_INT >= 26) 0x00000000 else 0xE80E1220.toInt())
+                    setColor(if (blurOn) (if (light) 0xB8FFFFFF.toInt() else 0x40FFFFFF) else if (Build.VERSION.SDK_INT >= 26) 0x00000000 else if (light) 0xF2F2F2F7.toInt() else 0xE80E1220.toInt())
                     cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
                 },
             )
@@ -389,7 +391,7 @@ fun PlayerSidePanel(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
-                    .frostedBackdrop(!blurOn, Color.Black.copy(alpha = 0.45f))
+                    .frostedBackdrop(!blurOn, if (light) Color.White.copy(alpha = 0.76f) else Color.Black.copy(alpha = 0.45f))
                     .displayCutoutPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 28.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),

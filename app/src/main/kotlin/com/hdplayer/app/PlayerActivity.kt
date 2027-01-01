@@ -1211,6 +1211,10 @@ private fun PlayerScreen(
         }
     }
 
+    // The video overlay stays dark, but popups and panels follow the app's light/dark choice.
+    val lightPopups = appearance == AppearanceMode.LIGHT ||
+        (appearance == AppearanceMode.SYSTEM && !androidx.compose.foundation.isSystemInDarkTheme())
+    PopupTheme(light = lightPopups, graphics = GraphicsSetting.from(prefs.graphicsMode)) {
     // ---- Modals & Structured XPlayer Sheets ----
     if (pendingResumeMs != null) {
         HdAlertDialog(
@@ -1410,13 +1414,13 @@ private fun PlayerScreen(
                         }
                     }
                     Surface(
-                        color = Color(0xFF0A0D14),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().height(260.dp),
                     ) {
                         Text(
                             text = diagnosticReportText,
-                            color = Color(0xFFE2E8F0),
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
                             lineHeight = 14.sp,
@@ -1476,10 +1480,10 @@ private fun PlayerScreen(
 
         PlayerSidePanel(onDismissRequest = { showMenuSheet = false }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                Text("Playback", color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = { showMenuSheet = false }) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
+                Text("Playback", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = { showMenuSheet = false }) { Icon(Icons.Rounded.Close, "Close", tint = MaterialTheme.colorScheme.onSurface) }
             }
-            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.10f))) {
+            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))) {
                 val speedLabel = (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()) + "×"
                 PlaybackPanelRow(Icons.Rounded.Speed, "Speed", speedLabel) { showMenuSheet = false; showSpeedDialog = true }
                 PlaybackPanelRow(Icons.Rounded.Audiotrack, "Audio", "Choose") { showMenuSheet = false; showAudioTrackDialog = true }
@@ -1532,8 +1536,8 @@ private fun PlayerScreen(
                 Spacer(Modifier.weight(1f))
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 8.dp))
-            Text("Play option", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 6.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 8.dp))
+            Text("Play option", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 6.dp))
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 PlayerPanelAction(Icons.Rounded.Repeat, "AB Repeat", Modifier.weight(1f), active = abRepeat.isActive || abRepeat.startMs != null, activeColor = green) {
@@ -1569,10 +1573,10 @@ private fun PlayerScreen(
                 Spacer(Modifier.weight(1f))
             }
 
-            HorizontalDivider(color = Color.White.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), modifier = Modifier.padding(vertical = 8.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Rounded.BrightnessHigh, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.BrightnessHigh, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                 Slider(
                     value = sheetBrightness,
                     onValueChange = { next ->
@@ -1581,10 +1585,10 @@ private fun PlayerScreen(
                     },
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
-                Text("${(sheetBrightness * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(40.dp))
+                Text("${(sheetBrightness * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(40.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                 Slider(
                     value = sheetVolume,
                     onValueChange = { next ->
@@ -1593,7 +1597,7 @@ private fun PlayerScreen(
                     },
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
-                Text("${(sheetVolume * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(40.dp))
+                Text("${(sheetVolume * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(40.dp))
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -1606,7 +1610,7 @@ private fun PlayerScreen(
                 modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Tools", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
+                Text("Tools", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     GridSheetAction(Icons.Rounded.Headphones, "BG Play", Modifier.weight(1f)) {
                         tapHaptic(); showToolsSheet = false; triggerBackgroundPlay()
@@ -1615,7 +1619,7 @@ private fun PlayerScreen(
                         Icons.Rounded.Flip,
                         "Mirror",
                         Modifier.weight(1f),
-                        tint = if (mirrorVideo) HdTheme.colors.accent else Color.White,
+                        tint = if (mirrorVideo) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
                     ) {
                         tapHaptic(); mirrorVideo = !mirrorVideo
                         hudToast = HudToast(Icons.Rounded.Flip, if (mirrorVideo) "Mirror ON" else "Mirror OFF")
@@ -1624,7 +1628,7 @@ private fun PlayerScreen(
                         if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                         if (isMuted) "Muted" else "Mute",
                         Modifier.weight(1f),
-                        tint = if (isMuted) HdTheme.colors.accent else Color.White,
+                        tint = if (isMuted) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
                     ) {
                         tapHaptic(); isMuted = !isMuted
                         player?.volume = if (isMuted) 0f else 1f
@@ -1655,7 +1659,7 @@ private fun PlayerScreen(
                         Icons.Rounded.Tune,
                         "Filter",
                         Modifier.weight(1f),
-                        tint = if (filterMode != VisualFilterMode.OFF) HdTheme.colors.accent else Color.White,
+                        tint = if (filterMode != VisualFilterMode.OFF) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
                     ) {
                         tapHaptic(); showToolsSheet = false; showFilterDialog = true
                     }
@@ -1663,7 +1667,7 @@ private fun PlayerScreen(
                         Icons.Rounded.Timer,
                         sleepTimerChipLabel,
                         Modifier.weight(1f),
-                        tint = if (sleepDeadlineMs > 0L || sleepAfterVideo) HdTheme.colors.accent else Color.White,
+                        tint = if (sleepDeadlineMs > 0L || sleepAfterVideo) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface,
                     ) {
                         tapHaptic(); showToolsSheet = false; showSleepDialog = true
                     }
@@ -1680,7 +1684,7 @@ private fun PlayerScreen(
     if (showQueueSheet) {
         HdBottomSheet(onDismissRequest = { showQueueSheet = false }) {
             Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Text("Playing queue (${queueItems.size})", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+                Text("Playing queue (${queueItems.size})", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
                 LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
                     itemsIndexed(queueItems, key = { idx, e -> "${idx}_${e.uri}" }) { idx, item ->
                         val active = item.uri == uriString
@@ -1698,9 +1702,9 @@ private fun PlayerScreen(
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(if (active) Icons.Rounded.PlayArrow else Icons.AutoMirrored.Rounded.PlaylistPlay, null, tint = if (active) HdTheme.colors.accent else Color.White.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
+                            Icon(if (active) Icons.Rounded.PlayArrow else Icons.AutoMirrored.Rounded.PlaylistPlay, null, tint = if (active) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
-                            Text(item.title, color = if (active) HdTheme.colors.accent else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                            Text(item.title, color = if (active) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -1716,15 +1720,15 @@ private fun PlayerScreen(
             Column(modifier = Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Equalizer", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                        Text(eqSnap.statusNote, color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.bodySmall)
+                        Text("Equalizer", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+                        Text(eqSnap.statusNote, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), style = MaterialTheme.typography.bodySmall)
                     }
                     HdSwitch(checked = eqSnap.enabled, onCheckedChange = { equalizerController.setEnabled(it); eqSnap = equalizerController.snapshot() })
                 }
                 eqSnap.bands.forEach { band ->
                     val lbl = if (band.centerFreqHz >= 1000) "${band.centerFreqHz / 1000} kHz" else "${band.centerFreqHz} Hz"
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(lbl, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(50.dp))
+                        Text(lbl, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(50.dp))
                         Slider(
                             value = band.levelMb.toFloat(),
                             onValueChange = { equalizerController.setBandLevel(band.index, it.toInt().toShort()); eqSnap = equalizerController.snapshot() },
@@ -1734,14 +1738,14 @@ private fun PlayerScreen(
                         )
                     }
                 }
-                Text("Bass boost (${eqSnap.bassBoostStrength / 10}%)", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+                Text("Bass boost (${eqSnap.bassBoostStrength / 10}%)", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
                 Slider(
                     value = eqSnap.bassBoostStrength.toFloat(),
                     onValueChange = { equalizerController.setBassBoost(it.toInt()); eqSnap = equalizerController.snapshot() },
                     valueRange = 0f..1000f,
                     enabled = eqSnap.enabled,
                 )
-                Text("Loudness (+${eqSnap.loudnessGainMb} mB)", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+                Text("Loudness (+${eqSnap.loudnessGainMb} mB)", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
                 Slider(
                     value = eqSnap.loudnessGainMb.toFloat(),
                     onValueChange = { equalizerController.setLoudnessGain(it.toInt()); eqSnap = equalizerController.snapshot() },
@@ -1797,9 +1801,9 @@ private fun PlayerScreen(
         PlayerSidePanel(onDismissRequest = { showFilterDialog = false }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
                 IconButton(onClick = { showFilterDialog = false }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
                 }
-                Text("Visual Enhancer", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text("Visual Enhancer", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
             }
             VisualFilterMode.entries.chunked(2).forEach { pair ->
                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1812,7 +1816,7 @@ private fun PlayerScreen(
                 }
             }
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Apply to all", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text("Apply to all", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 HdSwitch(
                     checked = filterForAll,
                     onCheckedChange = {
@@ -1901,7 +1905,7 @@ private fun PlayerScreen(
                                 }
                             }
                         }
-                        TextButton(onClick = { showAdv = true }, modifier = Modifier.fillMaxWidth()) { Text("Advanced settings (Remember / Long-press) →") }
+                        TextButton(onClick = { showAdv = true }, modifier = Modifier.fillMaxWidth()) { Text("Advanced settings ›") }
                     } else {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Remember speed", style = MaterialTheme.typography.bodyMedium)
@@ -1915,7 +1919,7 @@ private fun PlayerScreen(
                                 }
                             }
                         }
-                        TextButton(onClick = { showAdv = false }) { Text("← Back to speed") }
+                        TextButton(onClick = { showAdv = false }) { Text("‹ Back to speed") }
                     }
                 }
             },
@@ -2125,6 +2129,7 @@ private fun PlayerScreen(
         controlsVisible = true
         hudToast = HudToast(Icons.Rounded.Lock, "Screen locked — slide to unlock")
     }
+    }
 
     // ---- Main Player Canvas ----
     Box(
@@ -2166,6 +2171,7 @@ private fun PlayerScreen(
                         val p = player ?: return@detectTapGestures
                         if (prefs.hapticFeedback) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         longPressBoosted = true
+                        controlsVisible = false
                         p.playbackParameters = PlaybackParameters(prefs.longPressSpeed.coerceIn(1.25f, 4.0f))
                     },
                 )
@@ -2376,23 +2382,14 @@ private fun PlayerScreen(
             }
         }
 
-        // Hold-to-fast-forward pill, above the seek bar.
+        // Hold-to-fast-forward: only the progress line stays, with the speed badge riding on it.
         AnimatedVisibility(
             visible = longPressBoosted && !inPipMode,
-            enter = fadeIn() + scaleIn(initialScale = 0.8f),
-            exit = fadeOut() + scaleOut(targetScale = 0.85f),
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 110.dp),
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .smokeGlass(RoundedCornerShape(999.dp), HdTheme.colors.accent.copy(alpha = 0.85f))
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text("${prefs.longPressSpeed.toString().removeSuffix(".0")}x", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Icon(Icons.Rounded.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-            }
+            BoostProgressLine(player, durationMs, "${prefs.longPressSpeed.toString().removeSuffix(".0")}x")
         }
 
         // XPlayer left vertical Brightness bar (shown only while dragging)
@@ -3049,18 +3046,54 @@ private fun SlideToUnlock(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun PopupTheme(light: Boolean, graphics: GraphicsSetting, content: @Composable () -> Unit) {
+    if (light) HdPlayerTheme(appearance = AppearanceMode.LIGHT, graphics = graphics, content = content) else content()
+}
+
+@Composable
+private fun BoostProgressLine(player: Player?, durationMs: Long, label: String) {
+    var fraction by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(player, durationMs) {
+        while (true) {
+            withFrameNanos { }
+            val p = player
+            val total = durationMs.takeIf { it > 0L } ?: p?.duration?.coerceAtLeast(0L) ?: 0L
+            if (p != null && total > 0L) fraction = (p.currentPosition.toFloat() / total).coerceIn(0f, 1f)
+        }
+    }
+    val accent = HdTheme.colors.accent
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.smokeGlass(RoundedCornerShape(999.dp)).padding(horizontal = 14.dp, vertical = 5.dp),
+        ) {
+            Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Icon(Icons.Rounded.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
+            Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(accent))
+        }
+    }
+}
+
+@Composable
 private fun PlaybackPanelRow(icon: ImageVector, label: String, value: String, divider: Boolean = true, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
-        Text(label, color = Color.White, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(value, color = Color(0xFF0A84FF), style = MaterialTheme.typography.bodyMedium)
-        Icon(Icons.Rounded.ChevronRight, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
+        Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
     }
-    if (divider) HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.14f), modifier = Modifier.padding(start = 48.dp))
+    if (divider) HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f), modifier = Modifier.padding(start = 48.dp))
 }
 
 @Composable
@@ -3085,14 +3118,14 @@ private fun FloatingStatusPill(text: String, actionLabel: String, onAction: () -
 }
 
 @Composable
-private fun GridSheetAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, tint: Color = Color.White, enabled: Boolean = true, onClick: () -> Unit) {
+private fun GridSheetAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface, enabled: Boolean = true, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.pressScale(0.92f).clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick).padding(vertical = 8.dp),
     ) {
-        Icon(icon, label, tint = if (enabled) tint else Color.White.copy(alpha = 0.35f), modifier = Modifier.size(22.dp))
+        Icon(icon, label, tint = if (enabled) tint else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
-        Text(label, color = if (enabled) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.35f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(label, color = if (enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
@@ -3103,13 +3136,13 @@ private fun OptionPillChip(icon: ImageVector, label: String, active: Boolean, on
         modifier = Modifier
             .pressScale(0.92f)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (active) HdTheme.colors.accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+            .background(if (active) HdTheme.colors.accent.copy(alpha = 0.25f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Icon(icon, label, tint = if (active) HdTheme.colors.accent else Color.White, modifier = Modifier.size(20.dp))
+        Icon(icon, label, tint = if (active) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(3.dp))
-        Text(label, color = if (active) HdTheme.colors.accent else Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(label, color = if (active) HdTheme.colors.accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
@@ -3146,7 +3179,7 @@ private fun EnhancerCard(mode: VisualFilterMode, selected: Boolean, preview: and
             .height(104.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(brush)
-            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier)
             .clickable(onClick = onClick),
     ) {
         if (preview != null) {

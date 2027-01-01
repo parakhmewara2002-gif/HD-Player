@@ -1,5 +1,6 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
@@ -572,6 +573,17 @@ fun AudioPlayerScreen(
         onDispose { controller?.isAppearanceLightStatusBars = wasLight }
     }
 
+    // Follows the loudness of what is playing: quick to rise, slower to fall.
+    val beat = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(isPlaying) {
+        while (isPlaying) {
+            withFrameNanos { }
+            val level = PlaybackService.audioDelayProcessor?.levelAt(System.nanoTime()) ?: 0f
+            beat.floatValue = maxOf((level * 3f).coerceAtMost(1f), beat.floatValue * 0.9f)
+        }
+        beat.floatValue = 0f
+    }
+
     val accent = Color(0xFF0A84FF)
     val glass = Color.White.copy(alpha = if (dark) 0.12f else 0.6f)
 
@@ -714,7 +726,7 @@ fun AudioPlayerScreen(
                         }
                     }
                 } else {
-                    AudioArtwork(artworkUri, Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)), iconSize = 96.dp, seed = current?.title.orEmpty())
+                    AudioArtwork(artworkUri, Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)), iconSize = 96.dp, seed = current?.title.orEmpty(), pulse = { beat.floatValue })
                 }
             }
             Spacer(Modifier.height(28.dp))
@@ -957,20 +969,41 @@ private fun artPalette(seed: String): Pair<Color, Color> = ArtPalettes[Math.floo
 
 /** Album art over a colourful record-style cover, which stays visible for tracks that have no art. */
 @Composable
-internal fun AudioArtwork(art: Uri?, modifier: Modifier, iconSize: androidx.compose.ui.unit.Dp, seed: String = art?.toString().orEmpty()) {
+internal fun AudioArtwork(
+    art: Uri?,
+    modifier: Modifier,
+    iconSize: androidx.compose.ui.unit.Dp,
+    seed: String = art?.toString().orEmpty(),
+    pulse: () -> Float = { 0f },
+) {
     val (from, to) = artPalette(seed)
     Box(
         modifier = modifier.drawBehind {
             drawRect(Brush.linearGradient(listOf(from, to), Offset.Zero, Offset(size.width, size.height)))
             drawCircle(Color.White.copy(alpha = 0.16f), size.minDimension * 0.55f, Offset(size.width * 0.9f, size.height * 0.08f))
             drawCircle(Color.Black.copy(alpha = 0.12f), size.minDimension * 0.5f, Offset(size.width * 0.05f, size.height * 0.98f))
-            listOf(0.40f, 0.32f, 0.24f).forEach {
-                drawCircle(Color.White.copy(alpha = 0.16f), size.minDimension * it, style = Stroke(1.dp.toPx()))
+            // Read while drawing only, so the beat never recomposes the screen. Outer rings move most.
+            val beat = pulse()
+            listOf(0.40f, 0.32f, 0.24f).forEachIndexed { i, r ->
+                drawCircle(
+                    Color.White.copy(alpha = 0.16f + 0.4f * beat),
+                    size.minDimension * r * (1f + beat * (0.2f - 0.05f * i)),
+                    style = Stroke(1.dp.toPx() + 2.dp.toPx() * beat),
+                )
             }
         },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(iconSize))
+        Icon(
+            Icons.Rounded.MusicNote,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(iconSize).graphicsLayer {
+                val grow = 1f + pulse() * 0.18f
+                scaleX = grow
+                scaleY = grow
+            },
+        )
         if (art != null) AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }

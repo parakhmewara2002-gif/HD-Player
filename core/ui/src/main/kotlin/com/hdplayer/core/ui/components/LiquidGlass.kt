@@ -177,8 +177,6 @@ fun VideoBackdropSampler(view: View?, state: GlassSourceState, active: Boolean) 
 fun ContentBackdropSampler(state: GlassSourceState, background: Color) {
     LaunchedEffect(state, background) {
         state.letterbox = background
-        // Android 12+ blurs the recorded layer on the GPU. Reading the whole screen back is what made scrolling lag.
-        if (Build.VERSION.SDK_INT >= 31) return@LaunchedEffect
         var last: Bitmap? = null
         while (true) {
             val size = state.size
@@ -204,7 +202,7 @@ fun ContentBackdropSampler(state: GlassSourceState, background: Color) {
                     }
                 }
             }
-            delay(300L)
+            delay(150L)
         }
     }
 }

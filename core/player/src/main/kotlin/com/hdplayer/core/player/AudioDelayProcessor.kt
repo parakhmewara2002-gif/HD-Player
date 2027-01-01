@@ -82,6 +82,7 @@ class AudioDelayProcessor : BaseAudioProcessor() {
         val remaining = inputBuffer.remaining()
         if (remaining == 0) return
         logPeak(inputBuffer)
+        meter(inputBuffer)
         val out = replaceOutputBuffer(remaining)
         if (configuredDelayMs <= 0) {
             out.put(inputBuffer)
@@ -93,6 +94,40 @@ class AudioDelayProcessor : BaseAudioProcessor() {
             out.put(outBytes)
         }
         out.flip()
+    }
+
+    // Loudness for the Now Playing visual. Decoding runs ahead of the speaker, so each value
+    // is released a little later than it was measured (approximate, not sample accurate).
+    private val levels = ArrayDeque<Pair<Long, Float>>()
+
+    private fun meter(buf: ByteBuffer) {
+        val rate = inputAudioFormat.sampleRate
+        val channels = inputAudioFormat.channelCount
+        if (rate <= 0 || channels <= 0) return
+        val dup = buf.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val window = rate / 25 * channels // about 40 ms
+        var due = System.nanoTime() + OUTPUT_LATENCY_NANOS
+        synchronized(levels) {
+            while (dup.remaining() >= 2) {
+                var sum = 0.0
+                var n = 0
+                while (n < window && dup.remaining() >= 2) {
+                    val v = dup.short / 32768.0
+                    sum += v * v
+                    n++
+                }
+                levels.addLast(due to kotlin.math.sqrt(sum / n).toFloat())
+                due += 40_000_000L
+            }
+            while (levels.size > 200) levels.removeFirst()
+        }
+    }
+
+    /** RMS loudness (0..1) that should be audible at [nowNanos]. */
+    fun levelAt(nowNanos: Long): Float = synchronized(levels) {
+        while (levels.size > 1 && levels[1].first <= nowNanos) levels.removeFirst()
+        val head = levels.firstOrNull()
+        if (head == null || head.first > nowNanos || nowNanos - head.first > 200_000_000L) 0f else head.second
     }
 
     // Diagnostics: report the PCM peak level of the first few buffers (proves whether decoded audio is silent).
@@ -116,6 +151,7 @@ class AudioDelayProcessor : BaseAudioProcessor() {
 
     override fun onFlush() {
         ringBuffer.reset()
+        synchronized(levels) { levels.clear() }
         if (inputAudioFormat.sampleRate > 0) reconfigureDelayBuffer(inputAudioFormat)
     }
 
@@ -126,5 +162,6 @@ class AudioDelayProcessor : BaseAudioProcessor() {
 
     companion object {
         const val MAX_DELAY_MS = 2000
+        private const val OUTPUT_LATENCY_NANOS = 300_000_000L
     }
 }
