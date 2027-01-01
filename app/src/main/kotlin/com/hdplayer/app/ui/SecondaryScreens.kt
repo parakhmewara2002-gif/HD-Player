@@ -1,5 +1,14 @@
 package com.hdplayer.app.ui
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.Canvas
 import com.hdplayer.core.ui.components.IosIconTile
 import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -527,107 +536,51 @@ fun PrivateVaultScreen(
         }
     ) { padding ->
         if (!unlocked) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding).rubberBand().imePadding().verticalScroll(rememberScrollState()).padding(HdSpacing.xl),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(28.dp), tint = HdTheme.colors.vaultAccent)
-                }
-                Spacer(Modifier.height(HdSpacing.md))
-                Text(if (hasPin.value) "Unlock Private Vault" else "Set Vault PIN", style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Encrypted with Android Keystore AES-256-GCM and decrypted only in memory.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(HdSpacing.sm))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    CompactTag("AES-256-GCM", Icons.Rounded.Shield)
-                    CompactTag("In-memory", Icons.Rounded.Memory)
-                    CompactTag("FLAG_SECURE", Icons.Rounded.VisibilityOff)
-                }
-                Spacer(Modifier.height(HdSpacing.lg))
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(HdSpacing.md),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = pinInput,
-                            onValueChange = { pinInput = it },
-                            label = { Text(if (hasPin.value) "PIN (min 4 characters)" else "Create PIN (min 4 characters)") },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        authError?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Button(
-                            onClick = {
-                                val lockSec = pinStore.remainingLockoutSeconds()
-                                if (lockSec > 0L) {
-                                    authError = "Too many wrong attempts. Try again in ${lockSec}s."
-                                } else if (pinInput.length < 4) {
-                                    authError = "PIN must be at least 4 characters."
-                                } else if (!hasPin.value) {
-                                    pinStore.savePin(pinInput)
-                                    hasPin.value = true
-                                    pinInput = ""
-                                    authError = null
-                                    onUnlocked()
-                                } else if (pinStore.verifyPin(pinInput)) {
-                                    pinInput = ""
-                                    authError = null
-                                    onUnlocked()
-                                } else {
-                                    val newLock = pinStore.remainingLockoutSeconds()
-                                    authError = if (newLock > 0L) "Too many wrong attempts. Locked for ${newLock}s."
-                                    else "Incorrect Vault PIN."
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                        ) { Text(if (hasPin.value) "Unlock" else "Save PIN & enter") }
-
-                        if (hasPin.value && activity != null) {
-                            OutlinedButton(
-                                onClick = {
-                                    BiometricAuthHelper.launchPrompt(
-                                        activity = activity,
-                                        title = "Unlock Private Vault",
-                                        subtitle = "Authenticate with biometric",
-                                        onSuccess = onUnlocked,
-                                        onFallbackToPin = { authError = "Enter your Vault PIN above." },
-                                        onError = { authError = it },
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth().height(46.dp),
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                Icon(Icons.Rounded.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Use biometric")
-                            }
-                        }
-                    }
+            fun submit() {
+                val lockSec = pinStore.remainingLockoutSeconds()
+                if (lockSec > 0L) {
+                    authError = "Too many wrong attempts. Try again in ${lockSec}s."
+                } else if (pinInput.length < 4) {
+                    authError = "PIN must be at least 4 characters."
+                } else if (!hasPin.value) {
+                    pinStore.savePin(pinInput)
+                    hasPin.value = true
+                    pinInput = ""
+                    authError = null
+                    onUnlocked()
+                } else if (pinStore.verifyPin(pinInput)) {
+                    pinInput = ""
+                    authError = null
+                    onUnlocked()
+                } else {
+                    pinInput = ""
+                    val newLock = pinStore.remainingLockoutSeconds()
+                    authError = if (newLock > 0L) "Too many wrong attempts. Locked for ${newLock}s."
+                    else "Incorrect Vault PIN."
                 }
             }
+            VaultPinPanel(
+                modifier = Modifier.padding(padding),
+                creating = !hasPin.value,
+                pin = pinInput,
+                error = authError,
+                onPinChange = { pinInput = it; authError = null },
+                onSubmit = { submit() },
+                onBiometric = if (hasPin.value && activity != null) {
+                    {
+                        BiometricAuthHelper.launchPrompt(
+                            activity = activity,
+                            title = "Unlock Private Vault",
+                            subtitle = "Authenticate with biometric",
+                            onSuccess = onUnlocked,
+                            onFallbackToPin = { authError = "Enter your Vault PIN." },
+                            onError = { authError = it },
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
         } else if (entries.isEmpty()) {
             EmptyStateView(
                 icon = Icons.Rounded.Security,
@@ -667,6 +620,134 @@ fun PrivateVaultScreen(
             }
         }
     }
+}
+
+/** Locked vault: glowing padlock, PIN dots and a number pad. Older text PINs can use the keyboard. */
+@Composable
+private fun VaultPinPanel(
+    creating: Boolean,
+    pin: String,
+    error: String?,
+    onPinChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onBiometric: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    var useKeyboard by remember { mutableStateOf(false) }
+    val glow = Color(0xFF1E90FF)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.size(120.dp)) {
+            val w = size.width
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.45f), Color.Transparent)), radius = w * 0.6f)
+            val shackle = Path().apply {
+                moveTo(w * 0.33f, w * 0.48f)
+                lineTo(w * 0.33f, w * 0.30f)
+                cubicTo(w * 0.33f, w * 0.06f, w * 0.67f, w * 0.06f, w * 0.67f, w * 0.30f)
+                lineTo(w * 0.67f, w * 0.48f)
+            }
+            drawPath(shackle, Color(0xFF7CC4FF), style = Stroke(width = w * 0.07f, cap = StrokeCap.Round))
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color(0xFF4FB0FF), Color(0xFF0A4FC4))),
+                topLeft = Offset(w * 0.22f, w * 0.45f),
+                size = Size(w * 0.56f, w * 0.43f),
+                cornerRadius = CornerRadius(w * 0.1f),
+            )
+            drawCircle(Color.White, radius = w * 0.05f, center = Offset(w * 0.5f, w * 0.62f))
+            drawLine(Color.White, Offset(w * 0.5f, w * 0.62f), Offset(w * 0.5f, w * 0.75f), strokeWidth = w * 0.04f, cap = StrokeCap.Round)
+        }
+        Text("Private Vault", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Locked · AES-256 encrypted", style = MaterialTheme.typography.bodyMedium, color = muted)
+        Spacer(Modifier.height(12.dp))
+        Text(if (creating) "Create a PIN (4 or more)" else "Enter PIN", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(12.dp))
+        if (useKeyboard) {
+            OutlinedTextField(
+                value = pin,
+                onValueChange = onPinChange,
+                label = { Text("PIN") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                repeat(maxOf(4, pin.length)) { i ->
+                    Box(
+                        Modifier.size(14.dp).clip(CircleShape)
+                            .background(if (i < pin.length) glow else Color.Transparent)
+                            .border(1.5.dp, if (i < pin.length) glow else muted, CircleShape),
+                    )
+                }
+            }
+        }
+        Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
+        }
+        if (!useKeyboard) {
+            val rows = listOf(
+                listOf("1" to "", "2" to "ABC", "3" to "DEF"),
+                listOf("4" to "GHI", "5" to "JKL", "6" to "MNO"),
+                listOf("7" to "PQRS", "8" to "TUV", "9" to "WXYZ"),
+            )
+            fun type(digit: String) { if (pin.length < 12) onPinChange(pin + digit) }
+            Column(Modifier.widthIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                rows.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { (digit, letters) ->
+                            VaultKey(Modifier.weight(1f), onClick = { type(digit) }) {
+                                Text(digit, style = MaterialTheme.typography.headlineSmall)
+                                if (letters.isNotEmpty()) Text(letters, style = MaterialTheme.typography.labelSmall, color = muted)
+                            }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    VaultKey(Modifier.weight(1f), onClick = { onPinChange(pin.dropLast(1)) }) {
+                        Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = "Delete digit")
+                    }
+                    VaultKey(Modifier.weight(1f), onClick = { type("0") }) {
+                        Text("0", style = MaterialTheme.typography.headlineSmall)
+                    }
+                    if (onBiometric != null) {
+                        VaultKey(Modifier.weight(1f), onClick = onBiometric) {
+                            Icon(Icons.Rounded.Fingerprint, contentDescription = "Use biometric", tint = glow, modifier = Modifier.size(32.dp))
+                        }
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onSubmit, enabled = pin.length >= 4, modifier = Modifier.fillMaxWidth().height(48.dp), shape = CircleShape) {
+            Text(if (creating) "Save PIN & enter" else "Unlock")
+        }
+        TextButton(onClick = { useKeyboard = !useKeyboard; onPinChange("") }) {
+            Text(if (useKeyboard) "Use number pad" else "Use keyboard")
+        }
+        if (useKeyboard && onBiometric != null) TextButton(onClick = onBiometric) { Text("Use biometric") }
+    }
+}
+
+@Composable
+private fun VaultKey(modifier: Modifier, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .height(60.dp)
+            .pressScale(0.93f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        content = content,
+    )
 }
 
 @Composable
