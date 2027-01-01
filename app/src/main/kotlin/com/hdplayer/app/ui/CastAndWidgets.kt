@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -131,6 +132,7 @@ fun CastIntroDialog(onDismiss: () -> Unit) {
 private class WidgetOption(val name: String, val size: String, val provider: Class<*>)
 
 /** Lists the app's home-screen widgets with an Add button for each. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetsScreen(onBack: () -> Unit) {
     val context = LocalContext.current

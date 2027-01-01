@@ -651,10 +651,6 @@ private fun HdPlayerNavRoot(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(initialWidgetAction) {
-        if (initialWidgetAction == WIDGET_ACTION_MUSIC) selectTab(2)
-        if (initialWidgetAction == WIDGET_ACTION_PLAYLIST) selectTab(3)
-    }
     LaunchedEffect(initialWidgetAction, history) {
         if (initialWidgetAction == WIDGET_ACTION_RESUME && history.isNotEmpty()) {
             val h = history.first()
@@ -676,6 +672,10 @@ private fun HdPlayerNavRoot(
             if (reduceMotion) pagerState.scrollToPage(idx)
             else pagerState.animateScrollToPage(idx, animationSpec = tween(260, easing = HdMotion.iosEasing))
         }
+    }
+    LaunchedEffect(initialWidgetAction) {
+        if (initialWidgetAction == WIDGET_ACTION_MUSIC) selectTab(2)
+        if (initialWidgetAction == WIDGET_ACTION_PLAYLIST) selectTab(3)
     }
 
     // iOS-style opaque full-width push/pop with -30% parallax and NO fade ghosting.
