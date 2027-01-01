@@ -1,5 +1,7 @@
 package com.hdplayer.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.hdplayer.app.ui.CastIntroDialog
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
@@ -914,6 +916,8 @@ private fun PlayerScreen(
     var filterMode by remember(prefs.colorFilterMode) {
         mutableStateOf(runCatching { VisualFilterMode.valueOf(prefs.colorFilterMode) }.getOrDefault(VisualFilterMode.OFF))
     }
+    var showCastIntro by remember { mutableStateOf(false) }
+    var filterForAll by rememberSaveable { mutableStateOf(true) }
     var pendingFilterSwitch by remember { mutableStateOf<VisualFilterMode?>(null) }
     var zoomScale by remember { mutableFloatStateOf(1.0f) }
     var activeVideoSurface by remember { mutableStateOf<android.view.Surface?>(null) }
@@ -1107,7 +1111,7 @@ private fun PlayerScreen(
             pendingFilterSwitch = target
         } else {
             filterMode = target
-            onSaveFilterPref(target.name)
+            if (filterForAll) onSaveFilterPref(target.name)
             if (target.isEnhancer) {
                 boostSweepLabel = target.label
                 boostSweepId++
@@ -1218,6 +1222,8 @@ private fun PlayerScreen(
         )
     }
 
+    if (showCastIntro) CastIntroDialog { showCastIntro = false }
+
     pendingFilterSwitch?.let { target ->
         HdAlertDialog(
             onDismissRequest = { pendingFilterSwitch = null },
@@ -1231,7 +1237,7 @@ private fun PlayerScreen(
             confirmButton = {
                 Button(onClick = {
                     filterMode = target
-                    onSaveFilterPref(target.name)
+                    if (filterForAll) onSaveFilterPref(target.name)
                     hudToast = HudToast(Icons.Rounded.Tune, target.label)
                     pendingFilterSwitch = null
                 }) { Text("Switch") }
@@ -1491,12 +1497,7 @@ private fun PlayerScreen(
                 PlayerPanelAction(Icons.Rounded.ScreenRotation, "Rotate", Modifier.weight(1f)) { showMenuSheet = false; manualOrientationLocked = true; onToggleOrientation() }
                 PlayerPanelAction(Icons.Rounded.Cast, "Cast", Modifier.weight(1f)) {
                     showMenuSheet = false
-                    runCatching {
-                        context.startActivity(
-                            android.content.Intent(android.provider.Settings.ACTION_CAST_SETTINGS)
-                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    }
+                    showCastIntro = true
                 }
             }
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -1776,6 +1777,23 @@ private fun PlayerScreen(
     }
 
     if (showFilterDialog) {
+        // Preview each look on the frame being watched.
+        var preview by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+        LaunchedEffect(Unit) {
+            val atMs = player?.currentPosition ?: 0L
+            preview = withContext(Dispatchers.IO) {
+                runCatching {
+                    val retriever = android.media.MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, android.net.Uri.parse(uriString))
+                        retriever.getFrameAtTime(atMs * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                            ?.let { android.graphics.Bitmap.createScaledBitmap(it, 320, (320 * it.height / it.width).coerceAtLeast(1), true) }
+                    } finally {
+                        retriever.release()
+                    }
+                }.getOrNull()
+            }
+        }
         PlayerSidePanel(onDismissRequest = { showFilterDialog = false }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
                 IconButton(onClick = { showFilterDialog = false }) {
@@ -1786,12 +1804,22 @@ private fun PlayerScreen(
             VisualFilterMode.entries.chunked(2).forEach { pair ->
                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { mode ->
-                        EnhancerCard(mode = mode, selected = filterMode == mode, modifier = Modifier.weight(1f)) {
+                        EnhancerCard(mode = mode, selected = filterMode == mode, preview = preview, modifier = Modifier.weight(1f)) {
                             applyFilterSelection(mode)
                         }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Apply to all", color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                HdSwitch(
+                    checked = filterForAll,
+                    onCheckedChange = {
+                        filterForAll = it
+                        if (it) onSaveFilterPref(filterMode.name)
+                    },
+                )
             }
         }
     }
@@ -2494,12 +2522,7 @@ private fun PlayerScreen(
                             }
                             IconButton(
                                 onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            android.content.Intent(android.provider.Settings.ACTION_CAST_SETTINGS)
-                                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        )
-                                    }
+                                    showCastIntro = true
                                 },
                                 modifier = Modifier.size(48.dp),
                             ) {
@@ -3108,7 +3131,7 @@ private fun readBoundedBytes(input: java.io.InputStream, maxBytes: Int): ByteArr
 
 /** Preset tile for the Visual Enhancer panel: gradient preview, name, white outline when selected. */
 @Composable
-private fun EnhancerCard(mode: VisualFilterMode, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun EnhancerCard(mode: VisualFilterMode, selected: Boolean, preview: android.graphics.Bitmap?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val brush = when (mode) {
         VisualFilterMode.OFF -> Brush.verticalGradient(listOf(Color(0xFF2B2B2B), Color(0xFF202020)))
         VisualFilterMode.CLARITY -> Brush.verticalGradient(listOf(Color(0xFF9BD97C), Color(0xFF1F5E2B)))
@@ -3120,13 +3143,22 @@ private fun EnhancerCard(mode: VisualFilterMode, selected: Boolean, modifier: Mo
     }
     Box(
         modifier = modifier
-            .height(96.dp)
+            .height(104.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(brush)
             .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier)
             .clickable(onClick = onClick),
     ) {
-        if (mode == VisualFilterMode.OFF) {
+        if (preview != null) {
+            Image(
+                bitmap = preview.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                colorFilter = mode.colorMatrixArray()?.let { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(it)) },
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color(0xCC000000))))
+        } else if (mode == VisualFilterMode.OFF) {
             Icon(Icons.Rounded.Block, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.align(Alignment.Center).size(34.dp))
         }
         Text(

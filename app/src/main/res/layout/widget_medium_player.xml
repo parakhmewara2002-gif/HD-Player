@@ -36,10 +36,24 @@
             android:textSize="13sp" />
     </LinearLayout>
     <ImageView
+        android:id="@+id/widget_prev"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:contentDescription="Previous"
+        android:padding="6dp"
+        android:src="@drawable/ic_widget_prev" />
+    <ImageView
         android:id="@+id/widget_medium_play"
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:contentDescription="Play or pause"
         android:padding="6dp"
         android:src="@drawable/ic_widget_play" />
+    <ImageView
+        android:id="@+id/widget_next"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:contentDescription="Next"
+        android:padding="6dp"
+        android:src="@drawable/ic_widget_next" />
 </LinearLayout>

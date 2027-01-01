@@ -1,5 +1,10 @@
 package com.hdplayer.app
 
+import com.hdplayer.app.widgets.WIDGET_ACTION_PLAYLIST
+import com.hdplayer.app.widgets.WIDGET_ACTION_MUSIC
+import androidx.compose.material.icons.rounded.Widgets
+import com.hdplayer.app.ui.WidgetsScreen
+import com.hdplayer.app.ui.CastIntroDialog
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.RowScope
@@ -614,17 +619,9 @@ private fun HdPlayerNavRoot(
         )
     }
 
-    val openCast: () -> Unit = {
-        val flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        val opened = runCatching {
-            context.startActivity(Intent(android.provider.Settings.ACTION_CAST_SETTINGS).addFlags(flags))
-        }.isSuccess || runCatching {
-            context.startActivity(Intent("android.settings.WIFI_DISPLAY_SETTINGS").addFlags(flags))
-        }.isSuccess
-        if (!opened) {
-            android.widget.Toast.makeText(context, "Cast / screen mirroring is not available on this device", android.widget.Toast.LENGTH_SHORT).show()
-        }
-    }
+    var showCastIntro by remember { mutableStateOf(false) }
+    val openCast: () -> Unit = { showCastIntro = true }
+    if (showCastIntro) CastIntroDialog { showCastIntro = false }
     val startDest = if (prefs.onboardingCompleted) "home" else "onboarding"
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchVisible by remember { mutableStateOf(initialWidgetAction == WIDGET_ACTION_SEARCH) }
@@ -653,6 +650,10 @@ private fun HdPlayerNavRoot(
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(initialWidgetAction) {
+        if (initialWidgetAction == WIDGET_ACTION_MUSIC) selectTab(2)
+        if (initialWidgetAction == WIDGET_ACTION_PLAYLIST) selectTab(3)
     }
     LaunchedEffect(initialWidgetAction, history) {
         if (initialWidgetAction == WIDGET_ACTION_RESUME && history.isNotEmpty()) {
@@ -848,6 +849,11 @@ private fun HdPlayerNavRoot(
                                                 text = { Text("Vault") },
                                                 leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
                                                 onClick = { menuOpen = false; nav.navigate("vault") },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Widgets") },
+                                                leadingIcon = { Icon(Icons.Rounded.Widgets, contentDescription = null) },
+                                                onClick = { menuOpen = false; nav.navigate("widgets") },
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Settings") },
@@ -1271,6 +1277,7 @@ private fun HdPlayerNavRoot(
             )
         }
 
+        composable("widgets") { WidgetsScreen(onBack = { nav.popBackStack() }) }
         composable("help") { HelpFaqScreen(onBack = { nav.popBackStack() }) }
 
         composable("equalizer") {

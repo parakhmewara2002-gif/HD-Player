@@ -31,13 +31,27 @@ private fun openMainPendingIntent(context: Context, requestCode: Int, extraActio
 const val EXTRA_WIDGET_ACTION = "extra_widget_action"
 const val WIDGET_ACTION_SEARCH = "search"
 const val WIDGET_ACTION_RESUME = "resume"
+const val WIDGET_ACTION_MUSIC = "music"
+const val WIDGET_ACTION_PLAYLIST = "playlist"
 const val ACTION_WIDGET_TOGGLE_PLAY = "com.hdplayer.video.WIDGET_TOGGLE_PLAY"
+private const val ACTION_WIDGET_PREVIOUS = "com.hdplayer.video.WIDGET_PREVIOUS"
+private const val ACTION_WIDGET_NEXT = "com.hdplayer.video.WIDGET_NEXT"
+
+private fun controlPendingIntent(context: Context, requestCode: Int, action: String): PendingIntent =
+    PendingIntent.getBroadcast(context, requestCode, Intent(context, WidgetControlReceiver::class.java).setAction(action), immutableFlags())
+
+private fun bindTransport(context: Context, views: RemoteViews) {
+    views.setOnClickPendingIntent(R.id.widget_prev, controlPendingIntent(context, 203, ACTION_WIDGET_PREVIOUS))
+    views.setOnClickPendingIntent(R.id.widget_next, controlPendingIntent(context, 204, ACTION_WIDGET_NEXT))
+}
 
 class SmallPlayerWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         appWidgetIds.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.widget_small_player)
             views.setOnClickPendingIntent(R.id.widget_small_root, openMainPendingIntent(context, 101, WIDGET_ACTION_RESUME))
+            bindTransport(context, views)
+            views.setOnClickPendingIntent(R.id.widget_small_play, controlPendingIntent(context, 202, ACTION_WIDGET_TOGGLE_PLAY))
             manager.updateAppWidget(id, views)
         }
     }
@@ -46,6 +60,10 @@ class SmallPlayerWidgetProvider : AppWidgetProvider() {
 /** Non-exported internal receiver so external apps cannot spoof playback toggle broadcasts. */
 class WidgetControlReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            ACTION_WIDGET_PREVIOUS -> PlaybackService.activePlayer?.seekToPrevious()
+            ACTION_WIDGET_NEXT -> PlaybackService.activePlayer?.seekToNext()
+        }
         if (intent.action == ACTION_WIDGET_TOGGLE_PLAY) {
             PlaybackService.activePlayer?.let { p -> if (p.isPlaying) p.pause() else p.play() }
             val awm = AppWidgetManager.getInstance(context)
@@ -72,6 +90,7 @@ class MediumPlayerWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_medium_title, activeTitle)
             views.setOnClickPendingIntent(R.id.widget_medium_root, openMainPendingIntent(context, 201, WIDGET_ACTION_RESUME))
             views.setOnClickPendingIntent(R.id.widget_medium_play, togglePi)
+            bindTransport(context, views)
             manager.updateAppWidget(id, views)
         }
     }
@@ -95,6 +114,9 @@ class SearchWidgetProvider : AppWidgetProvider() {
         appWidgetIds.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.widget_search)
             views.setOnClickPendingIntent(R.id.widget_search_root, openMainPendingIntent(context, 401, WIDGET_ACTION_SEARCH))
+            views.setOnClickPendingIntent(R.id.widget_tab_video, openMainPendingIntent(context, 402))
+            views.setOnClickPendingIntent(R.id.widget_tab_music, openMainPendingIntent(context, 403, WIDGET_ACTION_MUSIC))
+            views.setOnClickPendingIntent(R.id.widget_tab_playlist, openMainPendingIntent(context, 404, WIDGET_ACTION_PLAYLIST))
             manager.updateAppWidget(id, views)
         }
     }
