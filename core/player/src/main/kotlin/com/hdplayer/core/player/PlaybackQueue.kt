@@ -51,6 +51,20 @@ object PlaybackQueue {
         items = items + entry
     }
 
+    /** Reorders the queue, keeping the playing entry current. */
+    fun move(from: Int, to: Int) {
+        if (from !in items.indices || to !in items.indices || from == to) return
+        val mutable = items.toMutableList()
+        mutable.add(to, mutable.removeAt(from))
+        currentIndex = when {
+            currentIndex == from -> to
+            from < currentIndex && to >= currentIndex -> currentIndex - 1
+            from > currentIndex && to <= currentIndex -> currentIndex + 1
+            else -> currentIndex
+        }
+        items = mutable
+    }
+
     /** Allowed user-entered stream URL validation (blocks file:// / javascript:// / empty / bad host). */
     fun validateStreamUrl(raw: String, allowCleartextHttp: Boolean = false): Result<String> = runCatching {
         val trimmed = raw.trim()

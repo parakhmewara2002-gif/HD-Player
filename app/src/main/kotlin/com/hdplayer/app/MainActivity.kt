@@ -629,6 +629,7 @@ private fun HdPlayerNavRoot(
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchVisible by remember { mutableStateOf(initialWidgetAction == WIDGET_ACTION_SEARCH) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
+    var musicSubTab by remember { mutableIntStateOf(0) }
     var confirmClearHistory by remember { mutableStateOf(false) }
     // The All Videos search box is always shown; drop its query on leaving that tab.
     LaunchedEffect(selectedTab) { if (selectedTab != 1 && !searchVisible) vm.setSearchQuery("") }
@@ -749,16 +750,15 @@ private fun HdPlayerNavRoot(
                                         1 -> if (videos.isNotEmpty()) {
                                             PillAction("Select") { selectedVideoUris = setOf(videos.first().contentUri) }
                                         }
-                                        2 -> {
-                                            IconButton(onClick = openCast) { Icon(Icons.Rounded.Cast, contentDescription = "Cast") }
-                                            IconButton(onClick = { searchVisible = !searchVisible }) { Icon(Icons.Rounded.Search, contentDescription = "Search") }
-                                        }
+                                        2 -> CircleAction(Icons.Rounded.Search, "Search") { searchVisible = !searchVisible }
                                         3 -> CircleAction(Icons.Rounded.Add, "Create playlist") { showCreatePlaylist = true }
                                         else -> if (history.isNotEmpty()) PillAction("Clear") { confirmClearHistory = true }
                                     }
                                     Box {
                                         if (selectedTab == 0) {
                                             CircleAction(Icons.Rounded.Settings, "Menu") { menuOpen = true }
+                                        } else if (selectedTab == 2) {
+                                            CircleAction(Icons.Rounded.MoreHoriz, "Menu") { menuOpen = true }
                                         } else {
                                             IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreHoriz, contentDescription = "Menu") }
                                         }
@@ -766,6 +766,31 @@ private fun HdPlayerNavRoot(
                                             expanded = menuOpen,
                                             onDismissRequest = { menuOpen = false },
                                         ) {
+                                            if (selectedTab == 2) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Play all") },
+                                                    leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
+                                                    onClick = {
+                                                        menuOpen = false
+                                                        if (audioTracks.isNotEmpty()) playAudioQueue(audioTracks.map { QueueEntry(it.contentUri, it.title, it.artist, isAudio = true) }, 0)
+                                                    },
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Folders") },
+                                                    leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
+                                                    onClick = { menuOpen = false; musicSubTab = 1 },
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Music playlists") },
+                                                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null) },
+                                                    onClick = { menuOpen = false; musicSubTab = 4 },
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Cast") },
+                                                    leadingIcon = { Icon(Icons.Rounded.Cast, contentDescription = null) },
+                                                    onClick = { menuOpen = false; openCast() },
+                                                )
+                                            }
                                             if (selectedTab == 1 && videos.isNotEmpty()) {
                                                 DropdownMenuItem(
                                                     text = { Text("Select") },
@@ -1054,6 +1079,8 @@ private fun HdPlayerNavRoot(
                             onRefresh = { vm.refreshLibrary() },
                         )
                         2 -> MusicTabContent(
+                            subTab = musicSubTab,
+                            onSubTabChange = { musicSubTab = it },
                             tracks = audioTracks,
                             isRefreshing = isAudioRefreshing,
                             folderMap = audioFolders,
@@ -1171,6 +1198,7 @@ private fun HdPlayerNavRoot(
 
         composable("audio_player") {
             AudioPlayerScreen(
+                durations = remember(audioTracks) { audioTracks.associate { it.contentUri to it.durationMs } },
                 onBack = { nav.popBackStack() },
                 onOpenEqualizer = { nav.navigate("equalizer") },
                 onSwitchTrack = { newIdx ->
