@@ -23,7 +23,7 @@ class AiSettingsStore(context: Context) {
 
     val model: String get() = prefs.getString("model", "").orEmpty()
     val baseUrl: String get() = prefs.getString("base_url", "").orEmpty()
-    val transcribeModel: String get() = prefs.getString("transcribe_model", DEFAULT_TRANSCRIBE_MODEL).orEmpty()
+    val transcribeModel: String get() = prefs.getString("transcribe_model", provider.defaultTranscribeModel).orEmpty()
 
     /** Null until a key has been saved. */
     fun config(): AiConfig? {
@@ -46,8 +46,4 @@ class AiSettingsStore(context: Context) {
     }
 
     fun clear() = prefs.edit().clear().apply()
-
-    companion object {
-        const val DEFAULT_TRANSCRIBE_MODEL = "gpt-transcribe"
-    }
 }

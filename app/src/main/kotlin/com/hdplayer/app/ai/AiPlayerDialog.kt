@@ -120,6 +120,12 @@ fun AiPlayerDialog(
                     "Subtitle text or audio is sent to ${config.provider.label} and billed to your key.",
                     style = MaterialTheme.typography.bodySmall,
                 )
+                // Kept at the top so progress and errors are never hidden below the buttons.
+                if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                if (status.isNotBlank()) Text(status)
+                if (!config.provider.canTranscribe) {
+                    Text("Auto subtitles need a Gemini, OpenAI or Groq key.", style = MaterialTheme.typography.bodySmall)
+                }
                 OutlinedButton(onClick = { languageMenu = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Language: $language") }
                 HdDropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
                     LANGUAGES.forEach { l -> DropdownMenuItem(text = { Text(l) }, onClick = { language = l; languageMenu = false }) }
@@ -190,8 +196,6 @@ fun AiPlayerDialog(
                 if (cues.isEmpty()) {
                     Text("Translate, summary and search need a subtitle file. Open one, or create subtitles from audio.", style = MaterialTheme.typography.bodySmall)
                 }
-                if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                if (status.isNotBlank()) Text(status)
                 if (summary.isNotBlank()) Text(summary)
                 results.forEach { r ->
                     TextButton(onClick = { onSeek(r.startMs); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
@@ -207,6 +211,7 @@ fun AiPlayerDialog(
 private suspend fun <T> retryOnce(block: suspend () -> T): T = try {
     block()
 } catch (e: AiException) {
+    if (!e.isTemporary) throw e
     delay(20_000)
     block()
 }

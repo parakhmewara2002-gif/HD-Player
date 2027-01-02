@@ -31,12 +31,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.hdplayer.core.ai.AiClient
 import com.hdplayer.core.ai.AiConfig
+import com.hdplayer.core.ai.AiException
 import com.hdplayer.core.ai.AiProvider
 import com.hdplayer.core.ui.components.HdDropdownMenu
 import com.hdplayer.core.ui.components.HdNavBar
 import com.hdplayer.core.ui.theme.HdSpacing
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+private suspend fun check(config: AiConfig): AiException? = try {
+    AiClient(config).complete("Reply briefly.", "Say OK")
+    null
+} catch (e: AiException) {
+    e
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +65,9 @@ fun AiSettingsScreen(onBack: () -> Unit) {
     var modelMenu by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    // Model id to result: empty means it works.
+    var checks by remember { mutableStateOf(emptyMap<String, AiException?>()) }
+    var checking by remember { mutableStateOf<Job?>(null) }
 
     // A saved key belongs to one provider and address; never send it anywhere else.
     fun effectiveKey(): String = keyDraft.trim().ifBlank {
@@ -96,7 +108,11 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                     AiProvider.entries.forEach { p ->
                         DropdownMenuItem(text = { Text(p.label) }, onClick = {
                             providerMenu = false
-                            if (p != provider) { provider = p; model = ""; models = emptyList(); keyDraft = ""; status = "" }
+                            if (p != provider) {
+                                checking?.cancel()
+                                provider = p; model = ""; models = emptyList(); checks = emptyMap(); keyDraft = ""; status = ""
+                                transcribeModel = p.defaultTranscribeModel
+                            }
                         })
                     }
                 }
@@ -144,14 +160,14 @@ fun AiSettingsScreen(onBack: () -> Unit) {
                     models.forEach { m -> DropdownMenuItem(text = { Text(m) }, onClick = { model = m; modelMenu = false }) }
                 }
             }
-            if (provider == AiProvider.OPENAI || provider == AiProvider.CUSTOM) {
+            if (provider.canTranscribe && provider != AiProvider.GEMINI) {
                 OutlinedTextField(
                     value = transcribeModel, onValueChange = { transcribeModel = it }, singleLine = true,
                     label = { Text("Transcription model (auto subtitles)") }, modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (!provider.canTranscribe) {
-                Text("${provider.label} cannot do auto subtitles. All other AI features work.", style = MaterialTheme.typography.bodySmall)
+                Text("Auto subtitles need Gemini, OpenAI or Groq. Other AI features work with ${provider.label}.", style = MaterialTheme.typography.bodySmall)
             }
             Button(
                 enabled = effectiveKey().isNotBlank() && model.isNotBlank(),
@@ -167,7 +183,76 @@ fun AiSettingsScreen(onBack: () -> Unit) {
             if (savedKey.isNotBlank()) {
                 TextButton(onClick = { store.clear(); savedKey = ""; keyDraft = ""; status = "Key removed." }) { Text("Remove key") }
             }
+            if (provider.canTranscribe) {
+                OutlinedButton(
+                    enabled = !busy && effectiveKey().isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        busy = true
+                        status = "Testing auto subtitles…"
+                        scope.launch {
+                            try {
+                                AiClient(draft()).checkTranscription()
+                                status = "Auto subtitles work with these settings."
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                status = "Auto subtitles will not work: ${e.message}"
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) { Text("Test auto subtitles") }
+            }
             if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodyMedium)
+
+            if (models.isNotEmpty()) {
+                if (checking == null) {
+                    OutlinedButton(
+                        enabled = effectiveKey().isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            val config = draft()
+                            val all = models
+                            checks = emptyMap()
+                            checking = scope.launch {
+                                try {
+                                    for (id in all) {
+                                        checks = checks + (id to check(config.copy(model = id)))
+                                        // A rejected key fails every model the same way.
+                                        if (checks[id]?.code == 401) break
+                                    }
+                                } finally {
+                                    checking = null
+                                }
+                            }
+                        },
+                    ) { Text("Test all ${models.size} models") }
+                    Text("Sends one tiny request per model, which uses your quota.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    OutlinedButton(onClick = { checking?.cancel() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Stop (${checks.size} / ${models.size})")
+                    }
+                }
+                if (checks.isNotEmpty()) {
+                    val working = checks.count { it.value == null }
+                    Text("$working of ${checks.size} work for text. Tap one to select it, then Save.")
+                    checks.entries.sortedBy { if (it.value == null) 0 else 1 }.forEach { (id, error) ->
+                        TextButton(onClick = { model = id }, enabled = error == null, modifier = Modifier.fillMaxWidth()) {
+                            val mark = when {
+                                error == null -> "✅"
+                                error.isTemporary -> "⏳"
+                                else -> "❌"
+                            }
+                            Text(
+                                "$mark $id" + if (error == null) "" else "\n${error.message}",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

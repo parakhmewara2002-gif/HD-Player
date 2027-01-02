@@ -119,6 +119,17 @@ object AiFeatures {
     }
 }
 
+/** One 16 kHz mono 16-bit WAV of silence. */
+internal fun silentWav(samples: Int = 16_000): ByteArray {
+    val size = samples * 2
+    return java.nio.ByteBuffer.allocate(44 + size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .put("RIFF".toByteArray()).putInt(36 + size).put("WAVE".toByteArray())
+        .put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
+        .putInt(16_000).putInt(32_000).putShort(2).putShort(16)
+        .put("data".toByteArray()).putInt(size)
+        .array()
+}
+
 object SrtWriter {
     fun write(cues: List<TimedText>): String = buildString {
         cues.forEachIndexed { i, c ->

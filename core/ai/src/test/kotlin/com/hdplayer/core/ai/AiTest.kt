@@ -42,6 +42,14 @@ class AiTest {
     }
 
     @Test
+    fun geminiTimesWrittenAsClockTextAreRead() = runBlocking {
+        val client = AiClient(AiConfig(AiProvider.GEMINI, "k", "m")) {
+            HttpResponse(200, """{"candidates":[{"content":{"parts":[{"text":"[{\"start\":\"00:05\",\"end\":\"00:07,500\",\"text\":\"hi\"}]"}]}}]}""")
+        }
+        assertEquals(listOf(TimedText(5_000, 7_500, "hi")), client.transcribe(ByteArray(0), 60_000))
+    }
+
+    @Test
     fun srtTimesAreFormatted() {
         assertEquals("1\n01:01:01,005 --> 01:01:02,000\nhi\n\n", SrtWriter.write(listOf(TimedText(3_661_005, 3_662_000, "hi"))))
     }

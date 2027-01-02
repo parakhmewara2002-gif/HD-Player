@@ -77,7 +77,8 @@ class AiClient(
                 .filter { m -> m.array("supportedGenerationMethods").any { it.string() == "generateContent" } }
                 .mapNotNull { it.field("name").string()?.removePrefix("models/") }
         } else {
-            root.array("data").mapNotNull { it.field("id").string() }
+            // Most servers wrap the list in "data"; Together returns a bare array.
+            ((root as? JsonArray) ?: root.array("data")).mapNotNull { it.field("id").string() }
         }.sorted()
     }
 
@@ -125,7 +126,7 @@ class AiClient(
 
     /** Transcribes one WAV clip. Times are relative to the start of the clip. */
     suspend fun transcribe(wav: ByteArray, clipMs: Long): List<TimedText> {
-        if (!config.provider.canTranscribe) throw AiException("${config.provider.label} cannot transcribe audio. Use Gemini, OpenAI or another provider.")
+        if (!config.provider.canTranscribe) throw AiException("Auto subtitles are not supported with ${config.provider.label} here. Use Gemini, OpenAI or Groq.")
         if (config.provider == AiProvider.GEMINI) return geminiTranscribe(wav, clipMs)
 
         if (config.transcribeModel.isBlank()) throw AiException("Set a transcription model in Settings > AI Features.")
@@ -168,13 +169,28 @@ class AiClient(
             })
             add(buildJsonObject { put("text", prompt) })
         }
-        return AiFeatures.parseArray(reply).mapNotNull { s ->
-            val start = ((s.field("start").number() ?: return@mapNotNull null) * 1000).toLong()
-            val end = ((s.field("end").number() ?: return@mapNotNull null) * 1000).toLong()
+        val items = AiFeatures.parseArray(reply)
+        val lines = items.mapNotNull { s ->
+            val start = seconds(s.field("start").string()) ?: return@mapNotNull null
+            val end = seconds(s.field("end").string()) ?: return@mapNotNull null
             val text = s.field("text").string()?.trim().orEmpty()
-            if (text.isEmpty() || start < 0 || start >= clipMs) null
-            else TimedText(start, end.coerceIn(start + 1, clipMs), text)
+            val startMs = (start * 1000).toLong()
+            if (text.isEmpty() || startMs < 0 || startMs >= clipMs) null
+            else TimedText(startMs, (end * 1000).toLong().coerceIn(startMs + 1, clipMs), text)
         }
+        if (items.isNotEmpty() && lines.isEmpty()) throw AiException("The AI sent subtitle times that could not be read. Try another model.")
+        return lines
+    }
+
+    /** Models write times as 5.2, "5.2s", "00:05" or "00:00:05,200". */
+    private fun seconds(value: String?): Double? {
+        val parts = value?.trim()?.removeSuffix("s")?.replace(',', '.')?.split(':') ?: return null
+        return parts.fold(0.0) { total, part -> total * 60 + (part.toDoubleOrNull() ?: return null) }
+    }
+
+    /** Sends one second of silence to prove that auto subtitles can work with these settings. */
+    suspend fun checkTranscription() {
+        transcribe(silentWav(), 1_000)
     }
 
     private suspend fun gemini(system: String, parts: kotlinx.serialization.json.JsonArrayBuilder.() -> Unit): String {
@@ -209,7 +225,7 @@ class AiClient(
         val response = try {
             runInterruptible(Dispatchers.IO) { transport.execute(request) }
         } catch (e: IOException) {
-            throw AiException("Network error. Check your internet connection.")
+            throw AiException("Network error. Check your internet connection.", AiException.NETWORK)
         }
         if (response.code !in 200..299) {
             val detail = runCatching { Json.parseToJsonElement(response.body).field("error").field("message").string() }.getOrNull()
@@ -221,7 +237,7 @@ class AiClient(
             }
             // Never echo the key back, even if a server includes it in its error text.
             val safe = detail?.let { if (config.apiKey.isNotEmpty()) it.replace(config.apiKey, "***") else it }?.take(200)
-            throw AiException(if (safe.isNullOrBlank()) "$reason." else "$reason: $safe")
+            throw AiException(if (safe.isNullOrBlank()) "$reason." else "$reason: $safe", response.code)
         }
         return runCatching { Json.parseToJsonElement(response.body) }
             .getOrElse { throw AiException("The server sent an unreadable reply.") }
