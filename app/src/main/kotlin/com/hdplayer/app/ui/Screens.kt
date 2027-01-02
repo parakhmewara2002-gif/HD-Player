@@ -829,13 +829,16 @@ fun VideosTabContent(
             onDismissRequest = { renameTargetVideo = null },
             title = { Text("Rename video") },
             text = {
-                OutlinedTextField(
-                    value = renameDraft,
-                    onValueChange = { renameDraft = it },
-                    label = { Text("File name") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                )
+                Column {
+                    OutlinedTextField(
+                        value = renameDraft,
+                        onValueChange = { renameDraft = it },
+                        label = { Text("File name") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    com.hdplayer.app.ai.AiNameSuggestion(fileName = v.displayName, onSuggestion = { renameDraft = it })
+                }
             },
             confirmButton = {
                 Button(onClick = {

@@ -25,6 +25,7 @@ include(
     ":core:database",
     ":core:media-index",
     ":core:subtitles",
+    ":core:ai",
     ":core:security",
     ":core:player",
     ":feature:updater",

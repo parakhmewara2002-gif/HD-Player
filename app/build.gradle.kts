@@ -141,6 +141,7 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:media-index"))
     implementation(project(":core:subtitles"))
+    implementation(project(":core:ai"))
     implementation(project(":core:security"))
     implementation(project(":core:player"))
 

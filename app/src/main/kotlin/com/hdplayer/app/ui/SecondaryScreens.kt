@@ -28,6 +28,7 @@ import com.hdplayer.core.ui.components.IosIconTile
 import com.hdplayer.core.ui.components.HdDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -1076,6 +1077,7 @@ fun SettingsScreen(
     onOpenPlaybackSettings: () -> Unit,
     onOpenSubtitleSettings: () -> Unit,
     onOpenEqualizer: () -> Unit,
+    onOpenAi: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenUpdates: () -> Unit,
@@ -1232,6 +1234,8 @@ fun SettingsScreen(
                 SettingsNavRow("Playback", "", Icons.Rounded.PlayArrow, tint = Color(0xFF007AFF), onClick = onOpenPlaybackSettings)
                 SettingsDivider()
                 SettingsNavRow("Subtitles", "", Icons.Rounded.ClosedCaption, tint = Color(0xFFAF52DE), onClick = onOpenSubtitleSettings)
+                SettingsDivider()
+                SettingsNavRow("AI Features", "", Icons.Rounded.AutoAwesome, tint = Color(0xFFFF2D55), onClick = onOpenAi)
                 SettingsDivider()
                 SettingsNavRow("Equalizer", "", Icons.Rounded.Equalizer, tint = Color(0xFF34C759), onClick = onOpenEqualizer)
                 SettingsDivider()

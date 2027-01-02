@@ -1388,6 +1388,7 @@ private fun HdPlayerNavRoot(
                 onOpenPlaybackSettings = { nav.navigate("settings/playback") },
                 onOpenSubtitleSettings = { nav.navigate("settings/subtitles") },
                 onOpenEqualizer = { nav.navigate("equalizer") },
+                onOpenAi = { nav.navigate("settings/ai") },
                 onOpenVault = { nav.navigate("vault") },
                 onOpenTrash = { nav.navigate("trash") },
                 onOpenUpdates = { nav.navigate("updates") },
@@ -1427,6 +1428,8 @@ private fun HdPlayerNavRoot(
                 },
             )
         }
+
+        composable("settings/ai") { com.hdplayer.app.ai.AiSettingsScreen(onBack = { nav.popBackStack() }) }
 
         composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
 

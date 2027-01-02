@@ -131,6 +131,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Build
@@ -266,6 +267,7 @@ import com.hdplayer.core.player.VisualFilterMode
 import com.hdplayer.core.security.VaultSessionGate
 import com.hdplayer.core.preferences.PlayerPreferences
 import com.hdplayer.core.preferences.PreferencesRepository
+import com.hdplayer.app.ai.AiPlayerDialog
 import com.hdplayer.core.subtitles.SubtitleCue
 import com.hdplayer.core.subtitles.SubtitleParser
 import com.hdplayer.core.ui.components.AnimatedBrightnessSunIcon
@@ -955,6 +957,7 @@ private fun PlayerScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showSleepDialog by remember { mutableStateOf(false) }
     var showSubDialog by remember { mutableStateOf(false) }
+    var showAiDialog by remember { mutableStateOf(false) }
     var showAudioTrackDialog by remember { mutableStateOf(false) }
     var showEmbeddedSubDialog by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
@@ -1493,6 +1496,8 @@ private fun PlayerScreen(
                 PlaybackPanelRow(Icons.Rounded.Speed, "Speed", speedLabel) { showMenuSheet = false; showSpeedDialog = true }
                 PlaybackPanelRow(Icons.Rounded.Audiotrack, "Audio", "Choose") { showMenuSheet = false; showAudioTrackDialog = true }
                 PlaybackPanelRow(Icons.Rounded.ClosedCaption, "Subtitles", "Choose") { showMenuSheet = false; showSubDialog = true }
+                // Vault videos are never sent anywhere.
+                if (!isVault) PlaybackPanelRow(Icons.Rounded.AutoAwesome, "AI features", "Open") { showMenuSheet = false; showAiDialog = true }
                 PlaybackPanelRow(Icons.Rounded.AspectRatio, "Aspect ratio", ratioMode.name.removePrefix("RATIO_").replace('_', ':').lowercase().replaceFirstChar { it.uppercase() }) { showMenuSheet = false; showRatioDialog = true }
                 PlaybackPanelRow(Icons.Rounded.Equalizer, "Equalizer", "Open") { showMenuSheet = false; showEqSheet = true }
                 PlaybackPanelRow(Icons.Rounded.Timer, "Sleep timer", if (sleepDeadlineMs > 0L || sleepAfterVideo) "On" else "Off", divider = false) { showMenuSheet = false; showSleepDialog = true }
@@ -2127,6 +2132,21 @@ private fun PlayerScreen(
                     showSubDialog = false
                 }) { Text("Save") }
             },
+        )
+    }
+
+    if (showAiDialog && !isVault && !inPipMode) {
+        AiPlayerDialog(
+            uriString = uriString,
+            cues = subtitleCues,
+            subtitleAssocDao = subtitleAssocDao,
+            onSubtitle = { uri, cues ->
+                savedSubUri = uri
+                subtitleCues = cues
+                subtitlesEnabled = true
+            },
+            onSeek = { player?.seekTo((it + subtitleDelayMs).coerceAtLeast(0L)) },
+            onDismiss = { showAiDialog = false },
         )
     }
 
